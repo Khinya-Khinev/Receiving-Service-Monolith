@@ -1,16 +1,18 @@
 package com.waregang.receiving_service.security;
 
-import com.waregang.receiving_service.security.api.dto.AuthenticationRequest;
-import com.waregang.receiving_service.security.application.AuthService;
+import com.waregang.receiving_service.security.internal.api.dto.AuthenticationRequest;
+import com.waregang.receiving_service.security.internal.application.AuthService;
 import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,42 +21,36 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 @Disabled
-
 @SpringBootTest
-//@AutoConfigureMockMvc
+@AutoConfigureMockMvc
 @ActiveProfiles("test")
-public class AuthExceptionHandlingIT {
+class AuthExceptionHandlingIT {
 
-    @Autowired
-    private org.springframework.test.web.servlet.MockMvc mockMvc;
-    @Autowired
-    private JsonMapper jsonMapper;
-    @MockitoBean
-    private AuthService authService;
+    private static final String LOGIN_URL = "/api/auth/login";
+
+    @Autowired private MockMvcTester mockMvcTester;
+    @Autowired private JsonMapper jsonMapper;
+
+    @MockitoBean private AuthService authService;
 
     @Test
-    @DisplayName("Should return Problem Detail for unauthorized")
-    void shouldReturn401when() throws Exception {
+    void authenticate_badCredentials_returns401ProblemDetail() {
         when(authService.authenticate(any(AuthenticationRequest.class)))
                 .thenThrow(new BadCredentialsException("Bad credentials"));
 
-        // WHEN & THEN
-        var response = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/login")
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(givenJsonWithBadCredentials()))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isUnauthorized())
-                .andReturn()
-                .getResponse();
+        var body = assertThat(mockMvcTester.post().with(csrf())
+                .uri(LOGIN_URL)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(givenJsonWithBadCredentials()))
+                .hasStatus(HttpStatus.UNAUTHORIZED)
+                .bodyJson();
 
-        var jsonNode = jsonMapper.readTree(response.getContentAsString());
-
-        assertThat(jsonNode.get("type").asText()).isEqualTo("about:blank");
-        assertThat(jsonNode.get("title").asText()).isEqualTo("Authentication failed");
-        assertThat(jsonNode.get("status").asInt()).isEqualTo(401);
-        assertThat(jsonNode.get("detail").asText()).isEqualTo("Bad credentials");
-        assertThat(jsonNode.get("instance").asText()).isEqualTo("/api/auth/login");
-        assertThat(jsonNode.get("timestamp")).isNotNull();
+        body.extractingPath("$.type").isEqualTo("about:blank");
+        body.extractingPath("$.title").isEqualTo("Authentication failed");
+        body.extractingPath("$.status").isEqualTo(401);
+        body.extractingPath("$.detail").isEqualTo("Bad credentials");
+        body.extractingPath("$.instance").isEqualTo(LOGIN_URL);
+        body.extractingPath("$.timestamp").isNotNull();
     }
 
     private String givenJsonWithBadCredentials() {

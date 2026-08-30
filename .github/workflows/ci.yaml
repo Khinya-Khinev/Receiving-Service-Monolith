@@ -1,58 +1,89 @@
-name: Receiving Service CI
+name: Receiving Service Monolith CI
 
 on:
   push:
-    branches: [ main ]
+    branches: ["main", "dev"]
   pull_request:
-    branches: [ main ]
+    branches: ["main"]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  test:
+  verify:
+    name: Build, Test, Analyze
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      GITHUB_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          fetch-depth: 0  # for SonarQube to get all git history of commits and to understand what to check
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6  # v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          server-id: github
+          server-username: GITHUB_ACTOR
+          server-password: GITHUB_TOKEN
+
+      - run: chmod +x mvnw
+
+      - name: Build
+        run: ./mvnw -B -ntp -DskipTests package
+
+      - name: Test
+        run: ./mvnw -B -ntp verify
+
+      - name: SonarQube analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        run: >
+          ./mvnw -B -ntp
+          org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dsonar.projectKey=Khinya-Khinev_Receiving-Service-Monolith
+          -Dsonar.organization=khinya-organisation
+
+  docker:
+    name: Docker image
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
 
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4
+      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f  # v4
         with:
-          java-version: '25'
-          distribution: 'temurin'
-          cache: 'maven'
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Set environment variables
-        run: |
-          echo "JWT_SECRET=vZWtIb0AUbrMiSNB1tL+EzavlbQ9gpEgQpYxlLs1FuA" >> $GITHUB_ENV
-          echo "JWT_ACCESS_TOKEN_EXPIRATION=900000" >> $GITHUB_ENV
-          echo "JWT_REFRESH_TOKEN_EXPIRATION=604800000" >> $GITHUB_ENV
-          echo "CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:8080" >> $GITHUB_ENV
-          echo "CORS_ALLOWED_METHODS=GET,POST,PUT,DELETE,OPTIONS" >> $GITHUB_ENV
-          echo "CORS_ALLOWED_HEADERS=Authorization,Content-Type,X-Requested-With,X-Idempotency-Key" >> $GITHUB_ENV
-          echo "CORS_ALLOW_CREDENTIALS=true" >> $GITHUB_ENV
-          echo "CORS_MAX_AGE=3600" >> $GITHUB_ENV
-          echo "POSTGRES_VERSION=16-alpine" >> $GITHUB_ENV
-          echo "DB_NAME=mydatabase" >> $GITHUB_ENV
-          echo "DB_USER=myuser" >> $GITHUB_ENV
-          echo "DB_PASSWORD=secret" >> $GITHUB_ENV
-          echo "KAFKA_VERSION=4.3.1" >> $GITHUB_ENV
-          echo "ZOOKEEPER_VERSION=3.9.3" >> $GITHUB_ENV
-          echo "KAFKA_BOOTSTRAP_SERVERS=kafka:9092" >> $GITHUB_ENV
-          echo "REDIS_VERSION=7.4-alpine" >> $GITHUB_ENV
-          echo "REDIS_PASSWORD=secret" >> $GITHUB_ENV
-          echo "SPRING_PROFILES_ACTIVE=dev" >> $GITHUB_ENV
-
-      - name: Unit tests
-        run: mvn test
-
-      - name: Integration tests
-        run: mvn verify -P integration-tests
-        env:
-          TESTCONTAINERS_RYUK_DISABLED: true
-
-      - name: Upload test reports
-        if: failure()
-        uses: actions/upload-artifact@v4
+      - name: Image metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302  # v6
         with:
-          name: test-reports
-          path: |
-            target/surefire-reports/
-            target/failsafe-reports/
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=sha
+            type=ref,event=branch
+
+      - name: Build and push
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a  # v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          secrets: |
+            gh_user=${{ github.actor }}
+            gh_token=${{ secrets.PACKAGES_TOKEN }}

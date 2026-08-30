@@ -1,7 +1,7 @@
 package com.waregang.receiving_service.test_utils.builders;
 
-import com.waregang.receiving_service.receiving_process.domain.model.ReceivedContent;
-import com.waregang.receiving_service.receiving_process.domain.model.ReceivedUnit;
+import com.waregang.receiving_service.receivingprocess.internal.domain.model.ReceivedContent;
+import com.waregang.receiving_service.receivingprocess.internal.domain.model.ReceivedUnit;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -57,17 +57,10 @@ public class ReceivedUnitBuilder {
     }
 
     public ReceivedUnit build() {
-        ReceivedUnit unit = ReceivedUnit.reconstitute(
+        // Добавляем детей и контент через сеттеры или рефлексию
+        return ReceivedUnit.reconstitute(
                 id, lpn, parentUnitId, workerSessionId, receiptId
         );
-        // Добавляем детей и контент через сеттеры или рефлексию
-        return unit;
-    }
-
-    public ReceivedUnit buildWithContent(String sku, Long quantity) {
-        ReceivedUnit unit = build();
-        // Через рефлексию добавляем контент
-        return unit;
     }
 }
 

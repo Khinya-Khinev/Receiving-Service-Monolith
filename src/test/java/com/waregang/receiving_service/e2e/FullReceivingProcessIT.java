@@ -1,29 +1,31 @@
 package com.waregang.receiving_service.e2e;
 
-import com.waregang.receiving_service.advanced_shipping_notice.api.dto.*;
-import com.waregang.receiving_service.advanced_shipping_notice.application.AdvancedShippingNoticeService;
-import com.waregang.receiving_service.advanced_shipping_notice.domain.model.*;
-import com.waregang.receiving_service.advanced_shipping_notice.infrastructure.jpa_repositories.AdvancedShippingNoticeRepositoryJpa;
-import com.waregang.receiving_service.integration.discrepancies_report.application.DiscrepanciesReportPort;
-import com.waregang.receiving_service.integration.putaway.application.InventoryPutAwayPort;
-import com.waregang.receiving_service.integration.discrepancies_report.application.DiscrepanciesReport;
-import com.waregang.receiving_service.integration.discrepancies_report.application.DiscrepancyLine;
-import com.waregang.receiving_service.integration.discrepancies_report.application.DiscrepancyType;
-import com.waregang.receiving_service.integration.putaway.infrastrusture.ForwardPutAwayRequest;
-import com.waregang.receiving_service.receiving_process.api.dto.JoinReceivingResponse;
-import com.waregang.receiving_service.receiving_process.api.dto.ScanContentRequest;
-import com.waregang.receiving_service.receiving_process.api.dto.ScanHandlingUnitRequest;
-import com.waregang.receiving_service.receiving_process.api.dto.ScanHandlingUnitResponse;
-import com.waregang.receiving_service.receiving_process.api.dto.StartReceivingRequest;
-import com.waregang.receiving_service.receiving_process.api.dto.StartReceivingResponse;
-import com.waregang.receiving_service.receiving_process.application.GoodsReceiptService;
-import com.waregang.receiving_service.receiving_process.application.ReceivingProcessService;
-import com.waregang.receiving_service.receiving_process.domain.model.GoodsReceipt;
-import com.waregang.receiving_service.receiving_process.domain.model.GoodsReceiptStatus;
-import com.waregang.receiving_service.receiving_process.domain.model.WorkerReceivingSession;
-import com.waregang.receiving_service.receiving_process.domain.model.WorkerReceivingSessionStatus;
-import com.waregang.receiving_service.receiving_process.application.ports.GoodsReceiptRepositoryPort;
-import com.waregang.receiving_service.receiving_process.application.ports.WorkerReceivingSessionRepositoryPort;
+import com.waregang.receiving_service.advancedshippingnotice.internal.api.dto.CreateAsnRequest;
+import com.waregang.receiving_service.advancedshippingnotice.internal.api.dto.CreateAsnResponse;
+import com.waregang.receiving_service.advancedshippingnotice.internal.api.dto.CreateContentRequest;
+import com.waregang.receiving_service.advancedshippingnotice.internal.api.dto.CreateUnitRequest;
+import com.waregang.receiving_service.advancedshippingnotice.internal.application.AdvancedShippingNoticeService;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.AdvancedShippingNoticeJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.AdvancedShippingNoticeStatus;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.ContentJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.HandlingUnitJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.infrastructure.jpa_repositories.AdvancedShippingNoticeRepositoryJpa;
+import com.waregang.receiving_service.common.internal.model.ReceivingMode;
+import com.waregang.receiving_service.discrepanciesreport.internal.application.DiscrepanciesReport;
+import com.waregang.receiving_service.discrepanciesreport.internal.application.DiscrepanciesReportPort;
+import com.waregang.receiving_service.discrepanciesreport.internal.application.DiscrepancyLine;
+import com.waregang.receiving_service.discrepanciesreport.internal.application.DiscrepancyType;
+import com.waregang.receiving_service.putaway.internal.application.InventoryPutAwayPort;
+import com.waregang.receiving_service.putaway.internal.adapter.ForwardPutAwayRequest;
+import com.waregang.receiving_service.receivingprocess.internal.api.dto.*;
+import com.waregang.receiving_service.receivingprocess.internal.application.GoodsReceiptService;
+import com.waregang.receiving_service.receivingprocess.internal.application.ReceivingProcessService;
+import com.waregang.receiving_service.receivingprocess.internal.application.ports.GoodsReceiptRepositoryPort;
+import com.waregang.receiving_service.receivingprocess.internal.application.ports.WorkerReceivingSessionRepositoryPort;
+import com.waregang.receiving_service.receivingprocess.internal.domain.model.GoodsReceipt;
+import com.waregang.receiving_service.receivingprocess.internal.domain.model.GoodsReceiptStatus;
+import com.waregang.receiving_service.receivingprocess.internal.domain.model.WorkerReceivingSession;
+import com.waregang.receiving_service.receivingprocess.internal.domain.model.WorkerReceivingSessionStatus;
 import com.waregang.receiving_service.security.UserPrincipal;
 import com.waregang.receiving_service.test_utils.BaseIT;
 import com.waregang.receiving_service.test_utils.mothers.UserPrincipalMother;
@@ -32,28 +34,35 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.*;
 
-public class FullReceivingProcessIT extends BaseIT {
+class FullReceivingProcessIT extends BaseIT {
 
-    @Autowired private GoodsReceiptService goodsReceiptService;
-    @Autowired private ReceivingProcessService receivingProcessService;
-    @Autowired private AdvancedShippingNoticeService asnService;
-    @Autowired private AdvancedShippingNoticeRepositoryJpa asnRepositoryJpa;
-    @Autowired private GoodsReceiptRepositoryPort goodsReceiptRepositoryPort;
-    @Autowired private WorkerReceivingSessionRepositoryPort workerSessionRepositoryPort;
+    @Autowired
+    private GoodsReceiptService goodsReceiptService;
+    @Autowired
+    private ReceivingProcessService receivingProcessService;
+    @Autowired
+    private AdvancedShippingNoticeService asnService;
+    @Autowired
+    private AdvancedShippingNoticeRepositoryJpa asnRepositoryJpa;
+    @Autowired
+    private GoodsReceiptRepositoryPort goodsReceiptRepositoryPort;
+    @Autowired
+    private WorkerReceivingSessionRepositoryPort workerSessionRepositoryPort;
 
-    @MockitoBean private DiscrepanciesReportPort discrepanciesReportPort;
-    @MockitoBean private InventoryPutAwayPort inventoryPutAwayPort;
+    @MockitoBean
+    private DiscrepanciesReportPort discrepanciesReportPort;
+    @MockitoBean
+    private InventoryPutAwayPort inventoryPutAwayPort;
 
     @Test
     void shouldCompleteFullReceivingWithNoDiscrepancies() {
@@ -72,7 +81,7 @@ public class FullReceivingProcessIT extends BaseIT {
                 asnNumber,
                 "WH-001",
                 "vendor name",
-                LocalDateTime.now().plusDays(1),
+                Instant.now().plus(1, ChronoUnit.DAYS),
                 List.of(new CreateUnitRequest("PALLET", lpn, null)),
                 List.of(new CreateContentRequest(lpn, sku, expectedQty))
         );
@@ -81,7 +90,7 @@ public class FullReceivingProcessIT extends BaseIT {
         UUID asnId = createResponse.asnId();
 
         // 3. Открытие документа приемки
-        StartReceivingRequest startRequest = new StartReceivingRequest(asnNumber, "GATE-01");
+        StartReceivingRequest startRequest = new StartReceivingRequest(asnNumber, "GATE-01", ReceivingMode.ASN_MATCHING);
         StartReceivingResponse startResponse = goodsReceiptService.startReceiving(startRequest, manager);
         UUID receiptId = startResponse.receiptId();
 
@@ -90,8 +99,7 @@ public class FullReceivingProcessIT extends BaseIT {
         UUID sessionId = joinResponse.workerSessionId();
 
         // 5. Сканирование LPN
-        ScanHandlingUnitRequest scanUnitRequest = new ScanHandlingUnitRequest(lpn);
-        ScanHandlingUnitResponse scanUnitResponse = receivingProcessService.scanHandlingUnit(scanUnitRequest, worker);
+        receivingProcessService.scanHandlingUnit(new ScanHandlingUnitRequest(lpn), worker);
 
         // 6. Сканирование содержимого
         ScanContentRequest scanContentRequest = new ScanContentRequest(sku, expectedQty);
@@ -134,11 +142,11 @@ public class FullReceivingProcessIT extends BaseIT {
         ForwardPutAwayRequest putAwayRequest = putAwayCaptor.getValue();
         assertThat(putAwayRequest.workerSessionId()).isEqualTo(sessionId);
         assertThat(putAwayRequest.receivedUnits()).hasSize(1);
-        var rootDto = putAwayRequest.receivedUnits().get(0);
+        var rootDto = putAwayRequest.receivedUnits().getFirst();
         assertThat(rootDto.lpn()).isEqualTo(lpn);
         assertThat(rootDto.contents()).hasSize(1);
-        assertThat(rootDto.contents().get(0).sku()).isEqualTo(sku);
-        assertThat(rootDto.contents().get(0).quantity()).isEqualTo(expectedQty);
+        assertThat(rootDto.contents().getFirst().sku()).isEqualTo(sku);
+        assertThat(rootDto.contents().getFirst().quantity()).isEqualTo(expectedQty);
     }
 
     @Test
@@ -159,7 +167,7 @@ public class FullReceivingProcessIT extends BaseIT {
                 asnNumber,
                 "WH-001",
                 "vendor name",
-                LocalDateTime.now().plusDays(1),
+                Instant.now().plus(1, ChronoUnit.DAYS),
                 List.of(new CreateUnitRequest("PALLET", lpn, null)),
                 List.of(new CreateContentRequest(lpn, sku, expectedQty))
         );
@@ -168,13 +176,12 @@ public class FullReceivingProcessIT extends BaseIT {
         UUID asnId = createResponse.asnId();
 
         // 3. Открытие документа приемки
-        StartReceivingRequest startRequest = new StartReceivingRequest(asnNumber, "GATE-02");
+        StartReceivingRequest startRequest = new StartReceivingRequest(asnNumber, "GATE-02", ReceivingMode.ASN_MATCHING);
         StartReceivingResponse startResponse = goodsReceiptService.startReceiving(startRequest, manager);
         UUID receiptId = startResponse.receiptId();
 
         // 4. Работник присоединяется
-        JoinReceivingResponse joinResponse = receivingProcessService.joinReceiving(worker, receiptId);
-        UUID sessionId = joinResponse.workerSessionId();
+        receivingProcessService.joinReceiving(worker, receiptId);
 
         // 5. Сканирование LPN
         receivingProcessService.scanHandlingUnit(new ScanHandlingUnitRequest(lpn), worker);

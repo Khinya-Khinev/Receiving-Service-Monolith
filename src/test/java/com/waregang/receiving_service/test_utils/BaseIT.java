@@ -11,7 +11,6 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.test.context.ActiveProfiles;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
@@ -25,14 +24,12 @@ public abstract class BaseIT {
             .ignoreIfMissing()
             .load();
 
-    private static final String POSTGRES_VERSION = dotenv.get("POSTGRES_VERSION");
-    private static final String DB_NAME = dotenv.get("DB_NAME");
-    private static final String DB_USER = dotenv.get("DB_USER");
-    private static final String DB_PASSWORD = dotenv.get("DB_PASSWORD");
+    private static final String POSTGRES_VERSION = dotenv.get("POSTGRES_VERSION", "16-alpine");
+    private static final String DB_NAME = dotenv.get("DB_NAME", "test_db");
+    private static final String DB_USER = dotenv.get("DB_USER", "test");
+    private static final String DB_PASSWORD = dotenv.get("DB_PASSWORD", "test");
 
-    private static final String REDIS_VERSION = dotenv.get("REDIS_VERSION");
-
-    private static final String KAFKA_VERSION = dotenv.get("KAFKA_VERSION");
+    private static final String REDIS_VERSION = dotenv.get("REDIS_VERSION", "7.4-alpine");
 
     @Container
     @ServiceConnection
@@ -47,12 +44,6 @@ public abstract class BaseIT {
     @ServiceConnection
     private static final RedisContainer redis = new RedisContainer(
             DockerImageName.parse("redis:" + REDIS_VERSION)
-    );
-
-    @Container
-    @ServiceConnection
-    private static final KafkaContainer kafka = new KafkaContainer(
-            DockerImageName.parse("apache/kafka:" + KAFKA_VERSION)
     );
 
     @PersistenceContext

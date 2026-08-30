@@ -1,8 +1,8 @@
 package com.waregang.receiving_service.security.configuration;
 
 import com.waregang.receiving_service.security.UserPrincipal;
-import com.waregang.receiving_service.security.application.JwtService;
-import com.waregang.receiving_service.security.exception.TokenExpiredException;
+import com.waregang.receiving_service.security.internal.application.JwtService;
+import com.waregang.receiving_service.security.internal.exception.TokenExpiredException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

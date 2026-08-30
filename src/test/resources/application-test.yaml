@@ -19,15 +19,4 @@ spring:
       hibernate:
         format_sql: true
 
-  kafka:
-    consumer:
-      auto-offset-reset: earliest
-    producer:
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
-      acks: all
-      retries: 3
-      properties:
-        spring.json.add.type.headers: true
-
 # ... остальное без изменений (logging и т.д.)

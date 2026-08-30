@@ -1,11 +1,12 @@
 package com.waregang.receiving_service.test_utils.builders;
 
-import com.waregang.receiving_service.advanced_shipping_notice.domain.model.AdvancedShippingNoticeJpa;
-import com.waregang.receiving_service.advanced_shipping_notice.domain.model.AdvancedShippingNoticeStatus;
-import com.waregang.receiving_service.advanced_shipping_notice.domain.model.HandlingUnitJpa;
-import com.waregang.receiving_service.receiving_process.domain.model.ReceivingMode;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.AdvancedShippingNoticeJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.AdvancedShippingNoticeStatus;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.HandlingUnitJpa;
+import com.waregang.receiving_service.common.internal.model.ReceivingMode;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -20,8 +21,8 @@ public class AdvancedShippingNoticeJpaBuilder {
     private Integer version = 0;
     private boolean isNew = true;
     private String vendorName = "Test Vendor";
-    private LocalDateTime expectedArrivalDate = LocalDateTime.now().plusDays(1);
-    private LocalDateTime actualArrivalDate = null;
+    private Instant expectedArrivalDate = Instant.now().plus(1, ChronoUnit.DAYS);
+    private Instant actualArrivalDate = null;
 
     private final List<HandlingUnitJpa> handlingUnits = new ArrayList<>();
 
@@ -79,12 +80,12 @@ public class AdvancedShippingNoticeJpaBuilder {
         return this;
     }
 
-    public AdvancedShippingNoticeJpaBuilder withExpectedArrivalDate(LocalDateTime expectedArrivalDate) {
+    public AdvancedShippingNoticeJpaBuilder withExpectedArrivalDate(Instant expectedArrivalDate) {
         this.expectedArrivalDate = expectedArrivalDate;
         return this;
     }
 
-    public AdvancedShippingNoticeJpaBuilder withActualArrivalDate(LocalDateTime actualArrivalDate) {
+    public AdvancedShippingNoticeJpaBuilder withActualArrivalDate(Instant actualArrivalDate) {
         this.actualArrivalDate = actualArrivalDate;
         return this;
     }
