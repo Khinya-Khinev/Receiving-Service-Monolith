@@ -1,17 +1,18 @@
 package com.waregang.receiving_service.test_utils.builders;
 
-import com.waregang.receiving_service.receiving_process.domain.model.ReceivingMode;
-import com.waregang.receiving_service.receiving_process.domain.model.WorkerReceivingSession;
-import com.waregang.receiving_service.receiving_process.domain.model.WorkerReceivingSessionStatus;
+import com.waregang.receiving_service.common.internal.model.ReceivingMode;
+import com.waregang.receiving_service.receivingprocess.internal.domain.model.WorkerReceivingSession;
+import com.waregang.receiving_service.receivingprocess.internal.domain.model.WorkerReceivingSessionStatus;
 import com.waregang.receiving_service.security.UserPrincipal;
 
+import java.time.Instant;
 import java.util.UUID;
 
 public class WorkerReceivingSessionBuilder {
     private UUID id = UUID.randomUUID();
     private UUID workerId = UUID.randomUUID();
     private UUID receiptId = UUID.randomUUID();
-    private UUID inboundDeliveryId = UUID.randomUUID();
+    private UUID asnId = UUID.randomUUID();
     private WorkerReceivingSessionStatus status = WorkerReceivingSessionStatus.IN_PROCESS;
     private ReceivingMode receivingMode = ReceivingMode.ASN_MATCHING;
     private String currentUnitLpnPath = null;
@@ -37,7 +38,7 @@ public class WorkerReceivingSessionBuilder {
     }
 
     public WorkerReceivingSessionBuilder withInboundDeliveryId(UUID inboundDeliveryId) {
-        this.inboundDeliveryId = inboundDeliveryId;
+        this.asnId = inboundDeliveryId;
         return this;
     }
 
@@ -59,14 +60,14 @@ public class WorkerReceivingSessionBuilder {
 
     public WorkerReceivingSession build() {
         return WorkerReceivingSession.reconstitute(
-                id, workerId, receiptId, inboundDeliveryId, status,
-                receivingMode, currentUnitLpnPath, currentUnitId
+                id, workerId, receiptId, asnId, status,
+                receivingMode, currentUnitLpnPath, currentUnitId, Instant.now(), null
         );
     }
 
     public WorkerReceivingSession buildWithUser(UserPrincipal user) {
         return WorkerReceivingSession.createWithBundledWorker(
-                user, receiptId, receivingMode, inboundDeliveryId
+                user, receiptId, receivingMode, asnId
         );
     }
 }

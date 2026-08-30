@@ -1,0 +1,83 @@
+databaseChangeLog:
+  - changeSet:
+      id: asn-001-create-asn
+      author: khinya-khinev
+      changes:
+        - createTable:
+            tableName: asn
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, primaryKeyName: pk_asn, nullable: false } }
+              - column: { name: version, type: integer }
+              - column: { name: asn_number, type: varchar(255), constraints: { nullable: false, unique: true, uniqueConstraintName: uq_asn_asn_number } }
+              - column: { name: external_id, type: varchar(255), constraints: { nullable: false, unique: true, uniqueConstraintName: uq_asn_external_id } }
+              - column: { name: warehouse_id, type: varchar(255), constraints: { nullable: false } }
+              - column: { name: receiving_mode, type: varchar(255), constraints: { nullable: false } }
+              - column: { name: status, type: varchar(255), constraints: { nullable: false } }
+              - column: { name: vendor_name, type: varchar(255), constraints: { nullable: false } }
+              - column: { name: expected_arrival_date, type: timestamp }
+              - column: { name: actual_arrival_date, type: timestamp }
+        - sql:
+            sql: alter table asn add constraint chk_asn_receiving_mode check (receiving_mode in ('ASN_MATCHING'))
+        - sql:
+            sql: alter table asn add constraint chk_asn_status check (status in ('EXPECTED', 'ARRIVED', 'CLOSED', 'CANCELLED'))
+
+  - changeSet:
+      id: asn-002-create-handling-units
+      author: waregang
+      changes:
+        - createTable:
+            tableName: handling_units
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, primaryKeyName: pk_handling_units, nullable: false } }
+              - column: { name: inbound_delivery_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: parent_unit_id, type: uuid }
+              - column: { name: lpn, type: varchar(255), constraints: { nullable: false, unique: true, uniqueConstraintName: uq_handling_units_lpn } }
+              - column: { name: type, type: varchar(255), constraints: { nullable: false } }
+              - column: { name: path, type: varchar(255), constraints: { nullable: false } }
+        - sql:
+            sql: alter table handling_units add constraint chk_handling_units_type check (type in ('DEFAULT', 'PALLET', 'BOX'))
+        - addForeignKeyConstraint:
+            constraintName: fk_handling_units_asn
+            baseTableName: handling_units
+            baseColumnNames: inbound_delivery_id
+            referencedTableName: asn
+            referencedColumnNames: id
+        - addForeignKeyConstraint:
+            constraintName: fk_handling_units_parent
+            baseTableName: handling_units
+            baseColumnNames: parent_unit_id
+            referencedTableName: handling_units
+            referencedColumnNames: id
+        - createIndex:
+            indexName: idx_handling_units_inbound_delivery_id
+            tableName: handling_units
+            columns:
+              - column: { name: inbound_delivery_id }
+        - createIndex:
+            indexName: idx_handling_units_parent_unit_id
+            tableName: handling_units
+            columns:
+              - column: { name: parent_unit_id }
+
+  - changeSet:
+      id: asn-003-create-contents
+      author: waregang
+      changes:
+        - createTable:
+            tableName: contents
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, primaryKeyName: pk_contents, nullable: false } }
+              - column: { name: container_unit_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: sku, type: varchar(255), constraints: { nullable: false } }
+              - column: { name: quantity, type: bigint, constraints: { nullable: false } }
+        - addForeignKeyConstraint:
+            constraintName: fk_contents_handling_unit
+            baseTableName: contents
+            baseColumnNames: container_unit_id
+            referencedTableName: handling_units
+            referencedColumnNames: id
+        - createIndex:
+            indexName: idx_contents_container_unit_id
+            tableName: contents
+            columns:
+              - column: { name: container_unit_id }
