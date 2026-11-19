@@ -1,7 +1,7 @@
 package com.waregang.receiving_service.test_utils.mothers;
 
-import com.waregang.receiving_service.receiving_process.domain.model.ReceivedContent;
-import com.waregang.receiving_service.receiving_process.domain.model.ReceivedUnit;
+import com.waregang.receiving_service.receiving_process.internal.domain.model.ReceivedContent;
+import com.waregang.receiving_service.receiving_process.internal.domain.model.ReceivedUnit;
 import com.waregang.receiving_service.test_utils.builders.ReceivedContentBuilder;
 import com.waregang.receiving_service.test_utils.builders.ReceivedUnitBuilder;
 

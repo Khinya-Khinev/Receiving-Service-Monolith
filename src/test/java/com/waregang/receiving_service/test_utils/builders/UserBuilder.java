@@ -1,8 +1,7 @@
 package com.waregang.receiving_service.test_utils.builders;
 
-import com.waregang.receiving_service.user.domain.Authority;
-import com.waregang.receiving_service.user.domain.User;
-import com.waregang.receiving_service.security.api.dto.RegisterUserRequest;
+import com.waregang.receiving_service.user.Authority;
+import com.waregang.receiving_service.user.internal.domain.User;
 import java.util.UUID;
 
 public class UserBuilder {
@@ -41,22 +40,11 @@ public class UserBuilder {
         return this;
     }
 
-    private RegisterUserRequest buildRequest() {
-        return new RegisterUserRequest(
-                this.email,
-                this.password,
-                this.nickname,
-                this.warehouseId
-        );
-    }
-
     public User build() {
-        RegisterUserRequest request = buildRequest();
-
         if (authority == Authority.MANAGER) {
-            return User.createManager(request, this.password);
+            return User.createManager(this.nickname, this.email, this.warehouseId, this.password);
         } else {
-            return User.createWorker(request, this.password);
+            return User.createWorker(this.nickname, this.email, this.warehouseId, this.password);
         }
     }
 

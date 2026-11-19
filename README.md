@@ -48,7 +48,7 @@ Supporting modules interact directly with JPA repositories where additional abst
 - Testcontainers
 
 **Tooling**
-- Flyway
+- Liquibase
 - Docker / Docker Compose
 - GitHub Actions
 

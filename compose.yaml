@@ -9,12 +9,12 @@ services:
       - '5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
-      interval: 2s
-      timeout: 3s
-      retries: 10
-      start_period: 3s
+#    healthcheck:
+#      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+#      interval: 2s
+#      timeout: 3s
+#      retries: 10
+#      start_period: 3s
 
   kafka:
     image: apache/kafka:${KAFKA_VERSION}
@@ -37,16 +37,16 @@ services:
       - KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1
       # Логи
       - KAFKA_LOG_DIRS=/tmp/kraft-combined-logs
-    healthcheck:
-      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 || exit 1"]
-      interval: 3s
-      timeout: 3s
-      retries: 20
-      start_period: 5s
+#    healthcheck:
+#      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 || exit 1"]
+#      interval: 3s
+#      timeout: 3s
+#      retries: 20
+#      start_period: 5s
 
-  redis-idempotency:
+  redis:
     image: redis:${REDIS_VERSION}
-    container_name: redis-idempotency
+    container_name: redis
     ports:
       - '6379:6379'
     volumes:
@@ -54,19 +54,24 @@ services:
     command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-}
     environment:
       - REDIS_PASSWORD=${REDIS_PASSWORD}
-    healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD:-} ping | grep PONG"]
-      interval: 2s
-      timeout: 2s
-      retries: 10
-      start_period: 2s
+#    healthcheck:
+#      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD:-} ping | grep PONG"]
+#      interval: 2s
+#      timeout: 2s
+#      retries: 10
+#      start_period: 2s
 
   receiving-service:
-    build: .
+    build:
+      context: .
+      secrets:
+        - gh_user
+        - gh_token
     ports:
       - "8080:8080"
     env_file:
       - .env
+
     environment:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/${DB_NAME}
       - SPRING_DATASOURCE_USERNAME=${DB_USER}
@@ -78,12 +83,18 @@ services:
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE}
     depends_on:
       postgres:
-        condition: service_healthy
+        condition: service_started  
       kafka:
         condition: service_started
-      redis-idempotency:
+      redis:
         condition: service_started
 
 volumes:
   postgres_data:
   redis_data:
+
+secrets:
+  gh_user:
+    environment: GITHUB_USERNAME
+  gh_token:
+    environment: GITHUB_TOKEN

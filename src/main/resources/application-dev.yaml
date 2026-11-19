@@ -29,7 +29,6 @@ spring:
         spring.json.add.type.headers: false
 
 
-
 springdoc:
   api-docs:
     enabled: true

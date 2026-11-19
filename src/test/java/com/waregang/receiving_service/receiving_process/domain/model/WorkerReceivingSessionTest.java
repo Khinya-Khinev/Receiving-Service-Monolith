@@ -1,10 +1,11 @@
 package com.waregang.receiving_service.receiving_process.domain.model;
 
-import com.waregang.receiving_service.common.exception_handling.AppException;
-import com.waregang.receiving_service.receiving_process.domain.event.WorkerSessionClosedEvent;
+import com.khinya.exceptionhandling.application.AppException;
+import com.waregang.receiving_service.common.internal.exception_handling.error_code.ReceivingErrorCode;
+import com.waregang.receiving_service.receiving_process.internal.domain.event.WorkerSessionClosedEvent;
+import com.waregang.receiving_service.receiving_process.internal.domain.model.WorkerReceivingSession;
+import com.waregang.receiving_service.receiving_process.internal.domain.model.WorkerReceivingSessionStatus;
 import com.waregang.receiving_service.test_utils.mothers.WorkerSessionMother;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -14,125 +15,95 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class WorkerReceivingSessionTest {
 
-    @Nested
-    @DisplayName("Навигация по грузоместам (LPN Path)")
-    class NavigationTests {
+    private static final String PALLET_LPN = "PALLET-001";
+    private static final String BOX_LPN = "BOX-100";
 
-        @Test
-        @DisplayName("Должен корректно формировать LPN path при погружении вложенности")
-        void shouldBuildLpnPathWhenNavigatingDeep() {
-            // Arrange
-            WorkerReceivingSession session = WorkerSessionMother.newWorkerSession(
-                    UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()
-            );
-            UUID palletId = UUID.randomUUID();
-            UUID boxId = UUID.randomUUID();
+    @Test
+    void navigateToUnit_deepNesting_buildsCorrectLpnPath() {
+        WorkerReceivingSession session = WorkerSessionMother.newWorkerSession(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()
+        );
+        UUID palletId = UUID.randomUUID();
+        UUID boxId = UUID.randomUUID();
 
-            // Act - Сканируем паллету, затем коробку внутри нее
-            session.navigateToUnit(palletId, "PALLET-001");
-            session.navigateToUnit(boxId, "BOX-100");
+        session.navigateToUnit(palletId, PALLET_LPN);
+        session.navigateToUnit(boxId, BOX_LPN);
 
-            // Assert
-            assertThat(session.getCurrentUnitId()).isEqualTo(boxId);
-            assertThat(session.getCurrentUnitLpnPath()).isEqualTo("/PALLET-001/BOX-100");
-            assertThat(session.getCurrentUnitLpn()).isEqualTo("BOX-100");
-        }
-
-        @Test
-        @DisplayName("Должен корректно возвращаться на уровень выше при navigateBack")
-        void shouldNavigateBackToParentUnit() {
-            // Arrange
-            WorkerReceivingSession session = WorkerSessionMother.newWorkerSession(
-                    UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()
-            );
-            UUID palletId = UUID.randomUUID();
-            UUID boxId = UUID.randomUUID();
-
-            session.navigateToUnit(palletId, "PALLET-001");
-            session.navigateToUnit(boxId, "BOX-100");
-
-            // Act - Возвращаемся обратно на паллету
-            session.navigateBack(palletId);
-
-            // Assert
-            assertThat(session.getCurrentUnitId()).isEqualTo(palletId);
-            assertThat(session.getCurrentUnitLpnPath()).isEqualTo("/PALLET-001");
-            assertThat(session.getCurrentUnitLpn()).isEqualTo("PALLET-001");
-        }
-
-        @Test
-        @DisplayName("Должен выбрасывать исключение при попытке навигации назад, если ни один юнит не был отсканирован")
-        void shouldThrowExceptionWhenNavigatingBackWithoutCurrentUnit() {
-            // Arrange
-            WorkerReceivingSession session = WorkerSessionMother.newWorkerSession(
-                    UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()
-            );
-
-            // Act & Assert
-            assertThatThrownBy(() -> session.navigateBack(null))
-                    .isInstanceOf(AppException.class);
-        }
+        assertThat(session.getCurrentUnitId()).isEqualTo(boxId);
+        assertThat(session.getCurrentUnitLpnPath()).isEqualTo("/" + PALLET_LPN + "/" + BOX_LPN);
+        assertThat(session.getCurrentUnitLpn()).isEqualTo(BOX_LPN);
     }
 
-    @Nested
-    @DisplayName("Проверка доступности операций (Pre-conditions)")
-    class AvailabilityValidationTests {
+    @Test
+    void navigateBack_withParentUnit_returnsToParentUnit() {
+        WorkerReceivingSession session = WorkerSessionMother.newWorkerSession(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()
+        );
+        UUID palletId = UUID.randomUUID();
+        UUID boxId = UUID.randomUUID();
 
-        @Test
-        @DisplayName("Запрещает сканирование товара (content), если не выбран активный юнит")
-        void shouldFailContentScanIfNoUnitSelected() {
-            // Arrange - Сессия открыта, но текущий LPN/Unit не выставили
-            WorkerReceivingSession session = WorkerSessionMother.newWorkerSession(
-                    UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()
-            );
+        session.navigateToUnit(palletId, PALLET_LPN);
+        session.navigateToUnit(boxId, BOX_LPN);
 
-            // Act & Assert
-            assertThatThrownBy(session::ensureAvailableForContentScan)
-                    .isInstanceOf(AppException.class);
-        }
+        session.navigateBack(palletId);
 
-        @Test
-        @DisplayName("Разрешает сканирование товара, если юнит активен и сессия IN_PROCESS")
-        void shouldAllowContentScanWhenUnitIsActive() {
-            // Arrange
-            WorkerReceivingSession session = WorkerSessionMother.newWorkerSession(
-                    UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()
-            );
-            session.navigateToUnit(UUID.randomUUID(), "PALLET-001");
-
-            // Act & Assert (Не должно выбросить исключение)
-            session.ensureAvailableForContentScan();
-        }
+        assertThat(session.getCurrentUnitId()).isEqualTo(palletId);
+        assertThat(session.getCurrentUnitLpnPath()).isEqualTo("/" + PALLET_LPN);
+        assertThat(session.getCurrentUnitLpn()).isEqualTo(PALLET_LPN);
     }
 
-    @Nested
-    @DisplayName("Завершение сессии и доменные события")
-    class LifecycleTests {
+    @Test
+    void navigateBack_noUnitScanned_throwsAppException() {
+        WorkerReceivingSession session = WorkerSessionMother.newWorkerSession(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()
+        );
 
-        @Test
-        @DisplayName("При завершении сессии сбрасывает фокус с юнита и публикует WorkerSessionClosedEvent")
-        void shouldCompleteSessionAndRegisterEvent() {
-            // Arrange
-            WorkerReceivingSession session = WorkerSessionMother.sessionFocusedOnUnit(
-                    UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
-                    UUID.randomUUID(), "/PALLET-001"
-            );
+        assertThatThrownBy(() -> session.navigateBack(null))
+                .isInstanceOf(AppException.class)
+                .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.WORKER_SESSION_INVALID_STATE);
+    }
 
-            // Act
-            session.complete();
+    @Test
+    void ensureAvailableForContentScan_noActiveUnit_throwsAppException() {
+        WorkerReceivingSession session = WorkerSessionMother.newWorkerSession(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()
+        );
 
-            // Assert
-            assertThat(session.getStatus()).isEqualTo(WorkerReceivingSessionStatus.COMPLETED);
-            assertThat(session.getCurrentUnitId()).isNull();
-            assertThat(session.getCurrentUnitLpnPath()).isNull();
+        assertThatThrownBy(session::ensureAvailableForContentScan)
+                .isInstanceOf(AppException.class)
+                .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.WORKER_SESSION_INVALID_STATE);
+    }
 
-            // Проверка доменного события
-            assertThat(session.pullDomainEvents())
-                    .hasSize(1)
-                    .first()
-                    .isInstanceOf(WorkerSessionClosedEvent.class)
-                    .extracting("workerSessionId")
-                    .isEqualTo(session.getId());
-        }
+    @Test
+    void ensureAvailableForContentScan_activeUnit_succeeds() {
+        WorkerReceivingSession session = WorkerSessionMother.newWorkerSession(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()
+        );
+        session.navigateToUnit(UUID.randomUUID(), PALLET_LPN);
+
+        session.ensureAvailableForContentScan();
+
+        assertThat(session.getCurrentUnitLpn()).isEqualTo(PALLET_LPN);
+    }
+
+    @Test
+    void complete_activeSession_resetsUnitAndRegistersClosedEvent() {
+        WorkerReceivingSession session = WorkerSessionMother.sessionFocusedOnUnit(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                UUID.randomUUID(), "/" + PALLET_LPN
+        );
+
+        session.complete();
+
+        assertThat(session.getStatus()).isEqualTo(WorkerReceivingSessionStatus.COMPLETED);
+        assertThat(session.getCurrentUnitId()).isNull();
+        assertThat(session.getCurrentUnitLpnPath()).isNull();
+
+        assertThat(session.pullDomainEvents())
+                .hasSize(1)
+                .first()
+                .isInstanceOf(WorkerSessionClosedEvent.class)
+                .extracting("workerSessionId")
+                .isEqualTo(session.getId());
     }
 }

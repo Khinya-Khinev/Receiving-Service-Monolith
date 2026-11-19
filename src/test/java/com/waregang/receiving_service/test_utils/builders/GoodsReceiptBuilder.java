@@ -1,8 +1,9 @@
 package com.waregang.receiving_service.test_utils.builders;
 
-import com.waregang.receiving_service.receiving_process.domain.model.GoodsReceipt;
-import com.waregang.receiving_service.receiving_process.domain.model.GoodsReceiptStatus;
-import com.waregang.receiving_service.receiving_process.domain.model.ReceivingMode;
+import com.waregang.receiving_service.common.internal.model.ReceivingMode;
+import com.waregang.receiving_service.receiving_process.internal.domain.model.GoodsReceipt;
+import com.waregang.receiving_service.receiving_process.internal.domain.model.GoodsReceiptStatus;
+
 import java.util.UUID;
 
 public class GoodsReceiptBuilder {
@@ -10,7 +11,7 @@ public class GoodsReceiptBuilder {
     private GoodsReceiptStatus status = GoodsReceiptStatus.OPEN;
     private String gateNumber = "GATE-01";
     private UUID managerId = UUID.randomUUID();
-    private UUID inboundDeliveryId = UUID.randomUUID();
+    private UUID asnId = UUID.randomUUID();
     private String warehouseId = "WH-001";
 
     public static GoodsReceiptBuilder aGoodsReceipt() {
@@ -38,7 +39,7 @@ public class GoodsReceiptBuilder {
     }
 
     public GoodsReceiptBuilder withInboundDeliveryId(UUID inboundDeliveryId) {
-        this.inboundDeliveryId = inboundDeliveryId;
+        this.asnId = inboundDeliveryId;
         return this;
     }
 
@@ -49,15 +50,14 @@ public class GoodsReceiptBuilder {
 
     public GoodsReceipt build() {
         return GoodsReceipt.reconstitute(
-                id, status, gateNumber, managerId, inboundDeliveryId, warehouseId
+                id, status, gateNumber, managerId, asnId, warehouseId, ReceivingMode.ASN_MATCHING
         );
     }
 
     public GoodsReceipt buildOpened() {
         return GoodsReceipt.open(
                 managerId,
-                "Test Manager",
-                inboundDeliveryId,
+                asnId,
                 warehouseId,
                 ReceivingMode.ASN_MATCHING,
                 "ASN",

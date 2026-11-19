@@ -1,0 +1,10 @@
+databaseChangeLog:
+  - include:
+      file: db/changelog/modules/user/001-users.yaml
+  - include:
+      file: db/changelog/modules/asn/001-asn.yaml
+  - include:
+      file: db/changelog/modules/receiving-process/001-receiving-process.yaml
+#  # Dev-only seed data (runs only when the "dev" context is active?????)
+#  - include:
+#      file: db/changelog/seed/001-dev-seed.yaml

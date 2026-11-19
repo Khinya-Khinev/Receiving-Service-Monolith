@@ -1,12 +1,15 @@
 package com.waregang.receiving_service.receiving_process.domain.model;
 
-import com.waregang.receiving_service.common.exception_handling.AppException;
-import com.waregang.receiving_service.receiving_process.domain.event.ClosedGoodsReceiptEvent;
-import com.waregang.receiving_service.receiving_process.domain.event.OpenedGoodsReceiptEvent;
+import com.khinya.exceptionhandling.application.AppException;
+import com.waregang.receiving_service.common.internal.exception_handling.error_code.ReceivingErrorCode;
+import com.waregang.receiving_service.common.internal.model.ReceivingMode;
+import com.waregang.receiving_service.receiving_process.internal.domain.event.ClosedGoodsReceiptEvent;
+import com.waregang.receiving_service.receiving_process.internal.domain.event.OpenedGoodsReceiptEvent;
+import com.waregang.receiving_service.receiving_process.internal.domain.model.GoodsReceipt;
+import com.waregang.receiving_service.receiving_process.internal.domain.model.GoodsReceiptStatus;
 import com.waregang.receiving_service.security.UserPrincipal;
 import com.waregang.receiving_service.test_utils.mothers.GoodsReceiptMother;
 import com.waregang.receiving_service.test_utils.mothers.UserPrincipalMother;
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -18,22 +21,23 @@ class GoodsReceiptTest {
 
     private static final String WAREHOUSE_A = "WH-001";
     private static final String WAREHOUSE_B = "WH-002";
+    private static final String ASN_NUMBER = "ASN-999";
+    private static final String GATE_NUMBER = "GATE-01";
 
     @Test
-    @DisplayName("Фабричный метод open() должен создавать открытый GoodsReceipt и генерировать OpenedGoodsReceiptEvent")
-    void shouldCreateOpenReceiptAndRegisterEvent() {
-        // Arrange & Act
+    void open_validParams_createsOpenReceiptAndRegistersOpenedEvent() {
         UUID managerId = UUID.randomUUID();
         UUID deliveryId = UUID.randomUUID();
 
         GoodsReceipt receipt = GoodsReceipt.open(
-                managerId, "John Doe", deliveryId, WAREHOUSE_A,
-                ReceivingMode.ASN_MATCHING, "ASN-999", "GATE-01"
+                managerId, deliveryId, WAREHOUSE_A,
+                ReceivingMode.ASN_MATCHING, ASN_NUMBER, GATE_NUMBER
         );
 
-        // Assert
         assertThat(receipt.getStatus()).isEqualTo(GoodsReceiptStatus.OPEN);
         assertThat(receipt.getWarehouseId()).isEqualTo(WAREHOUSE_A);
+        assertThat(receipt.getGateNumber()).isEqualTo(GATE_NUMBER);
+        assertThat(receipt.getInboundDeliveryId()).isEqualTo(deliveryId);
 
         assertThat(receipt.pullDomainEvents())
                 .hasSize(1)
@@ -42,32 +46,23 @@ class GoodsReceiptTest {
     }
 
     @Test
-    @DisplayName("Запрещает подключения кладовщика из другого склада к документу приемки")
-    void shouldThrowExceptionWhenWorkerWarehouseMismatch() {
-        // Arrange
+    void ensureAvailableForJoin_workerWarehouseMismatch_throwsAppException() {
         UUID deliveryId = UUID.randomUUID();
         GoodsReceipt receipt = GoodsReceiptMother.openReceipt(deliveryId, UUID.randomUUID());
-        // В Mother по умолчанию зашит WAREHOUSE_A ("WH-001")
-
         UserPrincipal foreignWorker = UserPrincipalMother.worker(WAREHOUSE_B);
 
-        // Act & Assert
         assertThatThrownBy(() -> receipt.ensureAvailableForJoin(foreignWorker))
-                .isInstanceOf(AppException.class);
+                .isInstanceOf(AppException.class)
+                .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.WAREHOUSE_MISMATCH);
     }
 
     @Test
-    @DisplayName("Закрытие документа приемки переводит статус в CLOSED и публикуюет ClosedGoodsReceiptEvent")
-    void shouldCloseReceiptSuccessfully() {
-        // Arrange
+    void close_openReceipt_setsStatusToClosedAndRegistersClosedEvent() {
         GoodsReceipt receipt = GoodsReceiptMother.openReceipt(UUID.randomUUID(), UUID.randomUUID());
 
-        // Act
         receipt.close();
 
-        // Assert
         assertThat(receipt.getStatus()).isEqualTo(GoodsReceiptStatus.CLOSED);
-
         assertThat(receipt.pullDomainEvents())
                 .hasSize(1)
                 .first()
@@ -75,13 +70,11 @@ class GoodsReceiptTest {
     }
 
     @Test
-    @DisplayName("Выбрасывает исключение при попытке повторно закрыть уже закрытый GoodsReceipt")
-    void shouldFailWhenClosingAlreadyClosedReceipt() {
-        // Arrange
+    void close_alreadyClosedReceipt_throwsAppException() {
         GoodsReceipt receipt = GoodsReceiptMother.closedReceipt(UUID.randomUUID());
 
-        // Act & Assert
         assertThatThrownBy(receipt::close)
-                .isInstanceOf(AppException.class);
+                .isInstanceOf(AppException.class)
+                .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.RECEIPT_INVALID_STATE);
     }
 }

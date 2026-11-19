@@ -29,18 +29,18 @@ public class DatabaseSeeder implements CommandLineRunner {
     }
 
     private void seed() throws IOException {
-        Integer asnCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM asn", Integer.class);
-
-        if (asnCount != null && asnCount > 0) {
-            log.info(">>> Database already contains seed data. Skipping DatabaseSeeder. <<<");
-            return;
-        }
-
-        Resource resource = resourceLoader.getResource("classpath:db/seed/seed.sql");
-        String sql = new String(resource.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-
-        jdbcTemplate.execute(sql);
-
-        log.info(">>> Seed is successfully executed <<<");
+//        Integer asnCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM asn", Integer.class);
+//
+//        if (asnCount != null && asnCount > 0) {
+//            log.info(">>> Database already contains seed data. Skipping DatabaseSeeder. <<<");
+//            return;
+//        }
+//
+//        Resource resource = resourceLoader.getResource("classpath:db/seed/seed.sql");
+//        String sql = new String(resource.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+//
+//        jdbcTemplate.execute(sql);
+//
+//        log.info(">>> Seed is successfully executed <<<");
     }
 }
