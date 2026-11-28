@@ -1,7 +1,7 @@
 package com.waregang.receiving_service.test_utils.mothers;
 
-import com.waregang.receiving_service.receiving_process.internal.domain.model.WorkerReceivingSession;
-import com.waregang.receiving_service.receiving_process.internal.domain.model.WorkerReceivingSessionStatus;
+import com.waregang.receiving_service.receivingprocess.internal.domain.model.WorkerReceivingSession;
+import com.waregang.receiving_service.receivingprocess.internal.domain.model.WorkerReceivingSessionStatus;
 import com.waregang.receiving_service.test_utils.builders.WorkerReceivingSessionBuilder;
 
 import java.util.UUID;

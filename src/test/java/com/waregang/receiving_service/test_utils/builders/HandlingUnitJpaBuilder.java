@@ -1,9 +1,9 @@
 package com.waregang.receiving_service.test_utils.builders;
 
-import com.waregang.receiving_service.advanced_shipping_notice.internal.domain.model.AdvancedShippingNoticeJpa;
-import com.waregang.receiving_service.advanced_shipping_notice.internal.domain.model.ContentJpa;
-import com.waregang.receiving_service.advanced_shipping_notice.internal.domain.model.HandlingUnitJpa;
-import com.waregang.receiving_service.advanced_shipping_notice.internal.domain.model.HandlingUnitType;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.AdvancedShippingNoticeJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.ContentJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.HandlingUnitJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.HandlingUnitType;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -19,7 +19,6 @@ public class HandlingUnitJpaBuilder {
     private AdvancedShippingNoticeJpa asn = null;
     private boolean isNew = true;
 
-    private final List<HandlingUnitJpa> childUnits = new ArrayList<>();
     private final List<ContentJpa> contents = new ArrayList<>();
 
     public static HandlingUnitJpaBuilder aHandlingUnit() {

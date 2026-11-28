@@ -1,8 +1,8 @@
 package com.waregang.receiving_service.test_utils.builders;
 
 import com.waregang.receiving_service.common.internal.model.ReceivingMode;
-import com.waregang.receiving_service.receiving_process.internal.domain.model.GoodsReceipt;
-import com.waregang.receiving_service.receiving_process.internal.domain.model.GoodsReceiptStatus;
+import com.waregang.receiving_service.receivingprocess.internal.domain.model.GoodsReceipt;
+import com.waregang.receiving_service.receivingprocess.internal.domain.model.GoodsReceiptStatus;
 
 import java.util.UUID;
 

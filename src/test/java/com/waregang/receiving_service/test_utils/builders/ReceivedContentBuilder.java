@@ -1,6 +1,6 @@
 package com.waregang.receiving_service.test_utils.builders;
 
-import com.waregang.receiving_service.receiving_process.internal.domain.model.ReceivedContent;
+import com.waregang.receiving_service.receivingprocess.internal.domain.model.ReceivedContent;
 
 import java.util.UUID;
 

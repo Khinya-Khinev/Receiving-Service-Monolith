@@ -37,7 +37,6 @@ Supporting modules interact directly with JPA repositories where additional abst
 **Infrastructure**
 - PostgreSQL
 - Redis
-- Apache Kafka
 
 **Security**
 - Spring Security + JWT
@@ -71,7 +70,6 @@ Key configuration variables:
 - `JWT_SECRET`: Secret key for JWT token signing.
 - `JWT_ACCESS_TOKEN_EXPIRATION`, `JWT_REFRESH_TOKEN_EXPIRATION` - Token expiration time in milliseconds.
 - `DB_NAME`, `DB_USER`, `DB_PASSWORD`: PostgreSQL connection credentials.
-- `KAFKA_BOOTSTRAP_SERVERS`: Kafka bootstrap address (`kafka:9092` inside Docker, `localhost:9092` externally).
 - `CORS_ALLOWED_ORIGINS`, etc.: CORS settings
 
 ### Running the Application
@@ -108,18 +106,39 @@ Execute the full test suite:
 
 ```
 src/main/java/com/waregang/receiving_service/
-├── advanced_shipping_notice/       # ASN managing
-│   ├── api/
-│   ├── application/
-│   ├── domain/
-│   └── infrastructure/
-├── receiving_process/              # Core goods receiving execution engine
-│   ├── api/
-│   ├── application/
-│   │   └── ports/
-│   ├── domain/
-│   └── infrastructure/
-├── integration/                    # Event-driven external system integrations
-├── security/                       # Security configuration, JWT authentication, user management
-└── common/                         # Cross-cutting concerns (idempotency interceptors, global exception handling, custom validation annotations, app-side UUID generation)
+├── advanced_shipping_notice/       # ASN management
+│   └── internal/
+│       ├── api/
+│       ├── application/
+│       ├── domain/
+│       └── infrastructure/
+├── receiving_process/              # Core goods receiving execution engine (Ports & Adapters)
+│   └── internal/
+│       ├── api/
+│       ├── application/
+│       │   └── ports/
+│       ├── domain/
+│       └── infrastructure/
+├── discrepancies/                  # Discrepancy detection & reporting
+│   └── internal/
+│       └── discrepancies_report/
+├── putaway/                        # Inventory put-away forwarding
+│   └── internal/
+│       ├── adapter/
+│       └── application/
+├── security/                       # Security configuration, JWT authentication, credentials
+│   ├── configuration/
+│   └── internal/
+│       ├── api/
+│       ├── application/
+│       ├── domain/
+│       └── exception/
+├── user/                           # User profile management
+│   └── internal/
+│       ├── api/
+│       ├── application/
+│       ├── domain/
+│       └── infrastructure/
+├── config/                         # Application configuration & dev initialization
+└── common/                         # Cross-cutting concerns (idempotency, global exception handling, validation, UUIDv7)
 ```

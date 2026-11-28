@@ -3,8 +3,8 @@ package com.waregang.receiving_service.putaway.internal.application;
 import com.waregang.receiving_service.putaway.ReceivedContentDto;
 import com.waregang.receiving_service.putaway.ReceivedUnitDto;
 import com.waregang.receiving_service.putaway.internal.adapter.ForwardPutAwayRequest;
-import com.waregang.receiving_service.receiving_process.ReceivedContentStructureDto;
-import com.waregang.receiving_service.receiving_process.ReceivedUnitStructureDto;
+import com.waregang.receiving_service.receivingprocess.ReceivedContentStructureDto;
+import com.waregang.receiving_service.receivingprocess.ReceivedUnitStructureDto;
 import org.springframework.stereotype.Component;
 
 import java.util.List;

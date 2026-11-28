@@ -1,9 +1,9 @@
 package com.waregang.receiving_service.putaway.internal.application;
 
 import com.waregang.receiving_service.putaway.internal.adapter.ForwardPutAwayRequest;
-import com.waregang.receiving_service.receiving_process.PutawayReceivingPort;
-import com.waregang.receiving_service.receiving_process.ReceivedUnitStructureDto;
-import com.waregang.receiving_service.receiving_process.WorkerSessionClosedEvent;
+import com.waregang.receiving_service.receivingprocess.PutawayReceivingPort;
+import com.waregang.receiving_service.receivingprocess.ReceivedUnitStructureDto;
+import com.waregang.receiving_service.receivingprocess.WorkerSessionClosedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

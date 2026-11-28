@@ -1,8 +1,8 @@
 package com.waregang.receiving_service.test_utils.mothers;
 
-import com.waregang.receiving_service.advanced_shipping_notice.internal.domain.model.AdvancedShippingNoticeJpa;
-import com.waregang.receiving_service.advanced_shipping_notice.internal.domain.model.AdvancedShippingNoticeStatus;
-import com.waregang.receiving_service.advanced_shipping_notice.internal.domain.model.HandlingUnitJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.AdvancedShippingNoticeJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.AdvancedShippingNoticeStatus;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.HandlingUnitJpa;
 import com.waregang.receiving_service.test_utils.builders.AdvancedShippingNoticeJpaBuilder;
 import com.waregang.receiving_service.test_utils.builders.ContentJpaBuilder;
 import com.waregang.receiving_service.test_utils.builders.HandlingUnitJpaBuilder;
