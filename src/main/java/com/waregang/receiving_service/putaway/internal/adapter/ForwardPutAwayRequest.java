@@ -1,4 +1,4 @@
-package com.waregang.receiving_service.putaway.internal.infrastrusture;
+package com.waregang.receiving_service.putaway.internal.adapter;
 
 import com.waregang.receiving_service.putaway.ReceivedUnitDto;
 

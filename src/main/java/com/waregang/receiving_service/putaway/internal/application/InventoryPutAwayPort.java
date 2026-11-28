@@ -1,6 +1,6 @@
 package com.waregang.receiving_service.putaway.internal.application;
 
-import com.waregang.receiving_service.putaway.internal.infrastrusture.ForwardPutAwayRequest;
+import com.waregang.receiving_service.putaway.internal.adapter.ForwardPutAwayRequest;
 
 public interface InventoryPutAwayPort {
     void forwardForPutAway(ForwardPutAwayRequest dto);

@@ -1,6 +1,6 @@
 package com.waregang.receiving_service.putaway.internal.application;
 
-import com.waregang.receiving_service.putaway.internal.infrastrusture.ForwardPutAwayRequest;
+import com.waregang.receiving_service.putaway.internal.adapter.ForwardPutAwayRequest;
 import com.waregang.receiving_service.receiving_process.PutawayReceivingPort;
 import com.waregang.receiving_service.receiving_process.ReceivedUnitStructureDto;
 import com.waregang.receiving_service.receiving_process.WorkerSessionClosedEvent;

@@ -16,7 +16,7 @@ import com.waregang.receiving_service.discrepancies.internal.discrepancies_repor
 import com.waregang.receiving_service.discrepancies.internal.discrepancies_report.application.DiscrepancyLine;
 import com.waregang.receiving_service.discrepancies.internal.discrepancies_report.application.DiscrepancyType;
 import com.waregang.receiving_service.putaway.internal.application.InventoryPutAwayPort;
-import com.waregang.receiving_service.putaway.internal.infrastrusture.ForwardPutAwayRequest;
+import com.waregang.receiving_service.putaway.internal.adapter.ForwardPutAwayRequest;
 import com.waregang.receiving_service.receiving_process.internal.api.dto.*;
 import com.waregang.receiving_service.receiving_process.internal.application.GoodsReceiptService;
 import com.waregang.receiving_service.receiving_process.internal.application.ReceivingProcessService;

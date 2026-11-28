@@ -18,5 +18,4 @@
     <logger name="org.hibernate.SQL" level="DEBUG" />
     <logger name="org.springframework.transaction" level="DEBUG" />
     <logger name="org.flywaydb" level="DEBUG" />
-    <logger name="org.apache.kafka.clients" level="DEBUG" />
 </configuration>
