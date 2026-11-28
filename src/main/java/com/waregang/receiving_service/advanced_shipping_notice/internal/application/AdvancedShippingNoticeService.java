@@ -1,6 +1,7 @@
 package com.waregang.receiving_service.advanced_shipping_notice.internal.application;
 
 import com.khinya.exceptionhandling.application.AppException;
+import com.waregang.receiving_service.discrepancies.AsnDiscrepancyPort;
 import com.waregang.receiving_service.receiving_process.AsnInfo;
 import com.waregang.receiving_service.receiving_process.AsnPort;
 import com.waregang.receiving_service.common.SkuQuantityDto;
@@ -31,7 +32,7 @@ import static com.waregang.receiving_service.advanced_shipping_notice.internal.i
 
 @RequiredArgsConstructor
 @Service
-public class AdvancedShippingNoticeService implements AsnPort {
+public class AdvancedShippingNoticeService implements AsnPort, AsnDiscrepancyPort {
 
     private static final String ASN_ID = "asn_id";
 

@@ -1,6 +1,6 @@
 package com.waregang.receiving_service.discrepancies.internal.discrepancies_report.application;
 
-import com.waregang.receiving_service.receiving_process.AsnPort;
+import com.waregang.receiving_service.discrepancies.AsnDiscrepancyPort;
 import com.waregang.receiving_service.common.SkuQuantityDto;
 import com.waregang.receiving_service.receiving_process.ClosedGoodsReceiptEvent;
 import com.waregang.receiving_service.receiving_process.ReceiptDiscrepancyPort;
@@ -16,7 +16,7 @@ import java.util.stream.Collectors;
 @Service
 public class DiscrepanciesReportService {
     private final DiscrepanciesReportPort port;
-    private final AsnPort asnPort;
+    private final AsnDiscrepancyPort asnPort;
     private final ReceiptDiscrepancyPort receiptDiscrepancyPort;
 
     @Transactional(readOnly = true)
