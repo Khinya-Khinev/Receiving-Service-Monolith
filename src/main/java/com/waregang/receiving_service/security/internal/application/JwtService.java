@@ -1,7 +1,7 @@
 package com.waregang.receiving_service.security.internal.application;
 
 import com.waregang.receiving_service.security.UserPrincipal;
-import com.waregang.receiving_service.security.internal.configuration.JwtProperties;
+import com.waregang.receiving_service.security.configuration.JwtProperties;
 import com.waregang.receiving_service.security.internal.domain.Credentials;
 import com.waregang.receiving_service.security.internal.exception.TokenExpiredException;
 import io.jsonwebtoken.Claims;

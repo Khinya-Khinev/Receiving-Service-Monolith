@@ -11,8 +11,8 @@ import com.waregang.receiving_service.advanced_shipping_notice.internal.domain.m
 import com.waregang.receiving_service.common.internal.exception_handling.error_code.AsnErrorCode;
 import com.waregang.receiving_service.common.internal.idempotency.IdempotencyInterceptor;
 import com.waregang.receiving_service.common.internal.idempotency.WebMvcConfig;
-import com.waregang.receiving_service.security.internal.configuration.JwtAuthenticationFilter;
-import com.waregang.receiving_service.security.internal.configuration.SecurityConfiguration;
+import com.waregang.receiving_service.security.configuration.JwtAuthenticationFilter;
+import com.waregang.receiving_service.security.configuration.SecurityConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;

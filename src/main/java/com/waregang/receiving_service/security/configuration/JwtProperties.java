@@ -1,4 +1,4 @@
-package com.waregang.receiving_service.security.internal.configuration;
+package com.waregang.receiving_service.security.configuration;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

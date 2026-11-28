@@ -1,4 +1,4 @@
-package com.waregang.receiving_service.security.internal.configuration;
+package com.waregang.receiving_service.security.configuration;
 
 import com.khinya.exceptionhandling.security.entrypoints.DefaultAccessDeniedHandler;
 import com.khinya.exceptionhandling.security.entrypoints.DefaultAuthenticationEntryPoint;
@@ -105,13 +105,5 @@ public class SecurityConfiguration {
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) {
         return config.getAuthenticationManager();
-    }
-
-    @Bean
-    public RoleHierarchy roleHierarchy() {
-        return RoleHierarchyImpl.withDefaultRolePrefix()
-                .role("BOX_MANAGER")
-                .implies("BOX_CAT")
-                .build();
     }
 }

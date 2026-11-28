@@ -3,8 +3,8 @@ package com.waregang.receiving_service.receiving_process.api;
 import com.khinya.exceptionhandling.ExceptionHandlingAutoConfiguration;
 import com.waregang.receiving_service.common.internal.idempotency.IdempotencyInterceptor;
 import com.waregang.receiving_service.common.internal.idempotency.WebMvcConfig;
-import com.waregang.receiving_service.security.internal.configuration.JwtAuthenticationFilter;
-import com.waregang.receiving_service.security.internal.configuration.SecurityConfiguration;
+import com.waregang.receiving_service.security.configuration.JwtAuthenticationFilter;
+import com.waregang.receiving_service.security.configuration.SecurityConfiguration;
 import com.waregang.receiving_service.common.internal.model.ReceivingMode;
 import com.waregang.receiving_service.receiving_process.internal.api.GoodsReceiptController;
 import com.waregang.receiving_service.receiving_process.internal.api.dto.GoodsReceiptDetailsResponse;
@@ -91,7 +91,6 @@ class GoodsReceiptControllerTest {
                 .hasStatus(HttpStatus.CREATED)
                 .bodyJson()
                 .extractingPath("$.receiptId").isEqualTo(RECEIPT_ID.toString());
-                //.extractingPath("$.receivingMode").isEqualTo("ASN_MATCHING");
     }
 
     @Test

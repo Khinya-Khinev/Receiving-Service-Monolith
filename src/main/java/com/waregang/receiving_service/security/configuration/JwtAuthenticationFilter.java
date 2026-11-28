@@ -1,4 +1,4 @@
-package com.waregang.receiving_service.security.internal.configuration;
+package com.waregang.receiving_service.security.configuration;
 
 import com.waregang.receiving_service.security.UserPrincipal;
 import com.waregang.receiving_service.security.internal.application.JwtService;

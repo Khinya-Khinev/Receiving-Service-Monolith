@@ -7,8 +7,8 @@ import com.waregang.receiving_service.receiving_process.internal.api.ReceivingPr
 import com.waregang.receiving_service.receiving_process.internal.api.dto.*;
 import com.waregang.receiving_service.receiving_process.internal.application.ReceivingProcessService;
 import com.waregang.receiving_service.security.UserPrincipal;
-import com.waregang.receiving_service.security.internal.configuration.JwtAuthenticationFilter;
-import com.waregang.receiving_service.security.internal.configuration.SecurityConfiguration;
+import com.waregang.receiving_service.security.configuration.JwtAuthenticationFilter;
+import com.waregang.receiving_service.security.configuration.SecurityConfiguration;
 import com.waregang.receiving_service.test_utils.mothers.UserPrincipalMother;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
