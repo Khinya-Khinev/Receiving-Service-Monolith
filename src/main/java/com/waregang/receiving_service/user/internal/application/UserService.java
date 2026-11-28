@@ -3,7 +3,7 @@ package com.waregang.receiving_service.user.internal.application;
 import com.waregang.receiving_service.common.internal.infrastructure.DatabaseExceptionTranslator;
 import com.waregang.receiving_service.security.Authority;
 import com.waregang.receiving_service.security.SecurityServiceAdapter;
-import com.waregang.receiving_service.user.UserRepository;
+import com.waregang.receiving_service.user.internal.infrastructure.UserRepository;
 import com.waregang.receiving_service.user.internal.api.dto.RegisterUserRequest;
 import com.waregang.receiving_service.user.internal.domain.User;
 import lombok.RequiredArgsConstructor;
