@@ -26,7 +26,7 @@ public class WorkerReceivingSession extends AggregateRoot {
     private UUID id;
     private UUID workerId;
     private UUID receiptId;
-    private UUID inboundDeliveryId;
+    private UUID asnId;
     private WorkerReceivingSessionStatus status;
     private ReceivingMode receivingMode;
     private String currentUnitLpnPath;
@@ -38,14 +38,14 @@ public class WorkerReceivingSession extends AggregateRoot {
             UserPrincipal user,
             UUID receiptId,
             ReceivingMode receivingMode,
-            UUID inboundDeliveryId
+            UUID asnId
     ) {
         this.id = IdGenerator.generate();
         this.workerId = user.id();
         this.receiptId = receiptId;
         this.status = WorkerReceivingSessionStatus.IN_PROCESS;
         this.receivingMode = receivingMode;
-        this.inboundDeliveryId = inboundDeliveryId;
+        this.asnId = asnId;
         this.startedAt = Instant.now();
     }
 
@@ -53,9 +53,9 @@ public class WorkerReceivingSession extends AggregateRoot {
             UserPrincipal user,
             UUID receiptId,
             ReceivingMode receivingMode,
-            UUID inboundDeliveryId
+            UUID asnId
     ) {
-        return new WorkerReceivingSession(user, receiptId, receivingMode, inboundDeliveryId);
+        return new WorkerReceivingSession(user, receiptId, receivingMode, asnId);
     }
 
     @SuppressWarnings("java:S107")
@@ -75,7 +75,7 @@ public class WorkerReceivingSession extends AggregateRoot {
         session.id = id;
         session.workerId = workerId;
         session.receiptId = receiptId;
-        session.inboundDeliveryId = asnId;
+        session.asnId = asnId;
         session.status = status;
         session.receivingMode = receivingMode;
         session.currentUnitLpnPath = currentUnitLpnPath;

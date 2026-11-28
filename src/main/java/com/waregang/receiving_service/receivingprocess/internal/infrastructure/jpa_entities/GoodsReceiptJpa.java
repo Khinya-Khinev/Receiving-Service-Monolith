@@ -61,8 +61,8 @@ public class GoodsReceiptJpa implements Persistable<UUID> {
         this.receivingMode = receivingMode;
     }
 
-    public static GoodsReceiptJpa fromDomain(UUID id, GoodsReceiptStatus status, String gateNumber, UUID managerId, UUID inboundDeliveryId, String warehouseId, ReceivingMode receivingMode) {
-        return new GoodsReceiptJpa(id, status, gateNumber, managerId, inboundDeliveryId, warehouseId, receivingMode);
+    public static GoodsReceiptJpa fromDomain(UUID id, GoodsReceiptStatus status, String gateNumber, UUID managerId, UUID asnId, String warehouseId, ReceivingMode receivingMode) {
+        return new GoodsReceiptJpa(id, status, gateNumber, managerId, asnId, warehouseId, receivingMode);
     }
 
     @Override

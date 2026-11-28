@@ -92,7 +92,7 @@ public class GoodsReceiptService {
                     .with(RECEIPT_ID, receiptId)
                     .with("reason", "some workers joined receipt");
         }
-        asnPort.closeAsn(receipt.getInboundDeliveryId());
+        asnPort.closeAsn(receipt.getAsnId());
         receipt.close();
 
         goodsReceiptRepositoryPort.update(receipt);

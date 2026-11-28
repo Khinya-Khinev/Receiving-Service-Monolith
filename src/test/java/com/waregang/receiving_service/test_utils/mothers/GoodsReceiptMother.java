@@ -9,18 +9,18 @@ import java.util.UUID;
 public class GoodsReceiptMother {
 
     /** Открытый документ приемки для заданной поставки */
-    public static GoodsReceipt openReceipt(UUID inboundDeliveryId, UUID managerId) {
+    public static GoodsReceipt openReceipt(UUID asnId, UUID managerId) {
         return GoodsReceiptBuilder.aGoodsReceipt()
-                .withInboundDeliveryId(inboundDeliveryId)
+                .withAsnId(asnId)
                 .withManagerId(managerId)
                 .withStatus(GoodsReceiptStatus.OPEN)
                 .build();
     }
 
     /** Закрытый документ приемки */
-    public static GoodsReceipt closedReceipt(UUID inboundDeliveryId) {
+    public static GoodsReceipt closedReceipt(UUID asnId) {
         return GoodsReceiptBuilder.aGoodsReceipt()
-                .withInboundDeliveryId(inboundDeliveryId)
+                .withAsnId(asnId)
                 .withStatus(GoodsReceiptStatus.CLOSED)
                 .build();
     }

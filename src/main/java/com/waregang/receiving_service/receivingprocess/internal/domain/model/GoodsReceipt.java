@@ -22,13 +22,13 @@ public class GoodsReceipt extends AggregateRoot {
     private GoodsReceiptStatus status;
     private String gateNumber;
     private UUID managerId;
-    private UUID inboundDeliveryId;
+    private UUID asnId;
     private String warehouseId;
     private ReceivingMode receivingMode;
 
     private GoodsReceipt(
             UUID managerId,
-            UUID inboundDeliveryId,
+            UUID asnId,
             String warehouseId,
             String gateNumber,
             ReceivingMode receivingMode
@@ -36,7 +36,7 @@ public class GoodsReceipt extends AggregateRoot {
         this.id = IdGenerator.generate();
         this.status = GoodsReceiptStatus.OPEN;
         this.managerId = managerId;
-        this.inboundDeliveryId = inboundDeliveryId;
+        this.asnId = asnId;
         this.warehouseId = warehouseId;
         this.gateNumber = gateNumber;
         this.receivingMode = receivingMode;
@@ -44,13 +44,13 @@ public class GoodsReceipt extends AggregateRoot {
 
     public static GoodsReceipt open(
             UUID managerId,
-            UUID inboundDeliveryId,
+            UUID asnId,
             String warehouseId,
             ReceivingMode receivingMode, // Passed for the event
             String asnNumber,           // Passed for the event
             String gateNumber
     ) {
-        GoodsReceipt receipt = new GoodsReceipt(managerId, inboundDeliveryId, warehouseId, gateNumber, receivingMode);
+        GoodsReceipt receipt = new GoodsReceipt(managerId, asnId, warehouseId, gateNumber, receivingMode);
         receipt.registerOpenedEvent(asnNumber, receivingMode);
         return receipt;
     }
@@ -69,7 +69,7 @@ public class GoodsReceipt extends AggregateRoot {
         receipt.status = status;
         receipt.gateNumber = gateNumber;
         receipt.managerId = managerId;
-        receipt.inboundDeliveryId = asnId;
+        receipt.asnId = asnId;
         receipt.warehouseId = warehouseId;
         receipt.receivingMode = receivingMode;
         return receipt;
@@ -111,7 +111,7 @@ public class GoodsReceipt extends AggregateRoot {
     private void registerClosedEvent() {
         registerEvent(new ClosedGoodsReceiptEvent(
                 this.id,
-                this.inboundDeliveryId,
+                this.asnId,
                 this.gateNumber
         ));
     }

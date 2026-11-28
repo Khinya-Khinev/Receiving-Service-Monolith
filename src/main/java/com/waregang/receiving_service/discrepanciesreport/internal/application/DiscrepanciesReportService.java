@@ -29,7 +29,7 @@ public class DiscrepanciesReportService {
                 .collect(Collectors.toMap(SkuQuantityDto::sku, SkuQuantityDto::quantity));
 
         Map<String, Long> expected = asnPort
-                .findExpectedSkuQuantities(event.inboundDeliveryId())
+                .findExpectedSkuQuantities(event.asnId())
                 .stream()
                 .collect(Collectors.toMap(SkuQuantityDto::sku, SkuQuantityDto::quantity));
 
@@ -57,7 +57,7 @@ public class DiscrepanciesReportService {
 
         if (!discrepancies.isEmpty()) {
             port.sendReport(new DiscrepanciesReport(
-                    event.inboundDeliveryId(),
+                    event.asnId(),
                     event.receiptId(),
                     discrepancies
             ));

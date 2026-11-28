@@ -32,8 +32,8 @@ public class WorkerReceivingSessionJpa implements Persistable<UUID> {
     @Column(name = "receipt_id", nullable = false, updatable = false)
     private UUID receiptId;
 
-    @Column(name = "inbound_delivery_id", nullable = false, updatable = false)
-    private UUID inboundDeliveryId;
+    @Column(name = "asn_id", nullable = false, updatable = false)
+    private UUID asnId;
 
     @Setter
     @Enumerated(EnumType.STRING)
@@ -66,7 +66,7 @@ public class WorkerReceivingSessionJpa implements Persistable<UUID> {
             UUID id,
             UUID workerId,
             UUID receiptId,
-            UUID inboundDeliveryId,
+            UUID asnId,
             WorkerReceivingSessionStatus status,
             ReceivingMode receivingMode,
             @Nullable String currentUnitLpnPath,
@@ -77,7 +77,7 @@ public class WorkerReceivingSessionJpa implements Persistable<UUID> {
         this.id = id;
         this.workerId = workerId;
         this.receiptId = receiptId;
-        this.inboundDeliveryId = inboundDeliveryId;
+        this.asnId = asnId;
         this.status = status;
         this.receivingMode = receivingMode;
         this.currentUnitLpnPath = currentUnitLpnPath;
@@ -91,7 +91,7 @@ public class WorkerReceivingSessionJpa implements Persistable<UUID> {
             UUID id,
             UUID workerId,
             UUID receiptId,
-            UUID inboundDeliveryId,
+            UUID asnId,
             WorkerReceivingSessionStatus status,
             ReceivingMode receivingMode,
             String currentUnitLpnPath,
@@ -103,7 +103,7 @@ public class WorkerReceivingSessionJpa implements Persistable<UUID> {
                 id,
                 workerId,
                 receiptId,
-                inboundDeliveryId,
+                asnId,
                 status,
                 receivingMode,
                 currentUnitLpnPath,

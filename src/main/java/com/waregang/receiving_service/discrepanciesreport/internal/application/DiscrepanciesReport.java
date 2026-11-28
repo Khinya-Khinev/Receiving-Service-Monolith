@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 public record DiscrepanciesReport(
-        UUID inboundDeliveryId,
+        UUID asnId,
         UUID goodsReceiptId,
         List<DiscrepancyLine> discrepancyLines
 ) {}

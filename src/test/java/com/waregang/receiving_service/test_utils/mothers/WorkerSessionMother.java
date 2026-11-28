@@ -12,7 +12,7 @@ public class WorkerSessionMother {
     public static WorkerReceivingSession newWorkerSession(UUID receiptId, UUID deliveryId, UUID workerId) {
         return WorkerReceivingSessionBuilder.aWorkerSession()
                 .withReceiptId(receiptId)
-                .withInboundDeliveryId(deliveryId)
+                .withAsnId(deliveryId)
                 .withWorkerId(workerId)
                 .withStatus(WorkerReceivingSessionStatus.IN_PROCESS)
                 .build();
@@ -28,7 +28,7 @@ public class WorkerSessionMother {
     ) {
         return WorkerReceivingSessionBuilder.aWorkerSession()
                 .withReceiptId(receiptId)
-                .withInboundDeliveryId(deliveryId)
+                .withAsnId(deliveryId)
                 .withWorkerId(workerId)
                 .withStatus(WorkerReceivingSessionStatus.IN_PROCESS)
                 .withCurrentUnit(lpnPath, unitId)
@@ -39,7 +39,7 @@ public class WorkerSessionMother {
     public static WorkerReceivingSession closedSession(UUID receiptId, UUID deliveryId, UUID workerId) {
         return WorkerReceivingSessionBuilder.aWorkerSession()
                 .withReceiptId(receiptId)
-                .withInboundDeliveryId(deliveryId)
+                .withAsnId(deliveryId)
                 .withWorkerId(workerId)
                 .withStatus(WorkerReceivingSessionStatus.COMPLETED)
                 .build();

@@ -11,8 +11,8 @@ public class StubDiscrepanciesReportAdapter implements DiscrepanciesReportPort {
 
     @Override
     public void sendReport(DiscrepanciesReport report) {
-        String message = "[StubEvent] Discrepancies report published | inboundDeliveryId=%s | report=%s"
-                .formatted(report.inboundDeliveryId(), report);
+        String message = "[StubEvent] Discrepancies report published | asnId=%s | report=%s"
+                .formatted(report.asnId(), report);
         log.info(message);
     }
 }

@@ -38,8 +38,8 @@ public class GoodsReceiptBuilder {
         return this;
     }
 
-    public GoodsReceiptBuilder withInboundDeliveryId(UUID inboundDeliveryId) {
-        this.asnId = inboundDeliveryId;
+    public GoodsReceiptBuilder withAsnId(UUID asnId) {
+        this.asnId = asnId;
         return this;
     }
 

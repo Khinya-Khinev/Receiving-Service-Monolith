@@ -1,8 +1,8 @@
 package com.waregang.receiving_service.test_utils.builders;
 
-import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.AdvancedShippingNoticeJpa;
-import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.AdvancedShippingNoticeStatus;
-import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.HandlingUnitJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.AdvancedShippingNoticeJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.AdvancedShippingNoticeStatus;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.HandlingUnitJpa;
 import com.waregang.receiving_service.common.internal.model.ReceivingMode;
 
 import java.time.Instant;

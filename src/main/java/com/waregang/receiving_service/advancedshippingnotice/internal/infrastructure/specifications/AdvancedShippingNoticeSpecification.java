@@ -1,7 +1,7 @@
 package com.waregang.receiving_service.advancedshippingnotice.internal.infrastructure.specifications;
 
-import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.AdvancedShippingNoticeJpa;
-import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.AdvancedShippingNoticeStatus;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.AdvancedShippingNoticeJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.AdvancedShippingNoticeStatus;
 import lombok.experimental.UtilityClass;
 import org.springframework.data.jpa.domain.Specification;
 import java.time.Instant;
@@ -10,7 +10,7 @@ import java.time.Instant;
 public class AdvancedShippingNoticeSpecification {
 
     public static Specification<AdvancedShippingNoticeJpa> expectedArrivalAfter(Instant fromDate) {
-        return (root, query, criteriaBuilder) -> {
+        return (root, _, criteriaBuilder) -> {
             if (fromDate == null) {
                 return criteriaBuilder.conjunction();
             }
@@ -19,7 +19,7 @@ public class AdvancedShippingNoticeSpecification {
     }
 
     public static Specification<AdvancedShippingNoticeJpa> expectedArrivalBefore(Instant toDate) {
-        return (root, query, criteriaBuilder) -> {
+        return (root, _, criteriaBuilder) -> {
             if (toDate == null) {
                 return criteriaBuilder.conjunction();
             }
@@ -28,7 +28,7 @@ public class AdvancedShippingNoticeSpecification {
     }
 
     public static Specification<AdvancedShippingNoticeJpa> hasStatus(AdvancedShippingNoticeStatus status) {
-        return (root, query, criteriaBuilder) -> {
+        return (root, _, criteriaBuilder) -> {
             if (status == null) {
                 return criteriaBuilder.conjunction();
             }
@@ -37,7 +37,7 @@ public class AdvancedShippingNoticeSpecification {
     }
 
     public static Specification<AdvancedShippingNoticeJpa> hasVendorName(String vendorName) {
-        return (root, query, criteriaBuilder) -> {
+        return (root, _, criteriaBuilder) -> {
             if (vendorName == null || vendorName.isBlank()) {
                 return criteriaBuilder.conjunction();
             }
