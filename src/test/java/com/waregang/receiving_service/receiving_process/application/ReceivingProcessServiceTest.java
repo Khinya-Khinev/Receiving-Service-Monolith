@@ -7,7 +7,6 @@ import com.waregang.receiving_service.common.internal.exception_handling.error_c
 import com.waregang.receiving_service.common.internal.model.ReceivingMode;
 import com.waregang.receiving_service.receiving_process.internal.api.dto.JoinReceivingResponse;
 import com.waregang.receiving_service.receiving_process.internal.api.dto.ScanContentRequest;
-import com.waregang.receiving_service.receiving_process.internal.api.dto.ScanContentResponse;
 import com.waregang.receiving_service.receiving_process.internal.api.dto.ScanHandlingUnitRequest;
 import com.waregang.receiving_service.receiving_process.internal.api.dto.ScanHandlingUnitResponse;
 import com.waregang.receiving_service.receiving_process.internal.application.GoodsReceiptService;
@@ -115,9 +114,8 @@ class ReceivingProcessServiceTest {
         when(workerSessionRepository.findByWorkerIdWithLock(worker.id()))
                 .thenReturn(Optional.of(session));
 
-        ScanContentResponse response = receivingProcessService.scanContent(new ScanContentRequest(SKU, QUANTITY), worker);
+        receivingProcessService.scanContent(new ScanContentRequest(SKU, QUANTITY), worker);
 
-        assertThat(response).isNotNull();
         verify(receivedContentRepository).save(any(ReceivedContent.class));
     }
 

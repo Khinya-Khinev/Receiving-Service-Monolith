@@ -7,6 +7,8 @@ import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.Optional;
+
 @Component
 @RequiredArgsConstructor
 public class ReceivedUnitMapper {
@@ -17,7 +19,9 @@ public class ReceivedUnitMapper {
         ReceivedUnit unit = ReceivedUnit.reconstitute(
                 jpa.getId(),
                 jpa.getLpn(),
-                jpa.getParentUnit() != null ? jpa.getParentUnit().getId() : null,
+                Optional.ofNullable(jpa.getParentUnit())
+                        .map(ReceivedUnitJpa::getId)
+                        .orElse(null),
                 jpa.getWorkerSessionId(),
                 jpa.getReceiptId()
         );

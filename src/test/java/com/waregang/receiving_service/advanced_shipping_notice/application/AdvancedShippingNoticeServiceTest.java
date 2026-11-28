@@ -23,7 +23,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -238,7 +239,7 @@ class AdvancedShippingNoticeServiceTest {
                 ASN_NUMBER,
                 VALID_WH,
                 "Vendor",
-                LocalDateTime.now().plusDays(1),
+                Instant.now().plus(1, ChronoUnit.DAYS),
                 List.of(new CreateUnitRequest("DEFAULT", LPN, null)),
                 List.of(new CreateContentRequest(LPN, SKU, QUANTITY))
         );

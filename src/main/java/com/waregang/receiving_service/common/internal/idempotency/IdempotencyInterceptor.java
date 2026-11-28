@@ -77,8 +77,7 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
     ) throws Exception {
         String idempotencyKey = (String) request.getAttribute(IDEMPOTENCY_KEY_ATTRIBUTE);
 
-        if (idempotencyKey != null && ex == null && response instanceof ContentCachingResponseWrapper) {
-            final ContentCachingResponseWrapper cachingResponse = (ContentCachingResponseWrapper) response;
+        if (idempotencyKey != null && ex == null && response instanceof ContentCachingResponseWrapper cachingResponse) {
             String responseBody = new String(cachingResponse.getContentAsByteArray(), response.getCharacterEncoding());
 
             if (!responseBody.isEmpty()) {

@@ -2,6 +2,7 @@ package com.waregang.receiving_service.receiving_process.internal.application.po
 
 import com.waregang.receiving_service.receiving_process.internal.domain.model.ReceivedUnit;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -13,6 +14,6 @@ public interface ReceivedUnitRepositoryPort {
     List<ReceivedUnit> findAllRootUnitsByWorkerSessionId(UUID workerSessionId);
     List<ReceivedUnit> findAllByReceiptId(UUID receiptId);
 
-    long countUnitsScannedByWorkerId(UUID workerId, java.time.LocalDateTime startOfDay, java.time.LocalDateTime endOfDay);
+    long countUnitsScannedByWorkerId(UUID workerId, Instant startOfDay, Instant endOfDay);
 
 }

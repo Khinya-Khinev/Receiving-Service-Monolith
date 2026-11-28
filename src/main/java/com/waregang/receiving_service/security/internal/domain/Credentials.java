@@ -6,7 +6,6 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.springframework.data.domain.Persistable;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
@@ -74,23 +73,4 @@ public class Credentials implements UserDetails
         if (!(o instanceof Credentials other)) return false;
         return Objects.equals(this.id, other.id);
     }
-
-//    private transient boolean isNew = true;
-//
-//    @Override
-//    public boolean isNew() {
-//        return this.isNew;
-//    }
-//
-//    @PrePersist
-//    private void prePersist() {
-//        if (id == null) this.id = UUIDv7.randomUUID();
-//    }
-//
-//    @PostLoad
-//    private void postLoad() {
-//        this.isNew = false;
-//    }
-
-
 }

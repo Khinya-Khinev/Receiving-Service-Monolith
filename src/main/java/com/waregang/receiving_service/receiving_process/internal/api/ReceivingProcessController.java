@@ -15,6 +15,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 @RequiredArgsConstructor
@@ -60,7 +61,7 @@ public class ReceivingProcessController {
 
     @PreAuthorize("hasAuthority('WORKER')")
     @PostMapping("/scans/contents/{sku}")
-    public ResponseEntity<ScanContentResponse> receiveContent(
+    public ResponseEntity<Void> receiveContent(
             @NotBlank
             @Size(max = 50, message = "too long SKU")
             @PathVariable("sku")
@@ -73,9 +74,9 @@ public class ReceivingProcessController {
             UserPrincipal worker
     ) {
         ScanContentRequest fullRequest = new ScanContentRequest(sku, request.quantity());
-        ScanContentResponse response = service.scanContent(fullRequest, worker);
+        service.scanContent(fullRequest, worker);
 
-        return ResponseEntity.status(HttpStatus.OK).body(response);
+        return ResponseEntity.ok().build();
     }
 
     @PreAuthorize("hasAuthority('WORKER')")
@@ -143,7 +144,7 @@ public class ReceivingProcessController {
     public ResponseEntity<WorkerStatisticsResponse> getWorkerStatistics(
             @AuthenticationPrincipal UserPrincipal worker
     ){
-        LocalDate queryDate = LocalDate.now();
+        LocalDate queryDate = LocalDate.now(ZoneOffset.UTC);
         WorkerStatisticsResponse response = service.getWorkerStatistics(worker.id(), queryDate);
         return ResponseEntity.ok(response);
     }

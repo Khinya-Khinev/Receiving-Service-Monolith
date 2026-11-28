@@ -11,7 +11,7 @@ import com.waregang.receiving_service.advanced_shipping_notice.internal.domain.m
 import com.waregang.receiving_service.common.internal.model.ReceivingMode;
 import org.junit.jupiter.api.Test;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -27,7 +27,7 @@ class AdvancedShippingNoticeMapperTest {
     private static final String CHILD_LPN = "BOX-01";
     private static final String SKU = "SKU-001";
     private static final Long QUANTITY = 25L;
-    private static final LocalDateTime EXPECTED_DATE = LocalDateTime.of(2030, 5, 20, 10, 0);
+    private static final Instant EXPECTED_DATE = Instant.parse("2030-05-20T10:00:00Z");
 
     private final AdvancedShippingNoticeMapper mapper = new AdvancedShippingNoticeMapper();
 
@@ -75,7 +75,7 @@ class AdvancedShippingNoticeMapperTest {
     @Test
     void toAsnResponse_validEntity_returnsAsnResponse() {
         UUID asnId = UUID.randomUUID();
-        LocalDateTime actualDate = LocalDateTime.of(2030, 5, 20, 9, 30);
+        Instant actualDate = Instant.parse("2030-05-20T09:30:00Z");
         AdvancedShippingNoticeJpa asn = AdvancedShippingNoticeJpa.reconstitute(
                 asnId,
                 EXTERNAL_ID,

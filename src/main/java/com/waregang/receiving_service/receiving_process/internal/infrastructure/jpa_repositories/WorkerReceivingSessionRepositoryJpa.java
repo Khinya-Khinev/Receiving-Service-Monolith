@@ -44,7 +44,7 @@ public interface WorkerReceivingSessionRepositoryJpa extends JpaRepository<Worke
                     s.completedAt between :startOfDay and :endOfDay
                                 """)
     long countCompletedReceiptsByWorkerId(@Param("workerId") UUID workerId,
-                                          @Param("startOfDay") java.time.LocalDateTime startOfDay,
-                                          @Param("endOfDay") java.time.LocalDateTime endOfDay);
+                                          @Param("startOfDay") java.time.Instant startOfDay,
+                                          @Param("endOfDay") java.time.Instant endOfDay);
 
 }

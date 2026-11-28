@@ -4,12 +4,12 @@ import com.waregang.receiving_service.advanced_shipping_notice.internal.domain.m
 import com.waregang.receiving_service.advanced_shipping_notice.internal.domain.model.AdvancedShippingNoticeStatus;
 import lombok.experimental.UtilityClass;
 import org.springframework.data.jpa.domain.Specification;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @UtilityClass
 public class AdvancedShippingNoticeSpecification {
 
-    public static Specification<AdvancedShippingNoticeJpa> expectedArrivalAfter(LocalDateTime fromDate) {
+    public static Specification<AdvancedShippingNoticeJpa> expectedArrivalAfter(Instant fromDate) {
         return (root, query, criteriaBuilder) -> {
             if (fromDate == null) {
                 return criteriaBuilder.conjunction();
@@ -18,7 +18,7 @@ public class AdvancedShippingNoticeSpecification {
         };
     }
 
-    public static Specification<AdvancedShippingNoticeJpa> expectedArrivalBefore(LocalDateTime toDate) {
+    public static Specification<AdvancedShippingNoticeJpa> expectedArrivalBefore(Instant toDate) {
         return (root, query, criteriaBuilder) -> {
             if (toDate == null) {
                 return criteriaBuilder.conjunction();

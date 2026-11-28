@@ -38,6 +38,8 @@ import static com.waregang.receiving_service.receiving_process.internal.infrastr
 @Service
 public class GoodsReceiptService {
 
+    private static final String RECEIPT_ID = "receipt_id";
+
     private final ApplicationEventPublisher eventPublisher;
 
     private final AsnPort asnPort;
@@ -73,13 +75,13 @@ public class GoodsReceiptService {
     public void closeReceiving(UserPrincipal manager, UUID receiptId) {
         GoodsReceipt receipt = goodsReceiptRepositoryPort.findWithLockById(receiptId)
                 .orElseThrow(() -> AppException.of(ReceivingErrorCode.RECEIPT_NOT_FOUND)
-                        .with("receipt_id", receiptId));
+                        .with(RECEIPT_ID, receiptId));
 
         if (receipt.getStatus() != GoodsReceiptStatus.OPEN) {
             throw AppException.of(ReceivingErrorCode.RECEIPT_INVALID_STATE)
                     .with("expected_status", GoodsReceiptStatus.OPEN)
                     .with("actual_status", receipt.getStatus())
-                    .with("receipt_id", receiptId);
+                    .with(RECEIPT_ID, receiptId);
         }
 
         if (workerSessionRepository.existsByReceiptIdAndStatus(
@@ -87,7 +89,7 @@ public class GoodsReceiptService {
                 WorkerReceivingSessionStatus.IN_PROCESS
         )) {
             throw AppException.of(ReceivingErrorCode.RECEIPT_INVALID_STATE)
-                    .with("receipt_id", receiptId)
+                    .with(RECEIPT_ID, receiptId)
                     .with("reason", "some workers joined receipt");
         }
         asnPort.closeAsn(receipt.getInboundDeliveryId());
@@ -121,7 +123,7 @@ public class GoodsReceiptService {
     public GoodsReceiptDetailsResponse getReceiptDetails(UUID receiptId) {
         goodsReceiptRepositoryPort.findById(receiptId)
                 .orElseThrow(() -> AppException.of(ReceivingErrorCode.RECEIPT_NOT_FOUND)
-                        .with("receipt_id", receiptId));
+                        .with(RECEIPT_ID, receiptId));
 
         List<ReceivedUnit> units = receivedUnitRepositoryPort.findAllByReceiptId(receiptId);
 
@@ -157,6 +159,6 @@ public class GoodsReceiptService {
     public GoodsReceipt findReceiptByIdWithLock(UUID receiptId) {
         return goodsReceiptRepositoryPort.findWithLockById(receiptId)
                 .orElseThrow(() -> AppException.of(ReceivingErrorCode.RECEIPT_NOT_FOUND)
-                        .with("receipt_id", receiptId));
+                        .with(RECEIPT_ID, receiptId));
     }
 }

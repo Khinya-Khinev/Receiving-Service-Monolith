@@ -3,6 +3,7 @@ package com.waregang.receiving_service.receiving_process.internal.application.po
 import com.waregang.receiving_service.receiving_process.internal.domain.model.WorkerReceivingSession;
 import com.waregang.receiving_service.receiving_process.internal.domain.model.WorkerReceivingSessionStatus;
 
+import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -12,7 +13,7 @@ public interface WorkerReceivingSessionRepositoryPort {
 
     boolean existsByWorkerIdAndStatus(UUID id, WorkerReceivingSessionStatus workerReceivingSessionStatus);
 
-    long countCompletedReceiptsByWorkerId(UUID workerId, java.time.LocalDateTime startOfDay, java.time.LocalDateTime endOfDay);
+    long countCompletedReceiptsByWorkerId(UUID workerId, Instant startOfDay, Instant endOfDay);
 
     WorkerReceivingSession save(WorkerReceivingSession session);
 

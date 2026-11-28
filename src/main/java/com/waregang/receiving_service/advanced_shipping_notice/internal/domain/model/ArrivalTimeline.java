@@ -7,7 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Embeddable
 @Getter
@@ -16,16 +16,16 @@ import java.time.LocalDateTime;
 public class ArrivalTimeline {
 
     @Column(name = "expected_arrival_date")
-    private LocalDateTime expected;
+    private Instant expected;
 
     @Column(name = "actual_arrival_date")
-    private LocalDateTime actual;
+    private Instant actual;
 
-    public static ArrivalTimeline of(LocalDateTime expected) {
+    public static ArrivalTimeline of(Instant expected) {
         return new ArrivalTimeline(expected, null);
     }
 
-    public ArrivalTimeline withActual(LocalDateTime actual) {
+    public ArrivalTimeline withActual(Instant actual) {
         return new ArrivalTimeline(this.expected, actual);
     }
 }

@@ -97,7 +97,7 @@ public class WorkerReceivingSessionJpaRepoAdapter implements WorkerReceivingSess
     }
 
     @Override
-    public long countCompletedReceiptsByWorkerId(UUID workerId, java.time.LocalDateTime startOfDay, java.time.LocalDateTime endOfDay) {
+    public long countCompletedReceiptsByWorkerId(UUID workerId, java.time.Instant startOfDay, java.time.Instant endOfDay) {
         return repositoryJpa.countCompletedReceiptsByWorkerId(workerId, startOfDay, endOfDay);
     }
 

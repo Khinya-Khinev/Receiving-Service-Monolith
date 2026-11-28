@@ -12,7 +12,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -31,8 +31,8 @@ public class WorkerReceivingSession extends AggregateRoot {
     private ReceivingMode receivingMode;
     private String currentUnitLpnPath;
     private UUID currentUnitId;
-    private LocalDateTime startedAt;
-    private @Nullable LocalDateTime completedAt;
+    private Instant startedAt;
+    private @Nullable Instant completedAt;
 
     private WorkerReceivingSession(
             UserPrincipal user,
@@ -46,7 +46,7 @@ public class WorkerReceivingSession extends AggregateRoot {
         this.status = WorkerReceivingSessionStatus.IN_PROCESS;
         this.receivingMode = receivingMode;
         this.inboundDeliveryId = inboundDeliveryId;
-        this.startedAt = LocalDateTime.now();
+        this.startedAt = Instant.now();
     }
 
     public static WorkerReceivingSession createWithBundledWorker(
@@ -57,7 +57,8 @@ public class WorkerReceivingSession extends AggregateRoot {
     ) {
         return new WorkerReceivingSession(user, receiptId, receivingMode, inboundDeliveryId);
     }
-    
+
+    @SuppressWarnings("java:S107")
     public static WorkerReceivingSession reconstitute(
             UUID id,
             UUID workerId,
@@ -67,8 +68,8 @@ public class WorkerReceivingSession extends AggregateRoot {
             ReceivingMode receivingMode,
             String currentUnitLpnPath,
             UUID currentUnitId,
-            LocalDateTime startedAt,
-            @Nullable LocalDateTime completedAt
+            Instant startedAt,
+            @Nullable Instant completedAt
     ) {
         var session = new WorkerReceivingSession();
         session.id = id;
@@ -135,7 +136,7 @@ public class WorkerReceivingSession extends AggregateRoot {
         this.status = WorkerReceivingSessionStatus.COMPLETED;
         this.currentUnitLpnPath = null;
         this.currentUnitId = null;
-        this.completedAt = LocalDateTime.now();
+        this.completedAt = Instant.now();
 
         registerEvent(new WorkerSessionClosedEvent(this.id));
     }

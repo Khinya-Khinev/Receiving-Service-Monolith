@@ -9,7 +9,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Component
 public class PutAwayMapper {
@@ -21,7 +20,7 @@ public class PutAwayMapper {
     ) {
         List<ReceivedUnitDto> rootUnitDtos = rootUnits.stream()
                 .map(this::toReceivedUnitDto)
-                .collect(Collectors.toList());
+                .toList();
 
         return new ForwardPutAwayRequest(
                 workerSessionId,
@@ -32,11 +31,11 @@ public class PutAwayMapper {
     private ReceivedUnitDto toReceivedUnitDto(ReceivedUnitStructureDto unit) {
         List<ReceivedUnitDto> childUnitDtos = unit.childUnits().stream()
                 .map(this::toReceivedUnitDto)
-                .collect(Collectors.toList());
+                .toList();
 
         List<ReceivedContentDto> contentDtos = unit.contents().stream()
                 .map(this::toReceivedContentDto)
-                .collect(Collectors.toList());
+                .toList();
 
         return new ReceivedUnitDto(
                 unit.lpn(),

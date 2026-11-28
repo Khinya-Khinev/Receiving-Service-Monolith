@@ -19,6 +19,8 @@ import java.util.stream.Collectors;
 @Component
 public class AdvancedShippingNoticeMapper {
 
+    private static final String LPN_PATH_SEPARATOR = "/";
+
     public AdvancedShippingNoticeJpa toEntity(CreateAsnRequest request) {
         AdvancedShippingNoticeJpa delivery = AdvancedShippingNoticeJpa.create(
                 request.externalId(),
@@ -27,10 +29,6 @@ public class AdvancedShippingNoticeMapper {
                 request.vendorName(),
                 request.expectedArrivalDate()
         );
-
-//        Map<String, List<CreateUnitRequest>> unitsByParentLpn = request.unitRequests().stream()
-//                .filter(r -> r.parentLpn() != null)
-//                .collect(Collectors.groupingBy(CreateUnitRequest::parentLpn));
 
         Map<String, List<CreateContentRequest>> contentsByParentLpn = request.contents().stream()
                 .collect(Collectors.groupingBy(CreateContentRequest::parentLpn));
@@ -43,7 +41,7 @@ public class AdvancedShippingNoticeMapper {
 
         sortedUnits.forEach(unitReq -> {
             HandlingUnitJpa parent = unitReq.parentLpn() != null ? createdUnits.get(unitReq.parentLpn()) : null;
-            String path = (parent != null ? parent.getPath() + "/" : "") + unitReq.lpn();
+            String path = (parent != null ? parent.getPath() + LPN_PATH_SEPARATOR : "") + unitReq.lpn();
 
             HandlingUnitJpa unit = HandlingUnitJpa.create(
                     unitReq.lpn(),

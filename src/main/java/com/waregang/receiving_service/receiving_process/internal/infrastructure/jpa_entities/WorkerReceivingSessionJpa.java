@@ -7,7 +7,7 @@ import lombok.*;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Persistable;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -56,11 +56,12 @@ public class WorkerReceivingSessionJpa implements Persistable<UUID> {
     private UUID currentUnitId;
 
     @Column(name = "started_at", nullable = false, updatable = false)
-    private LocalDateTime startedAt;
+    private Instant startedAt;
 
     @Column(name = "completed_at")
-    private @Nullable LocalDateTime completedAt;
+    private @Nullable Instant completedAt;
 
+    @SuppressWarnings("java:S107")
     private WorkerReceivingSessionJpa(
             UUID id,
             UUID workerId,
@@ -70,8 +71,8 @@ public class WorkerReceivingSessionJpa implements Persistable<UUID> {
             ReceivingMode receivingMode,
             @Nullable String currentUnitLpnPath,
             @Nullable UUID currentUnitId,
-            LocalDateTime startedAt,
-            @Nullable LocalDateTime completedAt
+            Instant startedAt,
+            @Nullable Instant completedAt
     ) {
         this.id = id;
         this.workerId = workerId;
@@ -84,7 +85,8 @@ public class WorkerReceivingSessionJpa implements Persistable<UUID> {
         this.startedAt = startedAt;
         this.completedAt = completedAt;
     }
-
+    
+    @SuppressWarnings("java:S107")
     public static WorkerReceivingSessionJpa toJpaEntity(
             UUID id,
             UUID workerId,
@@ -94,8 +96,8 @@ public class WorkerReceivingSessionJpa implements Persistable<UUID> {
             ReceivingMode receivingMode,
             String currentUnitLpnPath,
             UUID currentUnitId,
-            LocalDateTime startedAt,
-            @Nullable LocalDateTime completedAt
+            Instant startedAt,
+            @Nullable Instant completedAt
     ) {
         return new WorkerReceivingSessionJpa(
                 id,

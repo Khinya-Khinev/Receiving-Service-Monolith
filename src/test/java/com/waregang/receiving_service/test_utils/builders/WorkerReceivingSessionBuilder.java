@@ -5,7 +5,7 @@ import com.waregang.receiving_service.receiving_process.internal.domain.model.Wo
 import com.waregang.receiving_service.receiving_process.internal.domain.model.WorkerReceivingSessionStatus;
 import com.waregang.receiving_service.security.UserPrincipal;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 public class WorkerReceivingSessionBuilder {
@@ -61,7 +61,7 @@ public class WorkerReceivingSessionBuilder {
     public WorkerReceivingSession build() {
         return WorkerReceivingSession.reconstitute(
                 id, workerId, receiptId, asnId, status,
-                receivingMode, currentUnitLpnPath, currentUnitId, LocalDateTime.now(), null
+                receivingMode, currentUnitLpnPath, currentUnitId, Instant.now(), null
         );
     }
 

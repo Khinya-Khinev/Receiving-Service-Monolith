@@ -4,7 +4,7 @@ import com.waregang.receiving_service.advanced_shipping_notice.internal.domain.m
 import com.waregang.receiving_service.advanced_shipping_notice.internal.domain.model.HandlingUnitJpa;
 import org.junit.jupiter.api.Test;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -21,7 +21,7 @@ class HandlingUnitJpaTest {
 
     @Test
     void create_withoutParentUnit_createsUnitWithRootPath() {
-        AdvancedShippingNoticeJpa asn = AdvancedShippingNoticeJpa.create(EXTERNAL_ID, ASN_NUMBER, WAREHOUSE_ID, VENDOR, LocalDateTime.now());
+        AdvancedShippingNoticeJpa asn = AdvancedShippingNoticeJpa.create(EXTERNAL_ID, ASN_NUMBER, WAREHOUSE_ID, VENDOR, Instant.now());
 
         HandlingUnitJpa unit = HandlingUnitJpa.create(PARENT_LPN, PARENT_LPN, null, asn);
 
@@ -33,7 +33,7 @@ class HandlingUnitJpaTest {
 
     @Test
     void create_withParentUnit_createsChildUnitWithExtendedPath() {
-        AdvancedShippingNoticeJpa asn = AdvancedShippingNoticeJpa.create(EXTERNAL_ID, ASN_NUMBER, WAREHOUSE_ID, VENDOR, LocalDateTime.now());
+        AdvancedShippingNoticeJpa asn = AdvancedShippingNoticeJpa.create(EXTERNAL_ID, ASN_NUMBER, WAREHOUSE_ID, VENDOR, Instant.now());
         HandlingUnitJpa parent = HandlingUnitJpa.create(PARENT_LPN, PARENT_LPN, null, asn);
 
         HandlingUnitJpa child = HandlingUnitJpa.create(CHILD_LPN, PARENT_LPN + "/" + CHILD_LPN, parent, asn);
@@ -46,7 +46,7 @@ class HandlingUnitJpaTest {
 
     @Test
     void fillWithContent_validContent_addsContentToHandlingUnit() {
-        AdvancedShippingNoticeJpa asn = AdvancedShippingNoticeJpa.create(EXTERNAL_ID, ASN_NUMBER, WAREHOUSE_ID, VENDOR, LocalDateTime.now());
+        AdvancedShippingNoticeJpa asn = AdvancedShippingNoticeJpa.create(EXTERNAL_ID, ASN_NUMBER, WAREHOUSE_ID, VENDOR, Instant.now());
         HandlingUnitJpa unit = HandlingUnitJpa.create(PARENT_LPN, PARENT_LPN, null, asn);
 
         unit.fillWithContent(SKU, QUANTITY);

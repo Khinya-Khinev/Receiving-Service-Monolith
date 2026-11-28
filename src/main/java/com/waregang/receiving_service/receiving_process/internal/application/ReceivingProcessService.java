@@ -17,12 +17,15 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 @RequiredArgsConstructor
 @Service
 public class ReceivingProcessService {
+
+    private static final String WORKER_ID = "worker_id";
 
     private final ApplicationEventPublisher eventPublisher;
 
@@ -80,7 +83,7 @@ public class ReceivingProcessService {
     }
 
     @Transactional
-    public ScanContentResponse scanContent(
+    public void scanContent(
             ScanContentRequest scanRequest,
             UserPrincipal worker
     ) {
@@ -94,8 +97,6 @@ public class ReceivingProcessService {
         );
 
         receivedContentRepository.save(content);
-
-        return new ScanContentResponse();
     }
 
     @Transactional
@@ -175,8 +176,8 @@ public class ReceivingProcessService {
 
     @Transactional(readOnly = true)
     public WorkerStatisticsResponse getWorkerStatistics(UUID workerId, java.time.LocalDate date) {
-        LocalDateTime startOfDay = date.atStartOfDay();
-        LocalDateTime endOfDay = date.atTime(java.time.LocalTime.MAX);
+        Instant startOfDay = date.atStartOfDay(ZoneOffset.UTC).toInstant();
+        Instant endOfDay = date.atTime(java.time.LocalTime.MAX).toInstant(ZoneOffset.UTC);
 
         long receiptsCount = workerSessionRepository.countCompletedReceiptsByWorkerId(workerId, startOfDay, endOfDay);
         long unitsScannedCount = receivedUnitRepository.countUnitsScannedByWorkerId(workerId, startOfDay, endOfDay);
@@ -188,11 +189,11 @@ public class ReceivingProcessService {
         WorkerReceivingSession workerSession = workerSessionRepository
                 .findByWorkerIdWithLock(workerId)
                 .orElseThrow(() -> AppException.of(ReceivingErrorCode.WORKER_SESSION_NOT_FOUND)
-                        .with("worker_id", workerId)
+                        .with(WORKER_ID, workerId)
                 );
         if (workerSession.getStatus() != WorkerReceivingSessionStatus.IN_PROCESS)
             throw AppException.of(ReceivingErrorCode.WORKER_SESSION_INVALID_STATE)
-                    .with("worker_id", workerId)
+                    .with(WORKER_ID, workerId)
                     .with("actual_status", workerSession.getStatus())
                     .with("expected_status", WorkerReceivingSessionStatus.IN_PROCESS);
 
@@ -203,11 +204,11 @@ public class ReceivingProcessService {
         WorkerReceivingSession workerSession = workerSessionRepository
                 .findByWorkerId(workerId)
                 .orElseThrow(() -> AppException.of(ReceivingErrorCode.WORKER_SESSION_NOT_FOUND)
-                        .with("worker_id", workerId)
+                        .with(WORKER_ID, workerId)
                 );
         if (workerSession.getStatus() != WorkerReceivingSessionStatus.IN_PROCESS)
             throw AppException.of(ReceivingErrorCode.WORKER_SESSION_INVALID_STATE)
-                    .with("worker_id", workerId)
+                    .with(WORKER_ID, workerId)
                     .with("actual_status", workerSession.getStatus())
                     .with("expected_status", WorkerReceivingSessionStatus.IN_PROCESS);
 

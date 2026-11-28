@@ -38,6 +38,6 @@ public interface ReceivedUnitRepositoryJpa extends JpaRepository<ReceivedUnitJpa
                 s.completedAt BETWEEN :startOfDay AND :endOfDay
 """)
     long countUnitsScannedByWorkerId(@Param("workerId") UUID workerId,
-                                     @Param("startOfDay") java.time.LocalDateTime startOfDay,
-                                     @Param("endOfDay") java.time.LocalDateTime endOfDay);
+                                     @Param("startOfDay") java.time.Instant startOfDay,
+                                     @Param("endOfDay") java.time.Instant endOfDay);
 }

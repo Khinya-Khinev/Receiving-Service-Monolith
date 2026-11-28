@@ -29,16 +29,13 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 @ActiveProfiles("test")
@@ -66,15 +63,19 @@ class AdvancedShippingNoticeControllerTest {
     private static final String LPN = "LPN-100";
     private static final String SKU = "SKU-200";
     private static final Long QUANTITY = 50L;
-    private static final LocalDateTime FUTURE_DATE = LocalDateTime.of(2030, 1, 15, 10, 0);
-    private static final LocalDateTime PAST_DATE = LocalDateTime.of(2020, 1, 1, 10, 0);
-    private static final LocalDateTime PAST_TO_DATE = LocalDateTime.of(2020, 1, 10, 10, 0);
+    private static final Instant FUTURE_DATE = Instant.parse("2030-01-15T10:00:00Z");
+    private static final Instant PAST_DATE = Instant.parse("2020-01-01T10:00:00Z");
+    private static final Instant PAST_TO_DATE = Instant.parse("2020-01-10T10:00:00Z");
 
-    @Autowired private MockMvcTester mockMvcTester;
-    @Autowired private JsonMapper jsonMapper;
+    @Autowired
+    private MockMvcTester mockMvcTester;
+    @Autowired
+    private JsonMapper jsonMapper;
 
-    @MockitoBean private AdvancedShippingNoticeService service;
-    @MockitoBean private AdvancedShippingNoticeMapper mapper;
+    @MockitoBean
+    private AdvancedShippingNoticeService service;
+    @MockitoBean
+    private AdvancedShippingNoticeMapper mapper;
 
     @Test
     void createAsn_validRequest_returns201() {

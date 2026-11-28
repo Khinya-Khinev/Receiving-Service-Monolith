@@ -25,7 +25,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 
@@ -65,10 +65,10 @@ public class AdvancedShippingNoticeController {
 
             @Past(message = "fromDate expected to be in the past")
             @RequestParam(name = "from_date", required = false)
-            LocalDateTime fromDate,
+            Instant fromDate,
 
             @RequestParam(name = "to_date", required = false)
-            LocalDateTime toDate,
+            Instant toDate,
 
             @RequestParam(name = "status", required = false)
             AdvancedShippingNoticeStatus status,
@@ -112,7 +112,7 @@ public class AdvancedShippingNoticeController {
         });
     }
 
-    private void validateDateRange(LocalDateTime fromDate, LocalDateTime toDate) {
+    private void validateDateRange(Instant fromDate, Instant toDate) {
         if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
             throw AppException.of(ValidationErrorCode.INVALID_DATE_RANGE)
                     .with("toDate", "toDate must be after fromDate");

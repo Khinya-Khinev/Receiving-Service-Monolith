@@ -9,9 +9,7 @@ import java.util.UUID;
 
 @UtilityClass
 public class IdGenerator {
-    private final static NoArgGenerator v7Generator = Generators.timeBasedEpochGenerator();
-
-    //private IdGenerator() {}
+    private static final NoArgGenerator v7Generator = Generators.timeBasedEpochGenerator();
 
     public static UUID generate() {
         return v7Generator.generate();

@@ -14,7 +14,7 @@ import org.springframework.data.domain.AbstractAggregateRoot;
 import org.springframework.data.domain.Persistable;
 
 import java.time.Clock;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.*;
 
 @Getter @Setter
@@ -62,7 +62,7 @@ public class AdvancedShippingNoticeJpa extends AbstractAggregateRoot<AdvancedShi
             String asnNumber,
             String warehouseId,
             String vendorName,
-            LocalDateTime expectedArrivalDate
+            Instant expectedArrivalDate
     ) {
         this.id = IdGenerator.generate();
         this.externalId = externalId;
@@ -74,10 +74,11 @@ public class AdvancedShippingNoticeJpa extends AbstractAggregateRoot<AdvancedShi
         this.arrivalTimeline = ArrivalTimeline.of(expectedArrivalDate);
     }
 
-    public static AdvancedShippingNoticeJpa create(String externalId, String asnNumber, String warehouseId, String vendorName, LocalDateTime expectedArrivalDate) {
+    public static AdvancedShippingNoticeJpa create(String externalId, String asnNumber, String warehouseId, String vendorName, Instant expectedArrivalDate) {
         return new AdvancedShippingNoticeJpa(externalId, asnNumber, warehouseId, vendorName, expectedArrivalDate);
     }
 
+    @SuppressWarnings("java:S107")
     public static AdvancedShippingNoticeJpa reconstitute(
             UUID id,
             String externalId,
@@ -87,8 +88,8 @@ public class AdvancedShippingNoticeJpa extends AbstractAggregateRoot<AdvancedShi
             AdvancedShippingNoticeStatus status,
             Integer version,
             String vendorName,
-            LocalDateTime expectedArrivalDate,
-            LocalDateTime actualArrivalDate
+            Instant expectedArrivalDate,
+            Instant actualArrivalDate
     ) {
         AdvancedShippingNoticeJpa asn = new AdvancedShippingNoticeJpa();
 
@@ -115,7 +116,7 @@ public class AdvancedShippingNoticeJpa extends AbstractAggregateRoot<AdvancedShi
     public void markAsArrived(String managerId) {
         ensureValidForReceiving(managerId);
         this.status = AdvancedShippingNoticeStatus.ARRIVED;
-        this.arrivalTimeline = this.arrivalTimeline.withActual(LocalDateTime.now());
+        this.arrivalTimeline = this.arrivalTimeline.withActual(Instant.now());
     }
 
     public void ensureValidForReceiving(String managerWarehouseId) {

@@ -33,6 +33,8 @@ import static com.waregang.receiving_service.advanced_shipping_notice.internal.i
 @Service
 public class AdvancedShippingNoticeService implements AsnPort {
 
+    private static final String ASN_ID = "asn_id";
+
     private final AdvancedShippingNoticeRepositoryJpa asnRepository;
     private final HandlingUnitRepositoryJpa huRepositoryJpa;
     private final ContentRepositoryJpa contentRepositoryJpa;
@@ -49,7 +51,7 @@ public class AdvancedShippingNoticeService implements AsnPort {
     public AsnDetailsResponse getAsnDetails(UUID asnId) {
         AdvancedShippingNoticeJpa asn = asnRepository.findByIdWithHandlingUnits(asnId)
                 .orElseThrow(() -> AppException.of(AsnErrorCode.ASN_NOT_FOUND)
-                        .with("asn_id", asnId));
+                        .with(ASN_ID, asnId));
 
         List<CreateUnitRequest> unitRequests = asn.getHandlingUnits().stream()
                 .map(unit -> new CreateUnitRequest(
@@ -113,7 +115,7 @@ public class AdvancedShippingNoticeService implements AsnPort {
         if (!huRepositoryJpa.existsByLpnAndAsn_Id(scannedLpn, asnId)) {
             throw AppException.of(AsnErrorCode.LPN_NOT_IN_ASN)
                     .with("scanned_lpn", scannedLpn)
-                    .with("asn_id", asnId);
+                    .with(ASN_ID, asnId);
         }
     }
 
@@ -123,7 +125,7 @@ public class AdvancedShippingNoticeService implements AsnPort {
         if (!contentRepositoryJpa.existsBySkuAndAsn_Id(scannedSku, asnId)) {
             throw AppException.of(AsnErrorCode.SKU_NOT_IN_ASN)
                     .with("scanned_sku", scannedSku)
-                    .with("asn_id", asnId);
+                    .with(ASN_ID, asnId);
         }
     }
 
@@ -132,7 +134,7 @@ public class AdvancedShippingNoticeService implements AsnPort {
     public void closeAsn(UUID asnId) {
         AdvancedShippingNoticeJpa asn = asnRepository.findById(asnId)
                 .orElseThrow(() -> AppException.of(AsnErrorCode.ASN_NOT_FOUND)
-                        .with("asn_id", asnId));
+                        .with(ASN_ID, asnId));
 
         asn.close();
     }
@@ -152,7 +154,7 @@ public class AdvancedShippingNoticeService implements AsnPort {
     private AdvancedShippingNoticeJpa fetchAsn(UUID asnId) {
         return asnRepository.findById(asnId)
                 .orElseThrow(() -> AppException.of(AsnErrorCode.ASN_NOT_FOUND)
-                        .with("asn_id", asnId));
+                        .with(ASN_ID, asnId));
     }
 
     private AsnInfo toAsnInfo(AdvancedShippingNoticeJpa asn) {

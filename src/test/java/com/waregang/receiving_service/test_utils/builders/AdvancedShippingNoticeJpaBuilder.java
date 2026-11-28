@@ -5,7 +5,8 @@ import com.waregang.receiving_service.advanced_shipping_notice.internal.domain.m
 import com.waregang.receiving_service.advanced_shipping_notice.internal.domain.model.HandlingUnitJpa;
 import com.waregang.receiving_service.common.internal.model.ReceivingMode;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -20,8 +21,8 @@ public class AdvancedShippingNoticeJpaBuilder {
     private Integer version = 0;
     private boolean isNew = true;
     private String vendorName = "Test Vendor";
-    private LocalDateTime expectedArrivalDate = LocalDateTime.now().plusDays(1);
-    private LocalDateTime actualArrivalDate = null;
+    private Instant expectedArrivalDate = Instant.now().plus(1, ChronoUnit.DAYS);
+    private Instant actualArrivalDate = null;
 
     private final List<HandlingUnitJpa> handlingUnits = new ArrayList<>();
 
@@ -79,12 +80,12 @@ public class AdvancedShippingNoticeJpaBuilder {
         return this;
     }
 
-    public AdvancedShippingNoticeJpaBuilder withExpectedArrivalDate(LocalDateTime expectedArrivalDate) {
+    public AdvancedShippingNoticeJpaBuilder withExpectedArrivalDate(Instant expectedArrivalDate) {
         this.expectedArrivalDate = expectedArrivalDate;
         return this;
     }
 
-    public AdvancedShippingNoticeJpaBuilder withActualArrivalDate(LocalDateTime actualArrivalDate) {
+    public AdvancedShippingNoticeJpaBuilder withActualArrivalDate(Instant actualArrivalDate) {
         this.actualArrivalDate = actualArrivalDate;
         return this;
     }
