@@ -1,7 +1,7 @@
 package com.waregang.receiving_service.test_utils.builders;
 
 import com.waregang.receiving_service.user.Authority;
-import com.waregang.receiving_service.user.internal.domain.User;
+import com.waregang.receiving_service.user.User;
 import java.util.UUID;
 
 public class UserBuilder {

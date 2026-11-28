@@ -1,7 +1,6 @@
-package com.waregang.receiving_service.user.internal.domain;
+package com.waregang.receiving_service.user;
 
 import com.waregang.receiving_service.common.internal.IdGenerator;
-import com.waregang.receiving_service.user.Authority;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;

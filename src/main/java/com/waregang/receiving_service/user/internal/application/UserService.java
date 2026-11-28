@@ -2,7 +2,7 @@ package com.waregang.receiving_service.user.internal.application;
 
 import com.waregang.receiving_service.common.internal.infrastructure.DatabaseExceptionTranslator;
 import com.waregang.receiving_service.security.internal.api.dto.RegisterUserRequest;
-import com.waregang.receiving_service.user.internal.domain.User;
+import com.waregang.receiving_service.user.User;
 import com.waregang.receiving_service.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

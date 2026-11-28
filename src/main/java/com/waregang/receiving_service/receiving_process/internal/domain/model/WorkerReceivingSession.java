@@ -5,7 +5,7 @@ import com.waregang.receiving_service.common.internal.IdGenerator;
 import com.waregang.receiving_service.common.internal.exception_handling.error_code.ReceivingErrorCode;
 import com.waregang.receiving_service.common.internal.model.AggregateRoot;
 import com.waregang.receiving_service.common.internal.model.ReceivingMode;
-import com.waregang.receiving_service.receiving_process.internal.domain.event.WorkerSessionClosedEvent;
+import com.waregang.receiving_service.receiving_process.WorkerSessionClosedEvent;
 import com.waregang.receiving_service.security.UserPrincipal;
 import lombok.AccessLevel;
 import lombok.Getter;

@@ -1,6 +1,6 @@
 package com.waregang.receiving_service.security;
 
-import com.waregang.receiving_service.user.internal.domain.User;
+import com.waregang.receiving_service.user.User;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import java.util.Set;

@@ -1,6 +1,6 @@
 package com.waregang.receiving_service.config;
 
-import com.waregang.receiving_service.user.internal.domain.User;
+import com.waregang.receiving_service.user.User;
 import com.waregang.receiving_service.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

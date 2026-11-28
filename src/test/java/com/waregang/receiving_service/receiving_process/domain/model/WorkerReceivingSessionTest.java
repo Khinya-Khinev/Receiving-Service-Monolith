@@ -2,7 +2,7 @@ package com.waregang.receiving_service.receiving_process.domain.model;
 
 import com.khinya.exceptionhandling.application.AppException;
 import com.waregang.receiving_service.common.internal.exception_handling.error_code.ReceivingErrorCode;
-import com.waregang.receiving_service.receiving_process.internal.domain.event.WorkerSessionClosedEvent;
+import com.waregang.receiving_service.receiving_process.WorkerSessionClosedEvent;
 import com.waregang.receiving_service.receiving_process.internal.domain.model.WorkerReceivingSession;
 import com.waregang.receiving_service.receiving_process.internal.domain.model.WorkerReceivingSessionStatus;
 import com.waregang.receiving_service.test_utils.mothers.WorkerSessionMother;

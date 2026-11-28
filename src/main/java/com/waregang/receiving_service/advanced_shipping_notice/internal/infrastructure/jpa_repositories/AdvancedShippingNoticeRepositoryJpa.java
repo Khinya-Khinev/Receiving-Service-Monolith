@@ -2,7 +2,7 @@ package com.waregang.receiving_service.advanced_shipping_notice.internal.infrast
 
 import com.waregang.receiving_service.advanced_shipping_notice.internal.domain.model.AdvancedShippingNoticeJpa;
 import com.waregang.receiving_service.advanced_shipping_notice.internal.domain.model.AdvancedShippingNoticeStatus;
-import com.waregang.receiving_service.common.internal.SkuQuantityDto;
+import com.waregang.receiving_service.common.SkuQuantityDto;
 import org.jspecify.annotations.NonNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

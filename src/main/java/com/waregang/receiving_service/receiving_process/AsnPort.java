@@ -1,8 +1,4 @@
-<<<<<<<< HEAD:src/main/java/com/waregang/receiving_service/advanced_shipping_notice/module_port/AsnPort.java
-package com.waregang.receiving_service.advanced_shipping_notice.module_port;
-========
 package com.waregang.receiving_service.receiving_process;
->>>>>>>> 633ed68 (ref: move AsnInfo interface to module that uses it):src/main/java/com/waregang/receiving_service/receiving_process/AsnPort.java
 
 import com.waregang.receiving_service.common.SkuQuantityDto;
 

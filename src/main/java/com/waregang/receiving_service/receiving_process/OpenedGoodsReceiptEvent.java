@@ -1,4 +1,4 @@
-package com.waregang.receiving_service.receiving_process.internal.domain.event;
+package com.waregang.receiving_service.receiving_process;
 
 import com.waregang.receiving_service.common.internal.model.ReceivingMode;
 

@@ -1,4 +1,4 @@
-package com.waregang.receiving_service.common.internal;
+package com.waregang.receiving_service.common;
 
 public record SkuQuantityDto(
         String sku,

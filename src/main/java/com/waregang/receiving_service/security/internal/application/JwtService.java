@@ -3,7 +3,7 @@ package com.waregang.receiving_service.security.internal.application;
 import com.waregang.receiving_service.security.UserPrincipal;
 import com.waregang.receiving_service.security.internal.configuration.JwtProperties;
 import com.waregang.receiving_service.security.internal.exception.TokenExpiredException;
-import com.waregang.receiving_service.user.internal.domain.User;
+import com.waregang.receiving_service.user.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;

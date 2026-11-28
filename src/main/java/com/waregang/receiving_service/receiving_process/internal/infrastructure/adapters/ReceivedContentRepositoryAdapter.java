@@ -1,6 +1,6 @@
 package com.waregang.receiving_service.receiving_process.internal.infrastructure.adapters;
 
-import com.waregang.receiving_service.common.internal.SkuQuantityDto;
+import com.waregang.receiving_service.common.SkuQuantityDto;
 import com.waregang.receiving_service.common.internal.infrastructure.DatabaseExceptionTranslator;
 import com.waregang.receiving_service.receiving_process.internal.domain.model.ReceivedContent;
 import com.waregang.receiving_service.receiving_process.internal.application.ports.ReceivedContentRepositoryPort;

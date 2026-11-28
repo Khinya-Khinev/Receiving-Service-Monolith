@@ -4,7 +4,7 @@ import com.waregang.receiving_service.common.internal.infrastructure.DatabaseExc
 import com.waregang.receiving_service.security.internal.api.dto.AuthenticationRequest;
 import com.waregang.receiving_service.security.internal.api.dto.AuthenticationResponse;
 import com.waregang.receiving_service.security.internal.exception.TokenExpiredException;
-import com.waregang.receiving_service.user.internal.domain.User;
+import com.waregang.receiving_service.user.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;

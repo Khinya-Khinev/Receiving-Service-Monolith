@@ -12,7 +12,7 @@ import com.waregang.receiving_service.receiving_process.internal.application.por
 import com.waregang.receiving_service.receiving_process.internal.application.ports.ReceivedUnitRepositoryPort;
 import com.waregang.receiving_service.receiving_process.internal.application.ports.WorkerReceivingSessionRepositoryPort;
 import com.waregang.receiving_service.receiving_process.ClosedGoodsReceiptEvent;
-import com.waregang.receiving_service.receiving_process.internal.domain.event.OpenedGoodsReceiptEvent;
+import com.waregang.receiving_service.receiving_process.OpenedGoodsReceiptEvent;
 import com.waregang.receiving_service.receiving_process.internal.domain.model.GoodsReceipt;
 import com.waregang.receiving_service.receiving_process.internal.domain.model.GoodsReceiptStatus;
 import com.waregang.receiving_service.receiving_process.internal.domain.model.WorkerReceivingSessionStatus;
