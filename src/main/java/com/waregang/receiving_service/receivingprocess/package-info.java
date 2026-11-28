@@ -1,4 +1,4 @@
 @org.springframework.modulith.ApplicationModule(
-        allowedDependencies = {"advanced_shipping_notice", "security", "common"}
+        allowedDependencies = {"advancedshippingnotice", "security", "common"}
 )
 package com.waregang.receiving_service.receivingprocess;
