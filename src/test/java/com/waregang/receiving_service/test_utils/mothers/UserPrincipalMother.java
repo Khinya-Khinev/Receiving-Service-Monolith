@@ -12,7 +12,6 @@ public class UserPrincipalMother {
     public static UserPrincipal worker(String warehouseId) {
         return new UserPrincipal(
                 UUID.randomUUID(),
-                "test_worker",
                 "test_worker@warehouse.com",
                 warehouseId,
                 Set.of(new SimpleGrantedAuthority(Authority.WORKER.name()))
@@ -22,7 +21,6 @@ public class UserPrincipalMother {
     public static UserPrincipal manager(String warehouseId) {
         return new UserPrincipal(
                 UUID.randomUUID(),
-                "test_manager",
                 "test_manager@warehouse.com",
                 warehouseId,
                 Set.of(new SimpleGrantedAuthority(Authority.MANAGER.name()), new SimpleGrantedAuthority(Authority.WORKER.name()))

@@ -7,7 +7,6 @@ import java.util.UUID;
 
 public record UserPrincipal(
         UUID id,
-        String nickname,
         String username,
         String warehouseId,
         Set<SimpleGrantedAuthority> authorities

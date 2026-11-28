@@ -22,10 +22,10 @@ public class SecurityServiceAdapter {
 
 
     @Transactional
-    public void registerCredentials(String email, String rawPassword, Collection<Authority> authorities) {
+    public void registerCredentials(String email, String rawPassword, String warehouseId, Collection<Authority> authorities) {
         log.debug("Registering credentials for email: {}", email);
         String encodedPassword = passwordEncoder.encode(rawPassword);
-        Credentials credentials = Credentials.register(email, encodedPassword, authorities);
+        Credentials credentials = Credentials.register(email, encodedPassword, warehouseId, authorities);
 
         try {
             credentialsRepository.saveAndFlush(credentials);

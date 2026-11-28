@@ -30,17 +30,22 @@ public class Credentials implements UserDetails
     @Column(name = "email", nullable = false, updatable = false, unique = true)
     private String email;
 
+    @Getter
+    @Column(name = "warehouse_id", nullable = false)
+    private String warehouseId;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_authorities", joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "authority")
     @Enumerated(EnumType.STRING)
     private Set<Authority> authorities = new HashSet<>();
 
-    public static Credentials register(String email, String encodedPassword, Collection<Authority> authorities) {
+    public static Credentials register(String email, String encodedPassword, String warehouseId, Collection<Authority> authorities) {
         Credentials credentials = new Credentials();
         credentials.id = IdGenerator.generate();
         credentials.password = encodedPassword;
         credentials.email = email;
+        credentials.warehouseId = warehouseId;
         credentials.authorities = new HashSet<>(authorities);
         return credentials;
     }

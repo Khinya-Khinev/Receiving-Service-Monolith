@@ -24,24 +24,18 @@ public class User {
     @Column(name = "email", nullable = false, updatable = false, unique = true)
     private String email;
 
-    @Column(name = "warehouseId", nullable = false) @Getter
-    private String warehouseId;
-
     private User(String nickname,
-                 String email,
-                 String warehouseId
+                 String email
     ) {
         this.id = IdGenerator.generate();
         this.nickname = nickname;
         this.email = email;
-        this.warehouseId = warehouseId;
     }
 
-    public static User create(String nickname, String email, String warehouseId) {
+    public static User create(String nickname, String email) {
         return new User(
                 nickname,
-                email,
-                warehouseId
+                email
         );
     }
 

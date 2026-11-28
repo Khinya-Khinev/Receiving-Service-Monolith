@@ -52,8 +52,7 @@ public class UserService {
     private void registerUser(RegisterUserRequest request, Collection<Authority> authorities) {
         User user = User.create(
                 request.nickname(),
-                request.email(),
-                request.warehouseId()
+                request.email()
         );
 
         try {
@@ -63,7 +62,7 @@ public class UserService {
             throw databaseExceptionTranslator.translate(e);
         }
 
-        securityServiceAdapter.registerCredentials(request.email(), request.password(), authorities);
+        securityServiceAdapter.registerCredentials(request.email(), request.password(), request.warehouseId(), authorities);
         log.debug("User with authorities {} registered successfully: {}", authorities, user.getEmail());
     }
 }

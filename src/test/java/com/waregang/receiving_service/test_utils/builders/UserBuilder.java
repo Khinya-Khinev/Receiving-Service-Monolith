@@ -6,7 +6,6 @@ import java.util.UUID;
 public class UserBuilder {
     private String nickname = "TestUser";
     private String email = "test@warehouse.com";
-    private String warehouseId = "WH-001";
 
     public static UserBuilder aUser() {
         return new UserBuilder();
@@ -22,13 +21,8 @@ public class UserBuilder {
         return this;
     }
 
-    public UserBuilder withWarehouseId(String warehouseId) {
-        this.warehouseId = warehouseId;
-        return this;
-    }
-
     public User build() {
-        return User.create(this.nickname, this.email, this.warehouseId);
+        return User.create(this.nickname, this.email);
     }
 
     // Если нужно создать User с конкретным ID (для тестов с предопределенным ID)

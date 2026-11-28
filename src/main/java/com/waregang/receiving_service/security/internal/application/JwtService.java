@@ -41,6 +41,7 @@ public class JwtService {
 
         if (userDetails instanceof Credentials c) {
             claims.put("id", c.getId());
+            claims.put("warehouseId", c.getWarehouseId());
             claims.put("authorities", c.getAuthorities().stream()
                     .map(GrantedAuthority::getAuthority)
                     .toList());
@@ -63,7 +64,6 @@ public class JwtService {
 
         return new UserPrincipal(
                 userId,
-                (String) claims.get("nickname"),
                 claims.getSubject(),
                 (String) claims.get("warehouseId"),
                 extractAuthorities(claims)
