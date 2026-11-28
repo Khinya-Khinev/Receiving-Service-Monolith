@@ -11,7 +11,7 @@ public class GoodsReceiptMother {
     /** Открытый документ приемки для заданной поставки */
     public static GoodsReceiptJpa openReceipt(UUID asnId, UUID managerId) {
         return GoodsReceiptBuilder.aGoodsReceipt()
-                .withAsnId(asnId)
+                .withInboundDeliveryId(inboundDeliveryId)
                 .withManagerId(managerId)
                 .withStatus(GoodsReceiptStatus.OPEN)
                 .build();
@@ -20,7 +20,7 @@ public class GoodsReceiptMother {
     /** Закрытый документ приемки */
     public static GoodsReceiptJpa closedReceipt(UUID asnId) {
         return GoodsReceiptBuilder.aGoodsReceipt()
-                .withAsnId(asnId)
+                .withInboundDeliveryId(inboundDeliveryId)
                 .withStatus(GoodsReceiptStatus.CLOSED)
                 .build();
     }

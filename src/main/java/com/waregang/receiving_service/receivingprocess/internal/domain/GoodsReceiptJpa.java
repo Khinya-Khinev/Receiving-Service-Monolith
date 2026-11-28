@@ -38,6 +38,7 @@ public class GoodsReceiptJpa extends AggregateRoot implements Persistable<UUID> 
 
     @Column(name = "manager_id", nullable = false)
     private UUID managerId;
+    private UUID asnId;
 
     @Column(name = "asn_id", nullable = false)
     private UUID asnId;

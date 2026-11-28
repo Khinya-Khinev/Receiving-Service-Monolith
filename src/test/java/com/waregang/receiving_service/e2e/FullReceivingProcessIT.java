@@ -1,15 +1,14 @@
 package com.waregang.receiving_service.e2e;
 
-import com.waregang.receiving_service.advancedshippingnotice.internal.api.dto.CreateAsnRequest;
-import com.waregang.receiving_service.advancedshippingnotice.internal.api.dto.CreateAsnResponse;
-import com.waregang.receiving_service.advancedshippingnotice.internal.api.dto.CreateContentRequest;
-import com.waregang.receiving_service.advancedshippingnotice.internal.api.dto.CreateUnitRequest;
-import com.waregang.receiving_service.advancedshippingnotice.internal.application.AdvancedShippingNoticeService;
-import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.AdvancedShippingNoticeJpa;
-import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.AdvancedShippingNoticeStatus;
-import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.ContentJpa;
-import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.HandlingUnitJpa;
-import com.waregang.receiving_service.advancedshippingnotice.internal.infrastructure.jpa_repositories.AdvancedShippingNoticeRepositoryJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.adapter.web.dto.CreateAsnRequest;
+import com.waregang.receiving_service.advancedshippingnotice.internal.adapter.web.dto.CreateContentRequest;
+import com.waregang.receiving_service.advancedshippingnotice.internal.adapter.web.dto.CreateUnitRequest;
+import com.waregang.receiving_service.advancedshippingnotice.internal.command.AsnCommandService;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.AdvancedShippingNoticeJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.AdvancedShippingNoticeStatus;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.ContentJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.HandlingUnitJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.infrastructure.persistance.AdvancedShippingNoticeRepositoryJpa;
 import com.waregang.receiving_service.common.internal.model.ReceivingMode;
 import com.waregang.receiving_service.discrepanciesreport.internal.model.DiscrepanciesReport;
 import com.waregang.receiving_service.discrepanciesreport.internal.application.DiscrepanciesReportPort;
@@ -37,7 +36,6 @@ import com.waregang.receiving_service.test_utils.mothers.UserPrincipalMother;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.Instant;
@@ -54,7 +52,7 @@ class FullReceivingProcessIT extends BaseIT {
 
     @Autowired private GoodsReceiptCommandService goodsReceiptCommandService;
     @Autowired private ReceivingProcessCommandService receivingProcessCommandService;
-    @Autowired private AdvancedShippingNoticeService asnService;
+    @Autowired private AsnCommandService asnCommandService;
     @Autowired private AdvancedShippingNoticeRepositoryJpa asnRepositoryJpa;
     @Autowired private GoodsReceiptRepositoryJpa goodsReceiptRepositoryJpa;
     @Autowired private WorkerReceivingSessionRepositoryJpa workerSessionRepositoryJpa;
@@ -85,8 +83,7 @@ class FullReceivingProcessIT extends BaseIT {
                 List.of(new CreateContentRequest(lpn, sku, expectedQty))
         );
 
-        CreateAsnResponse createResponse = asnService.createAsn(createRequest);
-        UUID asnId = createResponse.asnId();
+        UUID asnId = asnCommandService.createAsn(createRequest.toCommand());
 
         // 3. Открытие документа приемки
         StartReceivingCommand startCommand = new StartReceivingCommand(
@@ -171,8 +168,7 @@ class FullReceivingProcessIT extends BaseIT {
                 List.of(new CreateContentRequest(lpn, sku, expectedQty))
         );
 
-        CreateAsnResponse createResponse = asnService.createAsn(createRequest);
-        UUID asnId = createResponse.asnId();
+        UUID asnId = asnCommandService.createAsn(createRequest.toCommand());
 
         // 3. Открытие документа приемки
         StartReceivingCommand startCommand = new StartReceivingCommand(
@@ -200,7 +196,7 @@ class FullReceivingProcessIT extends BaseIT {
         AdvancedShippingNoticeJpa updatedAsn = asnRepositoryJpa.findByIdWithHandlingUnits(asnId).orElseThrow();
         assertThat(updatedAsn.getStatus()).isEqualTo(AdvancedShippingNoticeStatus.CLOSED);
 
-        GoodsReceiptJpa receipt = goodsReceiptRepositoryJpa.findById(receiptId).orElseThrow();
+        GoodsReceipt receipt = goodsReceiptRepositoryPort.findById(receiptId).orElseThrow();
         assertThat(receipt.getStatus()).isEqualTo(GoodsReceiptStatus.CLOSED);
 
         // 10. Проверка интеграционных вызовов

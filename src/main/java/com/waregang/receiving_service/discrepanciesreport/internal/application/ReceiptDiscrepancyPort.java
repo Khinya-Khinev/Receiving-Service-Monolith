@@ -1,5 +1,6 @@
 package com.waregang.receiving_service.discrepanciesreport.internal.application;
 
+
 import com.waregang.receiving_service.common.SkuQuantityDto;
 
 import java.util.List;

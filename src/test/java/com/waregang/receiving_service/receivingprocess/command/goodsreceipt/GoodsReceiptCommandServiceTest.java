@@ -82,6 +82,8 @@ class GoodsReceiptCommandServiceTest {
 
         assertThat(receipt.getStatus()).isEqualTo(GoodsReceiptStatus.CLOSED);
         verify(asnPort).closeAsn(receipt.getAsnId());
+        verify(goodsReceiptRepositoryPort).update(receipt);
+        verify(asnPort).closeAsn(receipt.getAsnId());
         verify(goodsReceiptRepositoryJpa).save(receipt);
         verify(eventPublisher).publishEvent(any(ClosedGoodsReceiptEvent.class));
     }

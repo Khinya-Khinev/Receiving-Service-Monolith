@@ -1,10 +1,12 @@
 package com.waregang.receiving_service.advancedshippingnotice.domain;
 
-import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.AdvancedShippingNoticeJpa;
-import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.HandlingUnitJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.AdvancedShippingNoticeJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.HandlingUnitJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.HandlingUnitType;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -20,31 +22,6 @@ class HandlingUnitJpaTest {
     private static final Long QUANTITY = 20L;
 
     @Test
-    void create_withoutParentUnit_createsUnitWithRootPath() {
-        AdvancedShippingNoticeJpa asn = AdvancedShippingNoticeJpa.create(EXTERNAL_ID, ASN_NUMBER, WAREHOUSE_ID, VENDOR, Instant.now());
-
-        HandlingUnitJpa unit = HandlingUnitJpa.create(PARENT_LPN, PARENT_LPN, null, asn);
-
-        assertThat(unit.getLpn()).isEqualTo(PARENT_LPN);
-        assertThat(unit.getPath()).isEqualTo(PARENT_LPN);
-        assertThat(unit.getParentUnit()).isNull();
-        assertThat(unit.getAsn()).isSameAs(asn);
-    }
-
-    @Test
-    void create_withParentUnit_createsChildUnitWithExtendedPath() {
-        AdvancedShippingNoticeJpa asn = AdvancedShippingNoticeJpa.create(EXTERNAL_ID, ASN_NUMBER, WAREHOUSE_ID, VENDOR, Instant.now());
-        HandlingUnitJpa parent = HandlingUnitJpa.create(PARENT_LPN, PARENT_LPN, null, asn);
-
-        HandlingUnitJpa child = HandlingUnitJpa.create(CHILD_LPN, PARENT_LPN + "/" + CHILD_LPN, parent, asn);
-
-        assertThat(child.getLpn()).isEqualTo(CHILD_LPN);
-        assertThat(child.getPath()).isEqualTo(PARENT_LPN + "/" + CHILD_LPN);
-        assertThat(child.getParentUnit()).isEqualTo(parent);
-        assertThat(child.getAsn()).isSameAs(asn);
-    }
-
-    @Test
     void fillWithContent_validContent_addsContentToHandlingUnit() {
         AdvancedShippingNoticeJpa asn = AdvancedShippingNoticeJpa.create(EXTERNAL_ID, ASN_NUMBER, WAREHOUSE_ID, VENDOR, Instant.now());
         HandlingUnitJpa unit = HandlingUnitJpa.create(PARENT_LPN, PARENT_LPN, null, asn);
@@ -56,5 +33,47 @@ class HandlingUnitJpaTest {
         assertThat(content.getSku()).isEqualTo(SKU);
         assertThat(content.getQuantity()).isEqualTo(QUANTITY);
         assertThat(content.getContainerUnit()).isSameAs(unit);
+    }
+
+    @Test
+    void reconstitute_withAndWithoutParent_createsReferenceProxiesAndMarksNotNew() {
+        UUID unitId = UUID.randomUUID();
+        UUID parentId = UUID.randomUUID();
+        UUID asnId = UUID.randomUUID();
+
+        HandlingUnitJpa child = HandlingUnitJpa.reconstitute(
+                unitId, CHILD_LPN, PARENT_LPN + "/" + CHILD_LPN, parentId, HandlingUnitType.BOX, asnId
+        );
+        HandlingUnitJpa root = HandlingUnitJpa.reconstitute(
+                UUID.randomUUID(), PARENT_LPN, PARENT_LPN, null, HandlingUnitType.PALLET, asnId
+        );
+
+        assertThat(child.isNew()).isFalse();
+        assertThat(child.getAsn().getId()).isEqualTo(asnId);
+        assertThat(child.getParentUnit()).isNotNull();
+        assertThat(child.getParentUnit().getId()).isEqualTo(parentId);
+        assertThat(root.getParentUnit()).isNull();
+        assertThat(root.isNew()).isFalse();
+    }
+
+    @Test
+    void equals_sameIdAndDifferentId_followsEntityIdentity() {
+        UUID id = UUID.randomUUID();
+        UUID asnId = UUID.randomUUID();
+        HandlingUnitJpa first = HandlingUnitJpa.reconstitute(
+                id, PARENT_LPN, PARENT_LPN, null, HandlingUnitType.DEFAULT, asnId
+        );
+        HandlingUnitJpa sameId = HandlingUnitJpa.reconstitute(
+                id, CHILD_LPN, CHILD_LPN, null, HandlingUnitType.BOX, asnId
+        );
+        HandlingUnitJpa otherId = HandlingUnitJpa.reconstitute(
+                UUID.randomUUID(), PARENT_LPN, PARENT_LPN, null, HandlingUnitType.DEFAULT, asnId
+        );
+
+        assertThat(first)
+                .isEqualTo(sameId)
+                .hasSameHashCodeAs(sameId)
+                .isNotEqualTo(otherId)
+                .isNotEqualTo("not-a-unit");
     }
 }
