@@ -1,4 +1,4 @@
-package com.waregang.receiving_service.user;
+package com.waregang.receiving_service.security;
 
 public enum Authority {
     WORKER,

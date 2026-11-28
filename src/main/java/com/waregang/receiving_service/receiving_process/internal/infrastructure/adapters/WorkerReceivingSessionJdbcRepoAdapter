@@ -145,5 +145,4 @@ package com.waregang.receiving_service.receiving_process.internal.infrastructure
 //    public Optional<WorkerReceivingSession> findByWorkerId(UUID id) {
 //        return Optional.empty();
 //    }
-//    //TODO: Pagination
 //}

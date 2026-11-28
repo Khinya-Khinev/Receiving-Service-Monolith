@@ -1,7 +1,8 @@
 package com.waregang.receiving_service.user.internal.api;
 
-import com.waregang.receiving_service.security.internal.api.dto.RegisterUserRequest;
+import com.waregang.receiving_service.user.internal.api.dto.RegisterUserRequest;
 import com.waregang.receiving_service.user.internal.application.UserService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,8 +22,7 @@ public class UserController {
     @PreAuthorize("hasAuthority('ADMIN')")
     @PostMapping("/managers")
     public ResponseEntity<Void> registerManager(
-            //  TODO: replace with module dtos instead os sec module dto
-            @RequestBody RegisterUserRequest request
+            @Valid @RequestBody RegisterUserRequest request
     ) {
         userService.registerManager(request);
         return ResponseEntity.status(HttpStatus.CREATED).build();
@@ -31,7 +31,7 @@ public class UserController {
     @PreAuthorize("hasAuthority('ADMIN')")
     @PostMapping("/workers")
     public ResponseEntity<Void> registerWorker(
-            @RequestBody RegisterUserRequest request
+            @Valid @RequestBody RegisterUserRequest request
     ) {
         userService.registerWorker(request);
         return ResponseEntity.status(HttpStatus.CREATED).build();

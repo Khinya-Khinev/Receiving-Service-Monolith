@@ -21,6 +21,8 @@ import java.util.UUID;
 
 
 public class WorkerReceivingSession extends AggregateRoot {
+
+    private static final String LPN_PATH_SEPARATOR = "/";
     private UUID id;
     private UUID workerId;
     private UUID receiptId;
@@ -87,7 +89,7 @@ public class WorkerReceivingSession extends AggregateRoot {
         if (currentUnitLpnPath == null) {
             return null;
         }
-        int lastSlash = currentUnitLpnPath.lastIndexOf('/');
+        int lastSlash = currentUnitLpnPath.lastIndexOf(LPN_PATH_SEPARATOR);
         return currentUnitLpnPath.substring(lastSlash + 1);
     }
 
@@ -113,8 +115,8 @@ public class WorkerReceivingSession extends AggregateRoot {
 
     public void navigateToUnit(UUID newCurrentUnitId, String lpnSegment) {
         this.currentUnitLpnPath = (this.currentUnitLpnPath == null)
-                ? "/" + lpnSegment
-                : this.currentUnitLpnPath + "/" + lpnSegment;
+                ? LPN_PATH_SEPARATOR + lpnSegment
+                : this.currentUnitLpnPath + LPN_PATH_SEPARATOR + lpnSegment;
         this.currentUnitId = newCurrentUnitId;
     }
 
@@ -130,8 +132,6 @@ public class WorkerReceivingSession extends AggregateRoot {
     }
 
     public void complete() {
-//        if (this.status == WorkerReceivingSessionStatus.COMPLETED) return;
-
         this.status = WorkerReceivingSessionStatus.COMPLETED;
         this.currentUnitLpnPath = null;
         this.currentUnitId = null;

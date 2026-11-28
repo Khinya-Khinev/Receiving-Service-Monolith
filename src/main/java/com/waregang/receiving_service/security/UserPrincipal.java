@@ -1,6 +1,5 @@
 package com.waregang.receiving_service.security;
 
-import com.waregang.receiving_service.user.User;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import java.util.Set;
@@ -13,13 +12,4 @@ public record UserPrincipal(
         String warehouseId,
         Set<SimpleGrantedAuthority> authorities
 ) {
-    public static UserPrincipal from(User user) {
-        return new UserPrincipal(
-                user.getId(),
-                user.getNickname(),
-                user.getEmail(),
-                user.getWarehouseId(),
-                user.getAuthorities()
-        );
-    }
 }

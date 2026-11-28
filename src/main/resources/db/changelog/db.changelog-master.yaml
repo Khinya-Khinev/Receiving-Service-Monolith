@@ -1,5 +1,7 @@
 databaseChangeLog:
   - include:
+      file: db/changelog/modules/security/001-credentials.yaml
+  - include:
       file: db/changelog/modules/user/001-users.yaml
   - include:
       file: db/changelog/modules/asn/001-asn.yaml

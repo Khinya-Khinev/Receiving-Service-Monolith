@@ -1,10 +1,9 @@
 package com.waregang.receiving_service.security.internal.application;
 
-import com.waregang.receiving_service.common.internal.infrastructure.DatabaseExceptionTranslator;
 import com.waregang.receiving_service.security.internal.api.dto.AuthenticationRequest;
 import com.waregang.receiving_service.security.internal.api.dto.AuthenticationResponse;
+import com.waregang.receiving_service.security.internal.domain.Credentials;
 import com.waregang.receiving_service.security.internal.exception.TokenExpiredException;
-import com.waregang.receiving_service.user.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -13,7 +12,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -25,13 +23,9 @@ import org.springframework.validation.annotation.Validated;
 @Service
 @Validated
 public class AuthService {
-    // TODO: replace with my interface
     private final UserDetailsService userDetailsService;
     private final AuthenticationManager authManager;
-    private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
-
-    private final DatabaseExceptionTranslator databaseExceptionTranslator;
 
     @Transactional
     public AuthenticationResponse authenticate(AuthenticationRequest request) {
@@ -41,11 +35,11 @@ public class AuthService {
                     new UsernamePasswordAuthenticationToken(request.email(), request.password())
             );
 
-            User user = (User) auth.getPrincipal();
-            log.debug("User authenticated successfully: {}", user.getEmail());
+            Credentials credentials = (Credentials) auth.getPrincipal();
+            log.debug("User authenticated successfully: {}", credentials.getEmail());
 
-            var accessToken = jwtService.generateAccessToken(user);
-            var refreshToken = jwtService.generateRefreshToken(user);
+            var accessToken = jwtService.generateAccessToken(credentials);
+            var refreshToken = jwtService.generateRefreshToken(credentials);
 
             return new AuthenticationResponse(accessToken, refreshToken);
         } catch (AuthenticationException e) {

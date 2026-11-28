@@ -1,5 +1,6 @@
 package com.waregang.receiving_service.user;
 
+import com.waregang.receiving_service.user.internal.domain.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

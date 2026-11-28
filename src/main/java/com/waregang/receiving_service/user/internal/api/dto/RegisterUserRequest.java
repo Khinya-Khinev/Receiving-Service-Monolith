@@ -1,4 +1,4 @@
-package com.waregang.receiving_service.security.internal.api.dto;
+package com.waregang.receiving_service.user.internal.api.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

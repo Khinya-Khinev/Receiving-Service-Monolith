@@ -13,6 +13,7 @@ import lombok.Setter;
 import org.springframework.data.domain.AbstractAggregateRoot;
 import org.springframework.data.domain.Persistable;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -133,7 +134,7 @@ public class AdvancedShippingNoticeJpa extends AbstractAggregateRoot<AdvancedShi
 
     public void close() {
         if (this.status != AdvancedShippingNoticeStatus.ARRIVED) {
-            throw AppException.of(AsnErrorCode.ASN_NOT_FOUND)
+            throw AppException.of(AsnErrorCode.INVALID_STATE)
                     .with("delivery_status", status);
         }
 

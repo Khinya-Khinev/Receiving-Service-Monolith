@@ -26,45 +26,7 @@ databaseChangeLog:
                   constraints:
                     nullable: false
               - column:
-                  name: password
-                  type: varchar(255)
-                  constraints:
-                    nullable: false
-              - column:
                   name: warehouse_id
                   type: varchar(255)
                   constraints:
                     nullable: false
-
-        - createTable:
-            tableName: user_authorities
-            columns:
-              - column:
-                  name: user_id
-                  type: uuid
-                  constraints:
-                    nullable: false
-              - column:
-                  name: authority
-                  type: varchar(255)
-                  constraints:
-                    nullable: false
-        - addPrimaryKey:
-            tableName: user_authorities
-            columnNames: user_id, authority
-            constraintName: pk_user_authorities
-        - addForeignKeyConstraint:
-            constraintName: fk_user_authorities_users
-            baseTableName: user_authorities
-            baseColumnNames: user_id
-            referencedTableName: users
-            referencedColumnNames: id
-            onDelete: CASCADE
-        - sql:
-            sql: alter table user_authorities add constraint chk_user_authorities_authority check (authority in ('WORKER', 'MANAGER', 'ADMIN'))
-        - createIndex:
-            indexName: idx_user_authorities_user_id
-            tableName: user_authorities
-            columns:
-              - column:
-                  name: user_id

@@ -2,8 +2,8 @@ package com.waregang.receiving_service.security.internal.application;
 
 import com.waregang.receiving_service.security.UserPrincipal;
 import com.waregang.receiving_service.security.internal.configuration.JwtProperties;
+import com.waregang.receiving_service.security.internal.domain.Credentials;
 import com.waregang.receiving_service.security.internal.exception.TokenExpiredException;
-import com.waregang.receiving_service.user.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
@@ -39,11 +39,9 @@ public class JwtService {
     public String generateAccessToken(UserDetails userDetails) {
         Map<String, Object> claims = new HashMap<>();
 
-        if (userDetails instanceof User u) {
-            claims.put("id", u.getId());
-            claims.put("warehouseId", u.getWarehouseId());
-            claims.put("nickname", u.getNickname());
-            claims.put("authorities", u.getAuthorities().stream()
+        if (userDetails instanceof Credentials c) {
+            claims.put("id", c.getId());
+            claims.put("authorities", c.getAuthorities().stream()
                     .map(GrantedAuthority::getAuthority)
                     .toList());
         }
