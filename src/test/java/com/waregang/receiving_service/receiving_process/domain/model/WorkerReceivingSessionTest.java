@@ -71,7 +71,7 @@ class WorkerReceivingSessionTest {
 
         assertThatThrownBy(session::ensureAvailableForContentScan)
                 .isInstanceOf(AppException.class)
-                .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.WORKER_SESSION_INVALID_STATE);
+                .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.EMPTY_LPN_NOT_ALLOWED);
     }
 
     @Test

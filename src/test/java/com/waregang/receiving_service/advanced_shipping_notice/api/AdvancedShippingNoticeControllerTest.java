@@ -1,5 +1,6 @@
 package com.waregang.receiving_service.advanced_shipping_notice.api;
 
+import com.khinya.exceptionhandling.ExceptionHandlingAutoConfiguration;
 import com.khinya.exceptionhandling.application.AppException;
 import com.waregang.receiving_service.advanced_shipping_notice.internal.api.AdvancedShippingNoticeController;
 import com.waregang.receiving_service.advanced_shipping_notice.internal.api.dto.*;
@@ -8,9 +9,13 @@ import com.waregang.receiving_service.advanced_shipping_notice.internal.applicat
 import com.waregang.receiving_service.advanced_shipping_notice.internal.domain.model.AdvancedShippingNoticeJpa;
 import com.waregang.receiving_service.advanced_shipping_notice.internal.domain.model.AdvancedShippingNoticeStatus;
 import com.waregang.receiving_service.common.internal.exception_handling.error_code.AsnErrorCode;
+import com.waregang.receiving_service.common.internal.idempotency.IdempotencyInterceptor;
 import com.waregang.receiving_service.common.internal.idempotency.WebMvcConfig;
+import com.waregang.receiving_service.security.internal.configuration.JwtAuthenticationFilter;
+import com.waregang.receiving_service.security.internal.configuration.SecurityConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
@@ -37,10 +42,16 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 @ActiveProfiles("test")
+@ImportAutoConfiguration(ExceptionHandlingAutoConfiguration.class)
 @WebMvcTest(controllers = AdvancedShippingNoticeController.class,
         excludeFilters = @ComponentScan.Filter(
                 type = FilterType.ASSIGNABLE_TYPE,
-                classes = WebMvcConfig.class
+                classes = {
+                        WebMvcConfig.class,
+                        IdempotencyInterceptor.class,
+                        SecurityConfiguration.class,
+                        JwtAuthenticationFilter.class
+                }
         ))
 @WithMockUser(authorities = "MANAGER")
 class AdvancedShippingNoticeControllerTest {

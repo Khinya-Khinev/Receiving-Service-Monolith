@@ -1,6 +1,10 @@
 package com.waregang.receiving_service.receiving_process.api;
 
+import com.khinya.exceptionhandling.ExceptionHandlingAutoConfiguration;
+import com.waregang.receiving_service.common.internal.idempotency.IdempotencyInterceptor;
 import com.waregang.receiving_service.common.internal.idempotency.WebMvcConfig;
+import com.waregang.receiving_service.security.internal.configuration.JwtAuthenticationFilter;
+import com.waregang.receiving_service.security.internal.configuration.SecurityConfiguration;
 import com.waregang.receiving_service.common.internal.model.ReceivingMode;
 import com.waregang.receiving_service.receiving_process.internal.api.GoodsReceiptController;
 import com.waregang.receiving_service.receiving_process.internal.api.dto.GoodsReceiptDetailsResponse;
@@ -14,6 +18,7 @@ import com.waregang.receiving_service.test_utils.mothers.UserPrincipalMother;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
@@ -32,17 +37,22 @@ import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 @ActiveProfiles("test")
+@ImportAutoConfiguration(ExceptionHandlingAutoConfiguration.class)
 @WebMvcTest(controllers = GoodsReceiptController.class,
         excludeFilters = @ComponentScan.Filter(
                 type = FilterType.ASSIGNABLE_TYPE,
-                classes = WebMvcConfig.class
+                classes = {
+                        WebMvcConfig.class,
+                        IdempotencyInterceptor.class,
+                        SecurityConfiguration.class,
+                        JwtAuthenticationFilter.class
+                }
         ))
 @WithMockUser(authorities = "MANAGER")
 class GoodsReceiptControllerTest {

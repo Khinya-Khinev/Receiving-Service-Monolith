@@ -1,10 +1,9 @@
 package com.waregang.receiving_service.test_utils.mothers;
 
-import com.waregang.receiving_service.user.Authority;
+import com.waregang.receiving_service.security.Authority;
 import com.waregang.receiving_service.security.UserPrincipal;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 

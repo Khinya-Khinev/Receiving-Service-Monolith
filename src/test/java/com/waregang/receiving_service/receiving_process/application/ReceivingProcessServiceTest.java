@@ -112,7 +112,8 @@ class ReceivingProcessServiceTest {
         WorkerReceivingSession session = WorkerSessionMother.sessionFocusedOnUnit(
                 receiptId, UUID.randomUUID(), worker.id(), UUID.randomUUID(), "/" + LPN
         );
-        when(workerSessionRepository.findByWorkerId(worker.id())).thenReturn(Optional.of(session));
+        when(workerSessionRepository.findByWorkerIdWithLock(worker.id()))
+                .thenReturn(Optional.of(session));
 
         ScanContentResponse response = receivingProcessService.scanContent(new ScanContentRequest(SKU, QUANTITY), worker);
 

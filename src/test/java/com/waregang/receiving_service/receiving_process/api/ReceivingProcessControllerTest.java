@@ -1,6 +1,10 @@
 package com.waregang.receiving_service.receiving_process.api;
 
+import com.khinya.exceptionhandling.ExceptionHandlingAutoConfiguration;
+import com.waregang.receiving_service.common.internal.idempotency.IdempotencyInterceptor;
 import com.waregang.receiving_service.common.internal.idempotency.WebMvcConfig;
+import com.waregang.receiving_service.security.internal.configuration.JwtAuthenticationFilter;
+import com.waregang.receiving_service.security.internal.configuration.SecurityConfiguration;
 import com.waregang.receiving_service.receiving_process.internal.api.ReceivingProcessController;
 import com.waregang.receiving_service.receiving_process.internal.api.dto.*;
 import com.waregang.receiving_service.receiving_process.internal.application.ReceivingProcessService;
@@ -9,6 +13,7 @@ import com.waregang.receiving_service.test_utils.mothers.UserPrincipalMother;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
@@ -30,10 +35,16 @@ import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 @ActiveProfiles("test")
+@ImportAutoConfiguration(ExceptionHandlingAutoConfiguration.class)
 @WebMvcTest(controllers = ReceivingProcessController.class,
         excludeFilters = @ComponentScan.Filter(
                 type = FilterType.ASSIGNABLE_TYPE,
-                classes = WebMvcConfig.class
+                classes = {
+                        WebMvcConfig.class,
+                        IdempotencyInterceptor.class,
+                        SecurityConfiguration.class,
+                        JwtAuthenticationFilter.class
+                }
         ))
 @WithMockUser(authorities = "WORKER")
 class ReceivingProcessControllerTest {
@@ -70,7 +81,7 @@ class ReceivingProcessControllerTest {
                 .assertThat()
                 .hasStatus(HttpStatus.CREATED)
                 .bodyJson()
-                .extractingPath("$.sessionId").isEqualTo(SESSION_ID.toString());
+                .extractingPath("$.workerSessionId").isEqualTo(SESSION_ID.toString());
     }
 
     @Test
@@ -83,7 +94,7 @@ class ReceivingProcessControllerTest {
                 .assertThat()
                 .hasStatus(HttpStatus.OK)
                 .bodyJson()
-                .extractingPath("$.currentUnitLpnPath").isEqualTo("/" + LPN);
+                .extractingPath("$.currentUnitHierarchyPath").isEqualTo("/" + LPN);
     }
 
     @Test
@@ -110,7 +121,7 @@ class ReceivingProcessControllerTest {
                 .assertThat()
                 .hasStatus(HttpStatus.OK)
                 .bodyJson()
-                .extractingPath("$.currentUnitLpnPath").isEqualTo("/" + LPN);
+                .extractingPath("$.currentUnitPath").isEqualTo("/" + LPN);
     }
 
     @Test
