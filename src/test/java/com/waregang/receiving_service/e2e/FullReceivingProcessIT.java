@@ -32,6 +32,7 @@ import com.waregang.receiving_service.test_utils.mothers.UserPrincipalMother;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.Instant;
@@ -46,23 +47,16 @@ import static org.mockito.Mockito.*;
 
 class FullReceivingProcessIT extends BaseIT {
 
-    @Autowired
-    private GoodsReceiptService goodsReceiptService;
-    @Autowired
-    private ReceivingProcessService receivingProcessService;
-    @Autowired
-    private AdvancedShippingNoticeService asnService;
-    @Autowired
-    private AdvancedShippingNoticeRepositoryJpa asnRepositoryJpa;
-    @Autowired
-    private GoodsReceiptRepositoryPort goodsReceiptRepositoryPort;
-    @Autowired
-    private WorkerReceivingSessionRepositoryPort workerSessionRepositoryPort;
+    @Autowired private GoodsReceiptService goodsReceiptService;
+    @Autowired private ReceivingProcessService receivingProcessService;
+    @Autowired private AdvancedShippingNoticeService asnService;
+    @Autowired private AdvancedShippingNoticeRepositoryJpa asnRepositoryJpa;
+    @Autowired private GoodsReceiptRepositoryPort goodsReceiptRepositoryPort;
+    @Autowired private WorkerReceivingSessionRepositoryPort workerSessionRepositoryPort;
 
-    @MockitoBean
-    private DiscrepanciesReportPort discrepanciesReportPort;
-    @MockitoBean
-    private InventoryPutAwayPort inventoryPutAwayPort;
+    @MockitoBean private DiscrepanciesReportPort discrepanciesReportPort;
+    @MockitoBean private InventoryPutAwayPort inventoryPutAwayPort;
+    @MockitoBean private SecurityContextRepository securityContextRepository;
 
     @Test
     void shouldCompleteFullReceivingWithNoDiscrepancies() {

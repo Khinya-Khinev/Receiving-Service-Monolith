@@ -15,6 +15,17 @@ spring:
     fallback-to-system-locale: false
     use-code-as-default-message: true
 
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+  session:
+    redis:
+      namespace: receiving-service:security:sessions
+      flush-mode: on_save
+      save-mode: on_set_attribute
+
   jpa:
     open-in-view: false
     hibernate:
@@ -24,4 +35,13 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+
+server:
+  servlet:
+    session:
+      timeout: 24h
+      cookie:
+        name: APP_SESSION
+        http-only: true
+        secure: true
 
