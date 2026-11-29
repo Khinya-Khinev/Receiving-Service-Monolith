@@ -3,7 +3,7 @@ package com.waregang.receiving_service.receivingprocess.api;
 import com.khinya.exceptionhandling.ExceptionHandlingAutoConfiguration;
 import com.waregang.receiving_service.common.internal.idempotency.IdempotencyInterceptor;
 import com.waregang.receiving_service.common.internal.idempotency.WebMvcConfig;
-import com.waregang.receiving_service.security.configuration.JwtAuthenticationFilter;
+import com.waregang.receiving_service.security.configuration.SessionAuthenticationLoggingFilter;
 import com.waregang.receiving_service.security.configuration.SecurityConfiguration;
 import com.waregang.receiving_service.common.internal.model.ReceivingMode;
 import com.waregang.receiving_service.receivingprocess.internal.api.GoodsReceiptController;
@@ -51,7 +51,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
                         WebMvcConfig.class,
                         IdempotencyInterceptor.class,
                         SecurityConfiguration.class,
-                        JwtAuthenticationFilter.class
+                        SessionAuthenticationLoggingFilter.class
                 }
         ))
 @WithMockUser(authorities = "MANAGER")
