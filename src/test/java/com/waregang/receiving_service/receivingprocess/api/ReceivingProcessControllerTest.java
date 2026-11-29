@@ -7,7 +7,7 @@ import com.waregang.receiving_service.receivingprocess.internal.api.ReceivingPro
 import com.waregang.receiving_service.receivingprocess.internal.api.dto.*;
 import com.waregang.receiving_service.receivingprocess.internal.application.ReceivingProcessService;
 import com.waregang.receiving_service.security.UserPrincipal;
-import com.waregang.receiving_service.security.configuration.JwtAuthenticationFilter;
+import com.waregang.receiving_service.security.configuration.SessionAuthenticationLoggingFilter;
 import com.waregang.receiving_service.security.configuration.SecurityConfiguration;
 import com.waregang.receiving_service.test_utils.mothers.UserPrincipalMother;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,7 +42,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
                         WebMvcConfig.class,
                         IdempotencyInterceptor.class,
                         SecurityConfiguration.class,
-                        JwtAuthenticationFilter.class
+                        SessionAuthenticationLoggingFilter.class
                 }
         ))
 @WithMockUser(authorities = "WORKER")
