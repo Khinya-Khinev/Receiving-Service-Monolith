@@ -7,6 +7,4 @@ import org.springframework.security.authentication.AuthenticationProvider;
 @Import({
         AuthenticationProvider.class,
 })
-public class WebSecurityTestConfig {
-
-}
+public class WebSecurityTestConfig {}
