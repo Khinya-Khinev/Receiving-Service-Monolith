@@ -1,0 +1,9 @@
+# Local development with hot reload. Source is mounted, not copied.
+FROM eclipse-temurin:25-jdk
+
+WORKDIR /app
+
+EXPOSE 8080 5005
+
+CMD ["sh", "mvnw", "-s", ".mvn/settings-dev.xml", "spring-boot:run", \
+     "-Dspring-boot.run.jvmArguments=-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"]

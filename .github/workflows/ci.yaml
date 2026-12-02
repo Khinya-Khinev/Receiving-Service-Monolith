@@ -2,18 +2,19 @@ name: Receiving Service Monolith CI
 
 on:
   push:
-    branches: ["main", "dev"]
+    branches: ["main"]
   pull_request:
     branches: ["main"]
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
     name: Build, Test, Analyze
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       packages: read
@@ -22,7 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
-          fetch-depth: 0  # for SonarQube to get all git history of commits and to understand what to check
+          fetch-depth: 0
+
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6  # v5
         with:
           distribution: temurin
@@ -34,56 +36,29 @@ jobs:
 
       - run: chmod +x mvnw
 
-      - name: Build
-        run: ./mvnw -B -ntp -DskipTests package
-
-      - name: Test
-        run: ./mvnw -B -ntp verify
-
-      - name: SonarQube analysis
+      - name: Verify and Sonar
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
         run: >
           ./mvnw -B -ntp
+          verify
           org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
           -Dsonar.projectKey=Khinya-Khinev_Receiving-Service-Monolith
           -Dsonar.organization=khinya-organisation
 
-  docker:
-    name: Docker image
-    needs: verify
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
+      # Only on push to main: this jar is what the release workflow picks up
+      - name: Prepare jar
+        if: github.event_name == 'push'
+        run: |
+          mkdir dist
+          cp target/*.jar dist/app.jar
 
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4
-      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f  # v4
+      - name: Upload jar
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Image metadata
-        id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302  # v6
-        with:
-          images: ghcr.io/${{ github.repository }}
-          tags: |
-            type=sha
-            type=ref,event=branch
-
-      - name: Build and push
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a  # v7
-        with:
-          context: .
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          secrets: |
-            gh_user=${{ github.actor }}
-            gh_token=${{ secrets.PACKAGES_TOKEN }}
+          name: app-jar
+          path: dist/app.jar
+          if-no-files-found: error
+          retention-days: 30

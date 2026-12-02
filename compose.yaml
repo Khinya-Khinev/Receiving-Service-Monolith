@@ -1,44 +1,39 @@
 services:
+#  frontend:
+
   postgres:
     image: postgres:${POSTGRES_VERSION}
     environment:
       - POSTGRES_DB=${DB_NAME}
       - POSTGRES_USER=${DB_USER}
       - POSTGRES_PASSWORD=${DB_PASSWORD}
-    ports:
-      - '5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
-#    healthcheck:
-#      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
-#      interval: 2s
-#      timeout: 3s
-#      retries: 10
-#      start_period: 3s
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+      start_period: 3s
 
   redis:
     image: redis:${REDIS_VERSION}
     container_name: redis
-    ports:
-      - '6379:6379'
     volumes:
       - redis_data:/data
     command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-}
     environment:
       - REDIS_PASSWORD=${REDIS_PASSWORD}
-#    healthcheck:
-#      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD:-} ping | grep PONG"]
-#      interval: 2s
-#      timeout: 2s
-#      retries: 10
-#      start_period: 2s
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD:-} ping | grep PONG"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+      start_period: 2s
 
   receiving-service:
-    build:
-      context: .
-      secrets:
-        - gh_user
-        - gh_token
+#    image: ghcr.io/khinya-khinev/receiving-service-monolith:sha-95b227c  v2.0.0 session cookie auth
+    image: ghcr.io/khinya-khinev/receiving-service-monolith:sha-7029ef3  #v1.1.0
     ports:
       - "8080:8080"
     env_file:
@@ -54,16 +49,10 @@ services:
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE}
     depends_on:
       postgres:
-        condition: service_started  
+        condition: service_started
       redis:
         condition: service_started
 
 volumes:
   postgres_data:
   redis_data:
-
-secrets:
-  gh_user:
-    environment: GITHUB_USERNAME
-  gh_token:
-    environment: GITHUB_TOKEN
