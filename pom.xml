@@ -275,6 +275,8 @@
                         <exclude>**/*Configuration.class</exclude>
                         <exclude>**/*Request.class</exclude>
                         <exclude>**/*Response.class</exclude>
+                        <exclude>**/*Command.class</exclude>
+                        <exclude>**/*Projection.class</exclude>
                     </excludes>
                 </configuration>
                 <executions>
