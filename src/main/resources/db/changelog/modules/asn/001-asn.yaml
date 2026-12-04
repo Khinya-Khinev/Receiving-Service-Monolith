@@ -76,7 +76,7 @@ databaseChangeLog:
                     primaryKeyName: pk_handling_units
                     nullable: false
               - column:
-                  name: inbound_delivery_id
+                  name: asn_id
                   type: uuid
                   constraints:
                     nullable: false
@@ -105,7 +105,7 @@ databaseChangeLog:
         - addForeignKeyConstraint:
             constraintName: fk_handling_units_asn
             baseTableName: handling_units
-            baseColumnNames: inbound_delivery_id
+            baseColumnNames: asn_id
             referencedTableName: asn
             referencedColumnNames: id
         - addForeignKeyConstraint:
@@ -115,11 +115,11 @@ databaseChangeLog:
             referencedTableName: handling_units
             referencedColumnNames: id
         - createIndex:
-            indexName: idx_handling_units_inbound_delivery_id
+            indexName: idx_handling_units_asn_id
             tableName: handling_units
             columns:
               - column:
-                  name: inbound_delivery_id
+                  name: asn_id
         - createIndex:
             indexName: idx_handling_units_parent_unit_id
             tableName: handling_units
