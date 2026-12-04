@@ -5,8 +5,8 @@ import com.waregang.receiving_service.common.internal.exception_handling.error_c
 import com.waregang.receiving_service.common.internal.model.ReceivingMode;
 import com.waregang.receiving_service.receivingprocess.ClosedGoodsReceiptEvent;
 import com.waregang.receiving_service.receivingprocess.OpenedGoodsReceiptEvent;
-import com.waregang.receiving_service.receivingprocess.internal.domain.model.GoodsReceipt;
-import com.waregang.receiving_service.receivingprocess.internal.domain.model.GoodsReceiptStatus;
+import com.waregang.receiving_service.receivingprocess.internal.domain.GoodsReceiptJpa;
+import com.waregang.receiving_service.receivingprocess.internal.domain.GoodsReceiptStatus;
 import com.waregang.receiving_service.security.UserPrincipal;
 import com.waregang.receiving_service.test_utils.mothers.GoodsReceiptMother;
 import com.waregang.receiving_service.test_utils.mothers.UserPrincipalMother;
@@ -29,7 +29,7 @@ class GoodsReceiptTest {
         UUID managerId = UUID.randomUUID();
         UUID deliveryId = UUID.randomUUID();
 
-        GoodsReceipt receipt = GoodsReceipt.open(
+        GoodsReceiptJpa receipt = GoodsReceiptJpa.open(
                 managerId, deliveryId, WAREHOUSE_A,
                 ReceivingMode.ASN_MATCHING, ASN_NUMBER, GATE_NUMBER
         );
@@ -37,7 +37,7 @@ class GoodsReceiptTest {
         assertThat(receipt.getStatus()).isEqualTo(GoodsReceiptStatus.OPEN);
         assertThat(receipt.getWarehouseId()).isEqualTo(WAREHOUSE_A);
         assertThat(receipt.getGateNumber()).isEqualTo(GATE_NUMBER);
-        assertThat(receipt.getInboundDeliveryId()).isEqualTo(deliveryId);
+        assertThat(receipt.getAsnId()).isEqualTo(deliveryId);
 
         assertThat(receipt.pullDomainEvents())
                 .hasSize(1)
@@ -48,7 +48,7 @@ class GoodsReceiptTest {
     @Test
     void ensureAvailableForJoin_workerWarehouseMismatch_throwsAppException() {
         UUID deliveryId = UUID.randomUUID();
-        GoodsReceipt receipt = GoodsReceiptMother.openReceipt(deliveryId, UUID.randomUUID());
+        GoodsReceiptJpa receipt = GoodsReceiptMother.openReceipt(deliveryId, UUID.randomUUID());
         UserPrincipal foreignWorker = UserPrincipalMother.worker(WAREHOUSE_B);
 
         assertThatThrownBy(() -> receipt.ensureAvailableForJoin(foreignWorker))
@@ -58,7 +58,7 @@ class GoodsReceiptTest {
 
     @Test
     void close_openReceipt_setsStatusToClosedAndRegistersClosedEvent() {
-        GoodsReceipt receipt = GoodsReceiptMother.openReceipt(UUID.randomUUID(), UUID.randomUUID());
+        GoodsReceiptJpa receipt = GoodsReceiptMother.openReceipt(UUID.randomUUID(), UUID.randomUUID());
 
         receipt.close();
 
@@ -71,10 +71,33 @@ class GoodsReceiptTest {
 
     @Test
     void close_alreadyClosedReceipt_throwsAppException() {
-        GoodsReceipt receipt = GoodsReceiptMother.closedReceipt(UUID.randomUUID());
+        GoodsReceiptJpa receipt = GoodsReceiptMother.closedReceipt(UUID.randomUUID());
 
         assertThatThrownBy(receipt::close)
                 .isInstanceOf(AppException.class)
                 .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.RECEIPT_INVALID_STATE);
+    }
+
+    @Test
+    void equalsAndHashCode_sameAndDifferentIds_behaveCorrectly() {
+        GoodsReceiptJpa first = GoodsReceiptMother.openReceipt(UUID.randomUUID(), UUID.randomUUID());
+        GoodsReceiptJpa sameId = GoodsReceiptJpa.reconstitute(
+                first.getId(), first.getStatus(), first.getGateNumber(),
+                first.getManagerId(), first.getAsnId(), first.getWarehouseId(), first.getReceivingMode()
+        );
+        GoodsReceiptJpa different = GoodsReceiptMother.openReceipt(UUID.randomUUID(), UUID.randomUUID());
+
+        assertThat(first)
+                .isEqualTo(first)
+                .isEqualTo(sameId)
+                .hasSameHashCodeAs(sameId)
+                .isNotEqualTo(different)
+                .isNotEqualTo("not-a-receipt");
+        GoodsReceiptJpa opened = GoodsReceiptJpa.open(
+                first.getManagerId(), first.getAsnId(), first.getWarehouseId(),
+                first.getReceivingMode(), "ASN-1", first.getGateNumber()
+        );
+        assertThat(opened.isNew()).isTrue();
+        assertThat(sameId.isNew()).isFalse();
     }
 }

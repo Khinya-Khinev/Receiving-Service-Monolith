@@ -1,6 +1,6 @@
 package com.waregang.receiving_service.test_utils.builders;
 
-import com.waregang.receiving_service.receivingprocess.internal.domain.model.ReceivedContent;
+import com.waregang.receiving_service.receivingprocess.internal.domain.ReceivedContentJpa;
 
 import java.util.UUID;
 
@@ -29,7 +29,7 @@ public class ReceivedContentBuilder {
         return this;
     }
 
-    public ReceivedContent build() {
-        return ReceivedContent.reconstitute(id, sku, quantity, containerUnitId);
+    public ReceivedContentJpa build() {
+        return ReceivedContentJpa.reconstitute(id, sku, quantity, containerUnitId);
     }
 }

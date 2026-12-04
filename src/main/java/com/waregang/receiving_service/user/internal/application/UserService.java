@@ -39,6 +39,8 @@ public class UserService {
         registerUser(request, MANAGER_AUTHORITIES);
     }
 
+
+    // for dev environment
     @Transactional
     public boolean registerAdminIfAbsent(String nickname, String email, String warehouseId, String rawPassword) {
         if (userRepository.findByEmail(email).isPresent()) {

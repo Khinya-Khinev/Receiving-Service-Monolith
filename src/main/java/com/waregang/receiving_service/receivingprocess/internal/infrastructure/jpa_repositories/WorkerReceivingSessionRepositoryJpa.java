@@ -1,7 +1,7 @@
 package com.waregang.receiving_service.receivingprocess.internal.infrastructure.jpa_repositories;
 
-import com.waregang.receiving_service.receivingprocess.internal.domain.model.WorkerReceivingSessionStatus;
-import com.waregang.receiving_service.receivingprocess.internal.infrastructure.jpa_entities.WorkerReceivingSessionJpa;
+import com.waregang.receiving_service.receivingprocess.internal.domain.WorkerReceivingSessionJpa;
+import com.waregang.receiving_service.receivingprocess.internal.domain.WorkerReceivingSessionStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;

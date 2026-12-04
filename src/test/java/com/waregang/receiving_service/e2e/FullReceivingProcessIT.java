@@ -11,21 +11,26 @@ import com.waregang.receiving_service.advancedshippingnotice.internal.domain.mod
 import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.HandlingUnitJpa;
 import com.waregang.receiving_service.advancedshippingnotice.internal.infrastructure.jpa_repositories.AdvancedShippingNoticeRepositoryJpa;
 import com.waregang.receiving_service.common.internal.model.ReceivingMode;
-import com.waregang.receiving_service.discrepanciesreport.internal.application.DiscrepanciesReport;
+import com.waregang.receiving_service.discrepanciesreport.internal.model.DiscrepanciesReport;
 import com.waregang.receiving_service.discrepanciesreport.internal.application.DiscrepanciesReportPort;
-import com.waregang.receiving_service.discrepanciesreport.internal.application.DiscrepancyLine;
-import com.waregang.receiving_service.discrepanciesreport.internal.application.DiscrepancyType;
-import com.waregang.receiving_service.putaway.internal.application.InventoryPutAwayPort;
+import com.waregang.receiving_service.discrepanciesreport.internal.model.DiscrepancyLine;
+import com.waregang.receiving_service.discrepanciesreport.internal.model.DiscrepancyType;
+import com.waregang.receiving_service.putaway.internal.ExternalInventoryPutAwayPort;
 import com.waregang.receiving_service.putaway.internal.adapter.ForwardPutAwayRequest;
-import com.waregang.receiving_service.receivingprocess.internal.api.dto.*;
-import com.waregang.receiving_service.receivingprocess.internal.application.GoodsReceiptService;
-import com.waregang.receiving_service.receivingprocess.internal.application.ReceivingProcessService;
-import com.waregang.receiving_service.receivingprocess.internal.application.ports.GoodsReceiptRepositoryPort;
-import com.waregang.receiving_service.receivingprocess.internal.application.ports.WorkerReceivingSessionRepositoryPort;
-import com.waregang.receiving_service.receivingprocess.internal.domain.model.GoodsReceipt;
-import com.waregang.receiving_service.receivingprocess.internal.domain.model.GoodsReceiptStatus;
-import com.waregang.receiving_service.receivingprocess.internal.domain.model.WorkerReceivingSession;
-import com.waregang.receiving_service.receivingprocess.internal.domain.model.WorkerReceivingSessionStatus;
+import com.waregang.receiving_service.receivingprocess.internal.command.goodsreceipt.GoodsReceiptCommandService;
+import com.waregang.receiving_service.receivingprocess.internal.command.goodsreceipt.dto.CloseReceivingCommand;
+import com.waregang.receiving_service.receivingprocess.internal.command.goodsreceipt.dto.StartReceivingCommand;
+import com.waregang.receiving_service.receivingprocess.internal.command.goodsreceipt.dto.StartReceivingResult;
+import com.waregang.receiving_service.receivingprocess.internal.command.scanning.ReceivingProcessCommandService;
+import com.waregang.receiving_service.receivingprocess.internal.command.scanning.dto.JoinReceivingCommand;
+import com.waregang.receiving_service.receivingprocess.internal.command.scanning.dto.ScanContentCommand;
+import com.waregang.receiving_service.receivingprocess.internal.command.scanning.dto.ScanHandlingUnitCommand;
+import com.waregang.receiving_service.receivingprocess.internal.domain.GoodsReceiptJpa;
+import com.waregang.receiving_service.receivingprocess.internal.domain.GoodsReceiptStatus;
+import com.waregang.receiving_service.receivingprocess.internal.domain.WorkerReceivingSessionJpa;
+import com.waregang.receiving_service.receivingprocess.internal.domain.WorkerReceivingSessionStatus;
+import com.waregang.receiving_service.receivingprocess.internal.infrastructure.jpa_repositories.GoodsReceiptRepositoryJpa;
+import com.waregang.receiving_service.receivingprocess.internal.infrastructure.jpa_repositories.WorkerReceivingSessionRepositoryJpa;
 import com.waregang.receiving_service.security.UserPrincipal;
 import com.waregang.receiving_service.test_utils.BaseIT;
 import com.waregang.receiving_service.test_utils.mothers.UserPrincipalMother;
@@ -47,15 +52,15 @@ import static org.mockito.Mockito.*;
 
 class FullReceivingProcessIT extends BaseIT {
 
-    @Autowired private GoodsReceiptService goodsReceiptService;
-    @Autowired private ReceivingProcessService receivingProcessService;
+    @Autowired private GoodsReceiptCommandService goodsReceiptCommandService;
+    @Autowired private ReceivingProcessCommandService receivingProcessCommandService;
     @Autowired private AdvancedShippingNoticeService asnService;
     @Autowired private AdvancedShippingNoticeRepositoryJpa asnRepositoryJpa;
-    @Autowired private GoodsReceiptRepositoryPort goodsReceiptRepositoryPort;
-    @Autowired private WorkerReceivingSessionRepositoryPort workerSessionRepositoryPort;
+    @Autowired private GoodsReceiptRepositoryJpa goodsReceiptRepositoryJpa;
+    @Autowired private WorkerReceivingSessionRepositoryJpa workerSessionRepositoryJpa;
 
     @MockitoBean private DiscrepanciesReportPort discrepanciesReportPort;
-    @MockitoBean private InventoryPutAwayPort inventoryPutAwayPort;
+    @MockitoBean private ExternalInventoryPutAwayPort inventoryPutAwayPort;
     @MockitoBean private SecurityContextRepository securityContextRepository;
 
     @Test
@@ -84,35 +89,35 @@ class FullReceivingProcessIT extends BaseIT {
         UUID asnId = createResponse.asnId();
 
         // 3. Открытие документа приемки
-        StartReceivingRequest startRequest = new StartReceivingRequest(asnNumber, "GATE-01", ReceivingMode.ASN_MATCHING);
-        StartReceivingResponse startResponse = goodsReceiptService.startReceiving(startRequest, manager);
-        UUID receiptId = startResponse.receiptId();
+        StartReceivingCommand startCommand = new StartReceivingCommand(
+                asnNumber, "GATE-01", ReceivingMode.ASN_MATCHING, manager.id(), manager.warehouseId()
+        );
+        StartReceivingResult startResult = goodsReceiptCommandService.startReceiving(startCommand);
+        UUID receiptId = startResult.receiptId();
 
         // 4. Работник присоединяется
-        JoinReceivingResponse joinResponse = receivingProcessService.joinReceiving(worker, receiptId);
-        UUID sessionId = joinResponse.workerSessionId();
+        UUID sessionId = receivingProcessCommandService.joinReceiving(new JoinReceivingCommand(worker, receiptId));
 
         // 5. Сканирование LPN
-        receivingProcessService.scanHandlingUnit(new ScanHandlingUnitRequest(lpn), worker);
+        receivingProcessCommandService.scanHandlingUnit(new ScanHandlingUnitCommand(lpn, worker));
 
         // 6. Сканирование содержимого
-        ScanContentRequest scanContentRequest = new ScanContentRequest(sku, expectedQty);
-        receivingProcessService.scanContent(scanContentRequest, worker);
+        receivingProcessCommandService.scanContent(new ScanContentCommand(sku, expectedQty, worker));
 
         // 7. Завершение сессии
-        receivingProcessService.completeWorkerSession(worker);
+        receivingProcessCommandService.completeWorkerSession(worker);
 
         // 8. Закрытие документа
-        goodsReceiptService.closeReceiving(manager, receiptId);
+        goodsReceiptCommandService.closeReceiving(new CloseReceivingCommand(receiptId, manager.id()));
 
         // 9. Проверки статусов
         AdvancedShippingNoticeJpa updatedAsn = asnRepositoryJpa.findByIdWithHandlingUnits(asnId).orElseThrow();
         assertThat(updatedAsn.getStatus()).isEqualTo(AdvancedShippingNoticeStatus.CLOSED);
 
-        GoodsReceipt receipt = goodsReceiptRepositoryPort.findById(receiptId).orElseThrow();
+        GoodsReceiptJpa receipt = goodsReceiptRepositoryJpa.findById(receiptId).orElseThrow();
         assertThat(receipt.getStatus()).isEqualTo(GoodsReceiptStatus.CLOSED);
 
-        Optional<WorkerReceivingSession> session = workerSessionRepositoryPort.findByWorkerId(worker.id());
+        Optional<WorkerReceivingSessionJpa> session = workerSessionRepositoryJpa.findByWorkerId(worker.id());
         assertThat(session).isPresent();
         assertThat(session.get().getStatus()).isEqualTo(WorkerReceivingSessionStatus.COMPLETED);
 
@@ -170,30 +175,32 @@ class FullReceivingProcessIT extends BaseIT {
         UUID asnId = createResponse.asnId();
 
         // 3. Открытие документа приемки
-        StartReceivingRequest startRequest = new StartReceivingRequest(asnNumber, "GATE-02", ReceivingMode.ASN_MATCHING);
-        StartReceivingResponse startResponse = goodsReceiptService.startReceiving(startRequest, manager);
-        UUID receiptId = startResponse.receiptId();
+        StartReceivingCommand startCommand = new StartReceivingCommand(
+                asnNumber, "GATE-02", ReceivingMode.ASN_MATCHING, manager.id(), manager.warehouseId()
+        );
+        StartReceivingResult startResult = goodsReceiptCommandService.startReceiving(startCommand);
+        UUID receiptId = startResult.receiptId();
 
         // 4. Работник присоединяется
-        receivingProcessService.joinReceiving(worker, receiptId);
+        receivingProcessCommandService.joinReceiving(new JoinReceivingCommand(worker, receiptId));
 
         // 5. Сканирование LPN
-        receivingProcessService.scanHandlingUnit(new ScanHandlingUnitRequest(lpn), worker);
+        receivingProcessCommandService.scanHandlingUnit(new ScanHandlingUnitCommand(lpn, worker));
 
         // 6. Сканирование содержимого с меньшим количеством
-        receivingProcessService.scanContent(new ScanContentRequest(sku, actualQty), worker);
+        receivingProcessCommandService.scanContent(new ScanContentCommand(sku, actualQty, worker));
 
         // 7. Завершение сессии
-        receivingProcessService.completeWorkerSession(worker);
+        receivingProcessCommandService.completeWorkerSession(worker);
 
         // 8. Закрытие документа
-        goodsReceiptService.closeReceiving(manager, receiptId);
+        goodsReceiptCommandService.closeReceiving(new CloseReceivingCommand(receiptId, manager.id()));
 
         // 9. Проверки статусов
         AdvancedShippingNoticeJpa updatedAsn = asnRepositoryJpa.findByIdWithHandlingUnits(asnId).orElseThrow();
         assertThat(updatedAsn.getStatus()).isEqualTo(AdvancedShippingNoticeStatus.CLOSED);
 
-        GoodsReceipt receipt = goodsReceiptRepositoryPort.findById(receiptId).orElseThrow();
+        GoodsReceiptJpa receipt = goodsReceiptRepositoryJpa.findById(receiptId).orElseThrow();
         assertThat(receipt.getStatus()).isEqualTo(GoodsReceiptStatus.CLOSED);
 
         // 10. Проверка интеграционных вызовов
@@ -203,7 +210,7 @@ class FullReceivingProcessIT extends BaseIT {
         DiscrepanciesReport report = reportCaptor.getValue();
         assertThat(report.goodsReceiptId()).isEqualTo(receiptId);
         assertThat(report.discrepancyLines()).hasSize(1);
-        DiscrepancyLine discrepancy = report.discrepancyLines().get(0);
+        DiscrepancyLine discrepancy = report.discrepancyLines().getFirst();
         assertThat(discrepancy.sku()).isEqualTo(sku);
         assertThat(discrepancy.expected()).isEqualTo(expectedQty);
         assertThat(discrepancy.actual()).isEqualTo(actualQty);

@@ -2,8 +2,10 @@ package com.waregang.receiving_service.discrepanciesreport.internal.application;
 
 import com.waregang.receiving_service.discrepanciesreport.AsnDiscrepancyPort;
 import com.waregang.receiving_service.common.SkuQuantityDto;
+import com.waregang.receiving_service.discrepanciesreport.internal.model.DiscrepanciesReport;
+import com.waregang.receiving_service.discrepanciesreport.internal.model.DiscrepancyLine;
+import com.waregang.receiving_service.discrepanciesreport.internal.model.DiscrepancyType;
 import com.waregang.receiving_service.receivingprocess.ClosedGoodsReceiptEvent;
-import com.waregang.receiving_service.receivingprocess.ReceiptDiscrepancyPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,7 +31,7 @@ public class DiscrepanciesReportService {
                 .collect(Collectors.toMap(SkuQuantityDto::sku, SkuQuantityDto::quantity));
 
         Map<String, Long> expected = asnPort
-                .findExpectedSkuQuantities(event.inboundDeliveryId())
+                .findExpectedSkuQuantities(event.asnId())
                 .stream()
                 .collect(Collectors.toMap(SkuQuantityDto::sku, SkuQuantityDto::quantity));
 
@@ -57,7 +59,7 @@ public class DiscrepanciesReportService {
 
         if (!discrepancies.isEmpty()) {
             port.sendReport(new DiscrepanciesReport(
-                    event.inboundDeliveryId(),
+                    event.asnId(),
                     event.receiptId(),
                     discrepancies
             ));
