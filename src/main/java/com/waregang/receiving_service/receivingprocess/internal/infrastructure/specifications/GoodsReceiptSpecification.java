@@ -1,7 +1,7 @@
 package com.waregang.receiving_service.receivingprocess.internal.infrastructure.specifications;
 
-import com.waregang.receiving_service.receivingprocess.internal.domain.model.GoodsReceiptStatus;
-import com.waregang.receiving_service.receivingprocess.internal.infrastructure.jpa_entities.GoodsReceiptJpa;
+import com.waregang.receiving_service.receivingprocess.internal.domain.GoodsReceiptJpa;
+import com.waregang.receiving_service.receivingprocess.internal.domain.GoodsReceiptStatus;
 import lombok.experimental.UtilityClass;
 import org.springframework.data.jpa.domain.Specification;
 

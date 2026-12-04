@@ -1,6 +1,6 @@
 package com.waregang.receiving_service.discrepanciesreport.internal.adapter;
 
-import com.waregang.receiving_service.discrepanciesreport.internal.application.DiscrepanciesReport;
+import com.waregang.receiving_service.discrepanciesreport.internal.model.DiscrepanciesReport;
 import com.waregang.receiving_service.discrepanciesreport.internal.application.DiscrepanciesReportPort;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;

@@ -3,8 +3,8 @@ package com.waregang.receiving_service.receivingprocess.domain.model;
 import com.khinya.exceptionhandling.application.AppException;
 import com.waregang.receiving_service.common.internal.exception_handling.error_code.ReceivingErrorCode;
 import com.waregang.receiving_service.receivingprocess.WorkerSessionClosedEvent;
-import com.waregang.receiving_service.receivingprocess.internal.domain.model.WorkerReceivingSession;
-import com.waregang.receiving_service.receivingprocess.internal.domain.model.WorkerReceivingSessionStatus;
+import com.waregang.receiving_service.receivingprocess.internal.domain.WorkerReceivingSessionJpa;
+import com.waregang.receiving_service.receivingprocess.internal.domain.WorkerReceivingSessionStatus;
 import com.waregang.receiving_service.test_utils.mothers.WorkerSessionMother;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +20,7 @@ class WorkerReceivingSessionTest {
 
     @Test
     void navigateToUnit_deepNesting_buildsCorrectLpnPath() {
-        WorkerReceivingSession session = WorkerSessionMother.newWorkerSession(
+        WorkerReceivingSessionJpa session = WorkerSessionMother.newWorkerSession(
                 UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()
         );
         UUID palletId = UUID.randomUUID();
@@ -36,7 +36,7 @@ class WorkerReceivingSessionTest {
 
     @Test
     void navigateBack_withParentUnit_returnsToParentUnit() {
-        WorkerReceivingSession session = WorkerSessionMother.newWorkerSession(
+        WorkerReceivingSessionJpa session = WorkerSessionMother.newWorkerSession(
                 UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()
         );
         UUID palletId = UUID.randomUUID();
@@ -54,7 +54,7 @@ class WorkerReceivingSessionTest {
 
     @Test
     void navigateBack_noUnitScanned_throwsAppException() {
-        WorkerReceivingSession session = WorkerSessionMother.newWorkerSession(
+        WorkerReceivingSessionJpa session = WorkerSessionMother.newWorkerSession(
                 UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()
         );
 
@@ -65,7 +65,7 @@ class WorkerReceivingSessionTest {
 
     @Test
     void ensureAvailableForContentScan_noActiveUnit_throwsAppException() {
-        WorkerReceivingSession session = WorkerSessionMother.newWorkerSession(
+        WorkerReceivingSessionJpa session = WorkerSessionMother.newWorkerSession(
                 UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()
         );
 
@@ -76,7 +76,7 @@ class WorkerReceivingSessionTest {
 
     @Test
     void ensureAvailableForContentScan_activeUnit_succeeds() {
-        WorkerReceivingSession session = WorkerSessionMother.newWorkerSession(
+        WorkerReceivingSessionJpa session = WorkerSessionMother.newWorkerSession(
                 UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()
         );
         session.navigateToUnit(UUID.randomUUID(), PALLET_LPN);
@@ -88,7 +88,7 @@ class WorkerReceivingSessionTest {
 
     @Test
     void complete_activeSession_resetsUnitAndRegistersClosedEvent() {
-        WorkerReceivingSession session = WorkerSessionMother.sessionFocusedOnUnit(
+        WorkerReceivingSessionJpa session = WorkerSessionMother.sessionFocusedOnUnit(
                 UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
                 UUID.randomUUID(), "/" + PALLET_LPN
         );
@@ -105,5 +105,53 @@ class WorkerReceivingSessionTest {
                 .isInstanceOf(WorkerSessionClosedEvent.class)
                 .extracting("workerSessionId")
                 .isEqualTo(session.getId());
+    }
+
+    @Test
+    void getCurrentUnitLpn_nullAndNestedPath_returnsExpectedSegment() {
+        WorkerReceivingSessionJpa empty = WorkerSessionMother.newWorkerSession(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()
+        );
+        WorkerReceivingSessionJpa nested = WorkerSessionMother.sessionFocusedOnUnit(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                UUID.randomUUID(), "/" + PALLET_LPN + "/" + BOX_LPN
+        );
+
+        assertThat(empty.getCurrentUnitLpn()).isNull();
+        assertThat(nested.getCurrentUnitLpn()).isEqualTo(BOX_LPN);
+    }
+
+    @Test
+    void ensureAvailableForHandlingUnitScan_completedSession_throwsAppException() {
+        WorkerReceivingSessionJpa completed = WorkerSessionMother.newWorkerSession(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()
+        );
+        completed.complete();
+
+        assertThatThrownBy(completed::ensureAvailableForHandlingUnitScan)
+                .isInstanceOf(AppException.class)
+                .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.WORKER_SESSION_INVALID_STATE);
+    }
+
+    @Test
+    void equalsAndHashCode_sameAndDifferentIds_behaveCorrectly() {
+        WorkerReceivingSessionJpa first = WorkerSessionMother.newWorkerSession(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()
+        );
+        WorkerReceivingSessionJpa sameId = WorkerReceivingSessionJpa.reconstitute(
+                first.getId(), first.getWorkerId(), first.getReceiptId(), first.getAsnId(),
+                first.getStatus(), first.getReceivingMode(), null, null, first.getStartedAt(), null
+        );
+        WorkerReceivingSessionJpa different = WorkerSessionMother.newWorkerSession(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()
+        );
+
+        assertThat(first)
+                .isEqualTo(first)
+                .isEqualTo(sameId)
+                .hasSameHashCodeAs(sameId)
+                .isNotEqualTo(different)
+                .isNotEqualTo("not-a-session");
+        assertThat(sameId.isNew()).isFalse();
     }
 }

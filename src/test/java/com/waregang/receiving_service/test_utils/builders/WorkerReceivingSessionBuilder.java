@@ -1,8 +1,8 @@
 package com.waregang.receiving_service.test_utils.builders;
 
 import com.waregang.receiving_service.common.internal.model.ReceivingMode;
-import com.waregang.receiving_service.receivingprocess.internal.domain.model.WorkerReceivingSession;
-import com.waregang.receiving_service.receivingprocess.internal.domain.model.WorkerReceivingSessionStatus;
+import com.waregang.receiving_service.receivingprocess.internal.domain.WorkerReceivingSessionJpa;
+import com.waregang.receiving_service.receivingprocess.internal.domain.WorkerReceivingSessionStatus;
 import com.waregang.receiving_service.security.UserPrincipal;
 
 import java.time.Instant;
@@ -37,8 +37,8 @@ public class WorkerReceivingSessionBuilder {
         return this;
     }
 
-    public WorkerReceivingSessionBuilder withInboundDeliveryId(UUID inboundDeliveryId) {
-        this.asnId = inboundDeliveryId;
+    public WorkerReceivingSessionBuilder withAsnId(UUID asnId) {
+        this.asnId = asnId;
         return this;
     }
 
@@ -58,15 +58,15 @@ public class WorkerReceivingSessionBuilder {
         return this;
     }
 
-    public WorkerReceivingSession build() {
-        return WorkerReceivingSession.reconstitute(
+    public WorkerReceivingSessionJpa build() {
+        return WorkerReceivingSessionJpa.reconstitute(
                 id, workerId, receiptId, asnId, status,
                 receivingMode, currentUnitLpnPath, currentUnitId, Instant.now(), null
         );
     }
 
-    public WorkerReceivingSession buildWithUser(UserPrincipal user) {
-        return WorkerReceivingSession.createWithBundledWorker(
+    public WorkerReceivingSessionJpa buildWithUser(UserPrincipal user) {
+        return WorkerReceivingSessionJpa.createWithBundledWorker(
                 user, receiptId, receivingMode, asnId
         );
     }

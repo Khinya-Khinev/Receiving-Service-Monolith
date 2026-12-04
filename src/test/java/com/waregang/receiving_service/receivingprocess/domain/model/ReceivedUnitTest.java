@@ -1,6 +1,6 @@
 package com.waregang.receiving_service.receivingprocess.domain.model;
 
-import com.waregang.receiving_service.receivingprocess.internal.domain.model.ReceivedUnit;
+import com.waregang.receiving_service.receivingprocess.internal.domain.ReceivedUnitJpa;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -12,17 +12,20 @@ class ReceivedUnitTest {
     private static final String LPN = "LPN-001";
 
     @Test
-    void create_validParams_createsReceivedUnit() {
-        UUID parentUnitId = UUID.randomUUID();
-        UUID workerSessionId = UUID.randomUUID();
+    void equalsAndHashCode_sameAndDifferentIds_behaveCorrectly() {
+        UUID id = UUID.randomUUID();
+        UUID sessionId = UUID.randomUUID();
         UUID receiptId = UUID.randomUUID();
+        ReceivedUnitJpa first = ReceivedUnitJpa.reconstitute(id, LPN, null, sessionId, receiptId);
+        ReceivedUnitJpa second = ReceivedUnitJpa.reconstitute(id, "OTHER", null, sessionId, receiptId);
+        ReceivedUnitJpa different = ReceivedUnitJpa.reconstitute(UUID.randomUUID(), LPN, null, sessionId, receiptId);
 
-        ReceivedUnit unit = ReceivedUnit.create(LPN, parentUnitId, workerSessionId, receiptId);
-
-        assertThat(unit.getId()).isNotNull();
-        assertThat(unit.getLpn()).isEqualTo(LPN);
-        assertThat(unit.getParentUnitId()).isEqualTo(parentUnitId);
-        assertThat(unit.getWorkerSessionId()).isEqualTo(workerSessionId);
-        assertThat(unit.getReceiptId()).isEqualTo(receiptId);
+        assertThat(first)
+                .isEqualTo(first)
+                .isEqualTo(second)
+                .hasSameHashCodeAs(second)
+                .isNotEqualTo(different)
+                .isNotEqualTo("not-a-unit");
+        assertThat(first.isNew()).isFalse();
     }
 }

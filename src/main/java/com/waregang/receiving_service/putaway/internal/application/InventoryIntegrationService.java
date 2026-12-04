@@ -1,7 +1,8 @@
 package com.waregang.receiving_service.putaway.internal.application;
 
+import com.waregang.receiving_service.putaway.internal.ExternalInventoryPutAwayPort;
 import com.waregang.receiving_service.putaway.internal.adapter.ForwardPutAwayRequest;
-import com.waregang.receiving_service.receivingprocess.PutawayReceivingPort;
+import com.waregang.receiving_service.putaway.internal.PutawayReceiptDetailsPort;
 import com.waregang.receiving_service.receivingprocess.ReceivedUnitStructureDto;
 import com.waregang.receiving_service.receivingprocess.WorkerSessionClosedEvent;
 import lombok.RequiredArgsConstructor;
@@ -18,8 +19,8 @@ import java.util.List;
 @Slf4j
 public class InventoryIntegrationService {
 
-    private final InventoryPutAwayPort putAwayPort;
-    private final PutawayReceivingPort putawayReceivingPort;
+    private final ExternalInventoryPutAwayPort putAwayPort;
+    private final PutawayReceiptDetailsPort putawayReceivingPort;
     private final PutAwayMapper putAwayMapper;
 
     @Transactional
