@@ -1,15 +1,14 @@
 package com.waregang.receiving_service.e2e;
 
-import com.waregang.receiving_service.advancedshippingnotice.internal.api.dto.CreateAsnRequest;
-import com.waregang.receiving_service.advancedshippingnotice.internal.api.dto.CreateAsnResponse;
-import com.waregang.receiving_service.advancedshippingnotice.internal.api.dto.CreateContentRequest;
-import com.waregang.receiving_service.advancedshippingnotice.internal.api.dto.CreateUnitRequest;
-import com.waregang.receiving_service.advancedshippingnotice.internal.application.AdvancedShippingNoticeService;
-import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.AdvancedShippingNoticeJpa;
-import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.AdvancedShippingNoticeStatus;
-import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.ContentJpa;
-import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.HandlingUnitJpa;
-import com.waregang.receiving_service.advancedshippingnotice.internal.infrastructure.jpa_repositories.AdvancedShippingNoticeRepositoryJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.adapter.web.dto.CreateAsnRequest;
+import com.waregang.receiving_service.advancedshippingnotice.internal.adapter.web.dto.CreateContentRequest;
+import com.waregang.receiving_service.advancedshippingnotice.internal.adapter.web.dto.CreateUnitRequest;
+import com.waregang.receiving_service.advancedshippingnotice.internal.command.AsnCommandService;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.AdvancedShippingNoticeJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.AdvancedShippingNoticeStatus;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.ContentJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.HandlingUnitJpa;
+import com.waregang.receiving_service.advancedshippingnotice.internal.infrastructure.persistance.AdvancedShippingNoticeRepositoryJpa;
 import com.waregang.receiving_service.common.internal.model.ReceivingMode;
 import com.waregang.receiving_service.discrepanciesreport.internal.application.DiscrepanciesReport;
 import com.waregang.receiving_service.discrepanciesreport.internal.application.DiscrepanciesReportPort;
@@ -32,7 +31,6 @@ import com.waregang.receiving_service.test_utils.mothers.UserPrincipalMother;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.Instant;
@@ -47,16 +45,23 @@ import static org.mockito.Mockito.*;
 
 class FullReceivingProcessIT extends BaseIT {
 
-    @Autowired private GoodsReceiptService goodsReceiptService;
-    @Autowired private ReceivingProcessService receivingProcessService;
-    @Autowired private AdvancedShippingNoticeService asnService;
-    @Autowired private AdvancedShippingNoticeRepositoryJpa asnRepositoryJpa;
-    @Autowired private GoodsReceiptRepositoryPort goodsReceiptRepositoryPort;
-    @Autowired private WorkerReceivingSessionRepositoryPort workerSessionRepositoryPort;
+    @Autowired
+    private GoodsReceiptService goodsReceiptService;
+    @Autowired
+    private ReceivingProcessService receivingProcessService;
+    @Autowired
+    private AsnCommandService asnCommandService;
+    @Autowired
+    private AdvancedShippingNoticeRepositoryJpa asnRepositoryJpa;
+    @Autowired
+    private GoodsReceiptRepositoryPort goodsReceiptRepositoryPort;
+    @Autowired
+    private WorkerReceivingSessionRepositoryPort workerSessionRepositoryPort;
 
-    @MockitoBean private DiscrepanciesReportPort discrepanciesReportPort;
-    @MockitoBean private InventoryPutAwayPort inventoryPutAwayPort;
-    @MockitoBean private SecurityContextRepository securityContextRepository;
+    @MockitoBean
+    private DiscrepanciesReportPort discrepanciesReportPort;
+    @MockitoBean
+    private InventoryPutAwayPort inventoryPutAwayPort;
 
     @Test
     void shouldCompleteFullReceivingWithNoDiscrepancies() {
@@ -80,8 +85,7 @@ class FullReceivingProcessIT extends BaseIT {
                 List.of(new CreateContentRequest(lpn, sku, expectedQty))
         );
 
-        CreateAsnResponse createResponse = asnService.createAsn(createRequest);
-        UUID asnId = createResponse.asnId();
+        UUID asnId = asnCommandService.createAsn(createRequest.toCommand());
 
         // 3. Открытие документа приемки
         StartReceivingRequest startRequest = new StartReceivingRequest(asnNumber, "GATE-01", ReceivingMode.ASN_MATCHING);
@@ -166,8 +170,7 @@ class FullReceivingProcessIT extends BaseIT {
                 List.of(new CreateContentRequest(lpn, sku, expectedQty))
         );
 
-        CreateAsnResponse createResponse = asnService.createAsn(createRequest);
-        UUID asnId = createResponse.asnId();
+        UUID asnId = asnCommandService.createAsn(createRequest.toCommand());
 
         // 3. Открытие документа приемки
         StartReceivingRequest startRequest = new StartReceivingRequest(asnNumber, "GATE-02", ReceivingMode.ASN_MATCHING);

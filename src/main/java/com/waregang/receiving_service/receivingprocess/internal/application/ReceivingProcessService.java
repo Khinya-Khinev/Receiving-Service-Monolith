@@ -45,7 +45,7 @@ public class ReceivingProcessService {
         GoodsReceipt receipt = goodsReceiptService.findReceiptByIdWithLock(receiptId);
         receipt.ensureAvailableForJoin(worker);
 
-        AsnInfo asn = asnInfoProvider.getAsnInfoById(receipt.getInboundDeliveryId());
+        AsnInfo asn = asnInfoProvider.getAsnInfoById(receipt.getAsnId());
 
         var newSession = WorkerReceivingSession.createWithBundledWorker(
                 worker,
@@ -130,7 +130,7 @@ public class ReceivingProcessService {
         try {
             WorkerReceivingSession workerSession = findActiveSessionByWorkerId(worker.id());
 
-            asnInfoProvider.validateScannedHuAgainstAsn(lpn, workerSession.getInboundDeliveryId());
+            asnInfoProvider.validateScannedHuAgainstAsn(lpn, workerSession.getAsnId());
 
             return new LpnInAsnResponse(lpn, true);
 
@@ -147,7 +147,7 @@ public class ReceivingProcessService {
         try {
             WorkerReceivingSession workerSession = findActiveSessionByWorkerId(worker.id());
 
-            asnInfoProvider.validateScannedContentAgainstAsn(sku, workerSession.getInboundDeliveryId());
+            asnInfoProvider.validateScannedContentAgainstAsn(sku, workerSession.getAsnId());
 
             return new SkuInAsnResponse(sku, true);
 
@@ -166,7 +166,7 @@ public class ReceivingProcessService {
                 session.getId(),
                 session.getWorkerId(),
                 session.getReceiptId(),
-                session.getInboundDeliveryId(),
+                session.getAsnId(),
                 session.getStatus(),
                 session.getReceivingMode(),
                 session.getCurrentUnitLpnPath(),

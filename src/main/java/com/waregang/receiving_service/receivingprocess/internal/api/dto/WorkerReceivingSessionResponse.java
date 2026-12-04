@@ -10,7 +10,7 @@ public record WorkerReceivingSessionResponse(
         UUID id,
         UUID workerId,
         UUID receiptId,
-        UUID inboundDeliveryId,
+        UUID asnId,
         WorkerReceivingSessionStatus status,
         ReceivingMode receivingMode,
         @Nullable String currentUnitLpnPath,

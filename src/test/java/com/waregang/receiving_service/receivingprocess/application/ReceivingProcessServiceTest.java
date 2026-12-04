@@ -68,11 +68,11 @@ class ReceivingProcessServiceTest {
     @Test
     void joinReceiving_workerNotJoined_joinsSuccessfully() {
         GoodsReceipt receipt = GoodsReceiptMother.openReceipt(UUID.randomUUID(), UUID.randomUUID());
-        AsnInfo asnInfo = new AsnInfo(receipt.getInboundDeliveryId(), WAREHOUSE_ID, ReceivingMode.ASN_MATCHING, "ASN-123");
+        AsnInfo asnInfo = new AsnInfo(receipt.getAsnId(), WAREHOUSE_ID, ReceivingMode.ASN_MATCHING, "ASN-123");
 
         when(workerSessionRepository.existsByWorkerIdAndStatus(worker.id(), WorkerReceivingSessionStatus.IN_PROCESS)).thenReturn(false);
         when(goodsReceiptService.findReceiptByIdWithLock(receiptId)).thenReturn(receipt);
-        when(asnInfoProvider.getAsnInfoById(receipt.getInboundDeliveryId())).thenReturn(asnInfo);
+        when(asnInfoProvider.getAsnInfoById(receipt.getAsnId())).thenReturn(asnInfo);
         when(workerSessionRepository.save(any(WorkerReceivingSession.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 

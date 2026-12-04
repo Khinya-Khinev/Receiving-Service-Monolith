@@ -36,7 +36,7 @@ databaseChangeLog:
             tableName: worker_receiving_sessions
             columns:
               - column: { name: id, type: uuid, constraints: { primaryKey: true, primaryKeyName: pk_worker_receiving_sessions, nullable: false } }
-              - column: { name: inbound_delivery_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: asn_id, type: uuid, constraints: { nullable: false } }
               - column: { name: receipt_id, type: uuid, constraints: { nullable: false } }
               - column: { name: worker_id, type: uuid, constraints: { nullable: false } }
               - column: { name: current_unit_id, type: uuid }
@@ -51,10 +51,10 @@ databaseChangeLog:
         - sql:
             sql: create unique index uq_worker_active_session on worker_receiving_sessions (worker_id) where worker_receiving_session_status = 'IN_PROCESS'
         - createIndex:
-            indexName: idx_wrs_inbound_delivery_id
+            indexName: idx_wrs_asn_id
             tableName: worker_receiving_sessions
             columns:
-              - column: { name: inbound_delivery_id }
+              - column: { name: asn_id }
         - createIndex:
             indexName: idx_wrs_worker_id
             tableName: worker_receiving_sessions

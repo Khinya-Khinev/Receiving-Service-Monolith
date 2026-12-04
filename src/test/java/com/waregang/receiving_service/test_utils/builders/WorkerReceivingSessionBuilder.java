@@ -37,8 +37,8 @@ public class WorkerReceivingSessionBuilder {
         return this;
     }
 
-    public WorkerReceivingSessionBuilder withInboundDeliveryId(UUID inboundDeliveryId) {
-        this.asnId = inboundDeliveryId;
+    public WorkerReceivingSessionBuilder withAsnId(UUID asnId) {
+        this.asnId = asnId;
         return this;
     }
 

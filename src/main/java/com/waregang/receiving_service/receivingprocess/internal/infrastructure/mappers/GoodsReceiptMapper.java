@@ -25,7 +25,7 @@ public class GoodsReceiptMapper {
                 domain.getStatus(),
                 domain.getGateNumber(),
                 domain.getManagerId(),
-                domain.getInboundDeliveryId(),
+                domain.getAsnId(),
                 domain.getWarehouseId(),
                 domain.getReceivingMode()
         );

@@ -2,12 +2,20 @@ package com.waregang.receiving_service.advancedshippingnotice.api;
 
 import com.khinya.exceptionhandling.ExceptionHandlingAutoConfiguration;
 import com.khinya.exceptionhandling.application.AppException;
-import com.waregang.receiving_service.advancedshippingnotice.internal.api.AdvancedShippingNoticeController;
-import com.waregang.receiving_service.advancedshippingnotice.internal.api.dto.*;
-import com.waregang.receiving_service.advancedshippingnotice.internal.application.AdvancedShippingNoticeMapper;
-import com.waregang.receiving_service.advancedshippingnotice.internal.application.AdvancedShippingNoticeService;
-import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.AdvancedShippingNoticeJpa;
-import com.waregang.receiving_service.advancedshippingnotice.internal.domain.model.AdvancedShippingNoticeStatus;
+import com.waregang.receiving_service.advancedshippingnotice.internal.adapter.web.AdvancedShippingNoticeController;
+import com.waregang.receiving_service.advancedshippingnotice.internal.adapter.web.dto.CreateAsnRequest;
+import com.waregang.receiving_service.advancedshippingnotice.internal.adapter.web.dto.CreateContentRequest;
+import com.waregang.receiving_service.advancedshippingnotice.internal.adapter.web.dto.CreateUnitRequest;
+import com.waregang.receiving_service.advancedshippingnotice.internal.command.AsnCommandService;
+import com.waregang.receiving_service.advancedshippingnotice.internal.command.dto.CreateAsnCommand;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.AdvancedShippingNoticeStatus;
+import com.waregang.receiving_service.advancedshippingnotice.internal.domain.HandlingUnitType;
+import com.waregang.receiving_service.advancedshippingnotice.internal.query.AsnQueryService;
+import com.waregang.receiving_service.advancedshippingnotice.internal.query.serachcriteria.AsnSearchCriteria;
+import com.waregang.receiving_service.advancedshippingnotice.internal.query.projection.AsnContentProjection;
+import com.waregang.receiving_service.advancedshippingnotice.internal.query.projection.AsnDetailsProjection;
+import com.waregang.receiving_service.advancedshippingnotice.internal.query.projection.AsnSummaryProjection;
+import com.waregang.receiving_service.advancedshippingnotice.internal.query.projection.AsnUnitProjection;
 import com.waregang.receiving_service.common.internal.exception_handling.error_code.AsnErrorCode;
 import com.waregang.receiving_service.common.internal.idempotency.IdempotencyInterceptor;
 import com.waregang.receiving_service.common.internal.idempotency.WebMvcConfig;
@@ -35,7 +43,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 @ActiveProfiles("test")
@@ -73,15 +82,14 @@ class AdvancedShippingNoticeControllerTest {
     private JsonMapper jsonMapper;
 
     @MockitoBean
-    private AdvancedShippingNoticeService service;
+    private AsnCommandService commandService;
     @MockitoBean
-    private AdvancedShippingNoticeMapper mapper;
+    private AsnQueryService queryService;
 
     @Test
     void createAsn_validRequest_returns201() {
         CreateAsnRequest request = givenValidCreateAsnRequest();
-        CreateAsnResponse response = new CreateAsnResponse(ASN_ID);
-        when(service.createAsn(any(CreateAsnRequest.class))).thenReturn(response);
+        when(commandService.createAsn(any(CreateAsnCommand.class))).thenReturn(ASN_ID);
 
         mockMvcTester.post().with(csrf())
                 .uri(BASE_URL)
@@ -104,14 +112,65 @@ class AdvancedShippingNoticeControllerTest {
                 .assertThat()
                 .hasStatus(HttpStatus.BAD_REQUEST);
 
-        verifyNoInteractions(service);
+        verifyNoInteractions(commandService, queryService);
+    }
+
+    @Test
+    void createAsn_cyclicHandlingUnits_returns400AndNeverCallsServices() {
+        CreateAsnRequest cyclicRequest = new CreateAsnRequest(
+                EXTERNAL_ID,
+                ASN_NUMBER,
+                WAREHOUSE_ID,
+                VENDOR_NAME,
+                FUTURE_DATE,
+                List.of(
+                        new CreateUnitRequest("PALLET", "ROOT", null),
+                        new CreateUnitRequest("BOX", "BOX-A", "BOX-B"),
+                        new CreateUnitRequest("BOX", "BOX-B", "BOX-A")
+                ),
+                List.of(
+                        new CreateContentRequest("ROOT", SKU, 1L),
+                        new CreateContentRequest("BOX-A", SKU, 2L),
+                        new CreateContentRequest("BOX-B", SKU, 3L)
+                )
+        );
+
+        mockMvcTester.post().with(csrf())
+                .uri(BASE_URL)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonMapper.writeValueAsString(cyclicRequest))
+                .assertThat()
+                .hasStatus(HttpStatus.BAD_REQUEST);
+
+        verifyNoInteractions(commandService, queryService);
+    }
+
+    @Test
+    void getAsnsWithFilters_futureFromDate_returns400() {
+        mockMvcTester.get()
+                .uri(BASE_URL + "/search?from_date=" + FUTURE_DATE)
+                .assertThat()
+                .hasStatus(HttpStatus.BAD_REQUEST);
+
+        verifyNoInteractions(queryService);
+    }
+
+    @Test
+    void getAsnsWithFilters_equalFromAndToDate_returns200() {
+        when(queryService.search(any(Pageable.class), any(AsnSearchCriteria.class)))
+                .thenReturn(new PageImpl<>(List.of(givenAsnSummaryProjection())));
+
+        mockMvcTester.get()
+                .uri(BASE_URL + "/search?from_date=" + PAST_DATE + "&to_date=" + PAST_DATE)
+                .assertThat()
+                .hasStatus(HttpStatus.OK);
     }
 
     @Test
     void getAsnsWithFilters_validParams_returns200() {
-        AsnResponse asnResponse = givenAsnResponse();
-        when(service.findAsnsWithFilters(any(Pageable.class), any(AsnFilters.class)))
-                .thenReturn(new PageImpl<>(List.of(asnResponse)));
+        AsnSummaryProjection projection = givenAsnSummaryProjection();
+        when(queryService.search(any(Pageable.class), any(AsnSearchCriteria.class)))
+                .thenReturn(new PageImpl<>(List.of(projection)));
 
         var body = mockMvcTester.get()
                 .uri(BASE_URL + "/search?page=0&size=10&from_date=" + PAST_DATE + "&to_date=" + PAST_TO_DATE + "&status=EXPECTED&vendor=" + VENDOR_NAME)
@@ -130,7 +189,7 @@ class AdvancedShippingNoticeControllerTest {
                 .assertThat()
                 .hasStatus(HttpStatus.BAD_REQUEST);
 
-        verifyNoInteractions(service);
+        verifyNoInteractions(queryService);
     }
 
     @Test
@@ -140,7 +199,7 @@ class AdvancedShippingNoticeControllerTest {
                 .assertThat()
                 .hasStatus(HttpStatus.BAD_REQUEST);
 
-        verifyNoInteractions(service);
+        verifyNoInteractions(queryService);
     }
 
     @Test
@@ -152,15 +211,13 @@ class AdvancedShippingNoticeControllerTest {
                 .assertThat()
                 .hasStatus(HttpStatus.BAD_REQUEST);
 
-        verifyNoInteractions(service);
+        verifyNoInteractions(queryService);
     }
 
     @Test
     void getAsn_existingId_returns200() {
-        AdvancedShippingNoticeJpa asnEntity = mock(AdvancedShippingNoticeJpa.class);
-        AsnResponse asnResponse = givenAsnResponse();
-        when(service.findById(ASN_ID)).thenReturn(asnEntity);
-        when(mapper.toAsnResponse(asnEntity)).thenReturn(asnResponse);
+        AsnSummaryProjection projection = givenAsnSummaryProjection();
+        when(queryService.getById(ASN_ID)).thenReturn(projection);
 
         var body = assertThat(mockMvcTester.get().uri(BASE_URL + "/{asn_id}", ASN_ID))
                 .hasStatus(HttpStatus.OK)
@@ -173,7 +230,7 @@ class AdvancedShippingNoticeControllerTest {
 
     @Test
     void getAsn_nonExistentId_returns404() {
-        when(service.findById(NON_EXISTENT_ASN_ID))
+        when(queryService.getById(NON_EXISTENT_ASN_ID))
                 .thenThrow(AppException.of(AsnErrorCode.ASN_NOT_FOUND).with("asn_id", NON_EXISTENT_ASN_ID));
 
         mockMvcTester.get().uri(BASE_URL + "/{asn_id}", NON_EXISTENT_ASN_ID)
@@ -187,26 +244,28 @@ class AdvancedShippingNoticeControllerTest {
                 .assertThat()
                 .hasStatus(HttpStatus.BAD_REQUEST);
 
-        verifyNoInteractions(service);
+        verifyNoInteractions(queryService);
     }
 
     @Test
     void getAsnDetails_existingId_returns200() {
-        AsnDetailsResponse detailsResponse = givenAsnDetailsResponse();
-        when(service.getAsnDetails(ASN_ID)).thenReturn(detailsResponse);
+        AsnDetailsProjection detailsProjection = givenAsnDetailsProjection();
+        when(queryService.getDetails(ASN_ID)).thenReturn(detailsProjection);
 
         var body = assertThat(mockMvcTester.get().uri(BASE_URL + "/{asn_id}/handling-units", ASN_ID))
                 .hasStatus(HttpStatus.OK)
                 .bodyJson();
 
+        body.extractingPath("$.units[0].type").isEqualTo("DEFAULT");
         body.extractingPath("$.units[0].lpn").isEqualTo(LPN);
+        body.extractingPath("$.contents[0].parentLpn").isEqualTo(LPN);
         body.extractingPath("$.contents[0].sku").isEqualTo(SKU);
         body.extractingPath("$.contents[0].quantity").isEqualTo(QUANTITY.intValue());
     }
 
     @Test
     void getAsnDetails_nonExistentId_returns404() {
-        when(service.getAsnDetails(NON_EXISTENT_ASN_ID))
+        when(queryService.getDetails(NON_EXISTENT_ASN_ID))
                 .thenThrow(AppException.of(AsnErrorCode.ASN_NOT_FOUND).with("asn_id", NON_EXISTENT_ASN_ID));
 
         mockMvcTester.get().uri(BASE_URL + "/{asn_id}/handling-units", NON_EXISTENT_ASN_ID)
@@ -238,8 +297,8 @@ class AdvancedShippingNoticeControllerTest {
         );
     }
 
-    private AsnResponse givenAsnResponse() {
-        return new AsnResponse(
+    private AsnSummaryProjection givenAsnSummaryProjection() {
+        return new AsnSummaryProjection(
                 ASN_ID,
                 ASN_NUMBER,
                 VENDOR_NAME,
@@ -249,10 +308,10 @@ class AdvancedShippingNoticeControllerTest {
         );
     }
 
-    private AsnDetailsResponse givenAsnDetailsResponse() {
-        return new AsnDetailsResponse(
-                List.of(new CreateUnitRequest("DEFAULT", LPN, null)),
-                List.of(new CreateContentRequest(LPN, SKU, QUANTITY))
+    private AsnDetailsProjection givenAsnDetailsProjection() {
+        return new AsnDetailsProjection(
+                List.of(new AsnUnitProjection(HandlingUnitType.DEFAULT, LPN, null)),
+                List.of(new AsnContentProjection(LPN, SKU, QUANTITY))
         );
     }
 }

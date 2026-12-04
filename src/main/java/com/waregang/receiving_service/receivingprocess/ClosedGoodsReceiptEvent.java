@@ -4,6 +4,6 @@ import java.util.UUID;
 
 public record ClosedGoodsReceiptEvent(
         UUID receiptId,
-        UUID inboundDeliveryId,
+        UUID asnId,
         String gateNumber
 ) {}

@@ -37,7 +37,7 @@ class GoodsReceiptTest {
         assertThat(receipt.getStatus()).isEqualTo(GoodsReceiptStatus.OPEN);
         assertThat(receipt.getWarehouseId()).isEqualTo(WAREHOUSE_A);
         assertThat(receipt.getGateNumber()).isEqualTo(GATE_NUMBER);
-        assertThat(receipt.getInboundDeliveryId()).isEqualTo(deliveryId);
+        assertThat(receipt.getAsnId()).isEqualTo(deliveryId);
 
         assertThat(receipt.pullDomainEvents())
                 .hasSize(1)
