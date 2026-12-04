@@ -1,7 +1,7 @@
 package com.waregang.receiving_service.test_utils.builders;
 
-import com.waregang.receiving_service.receivingprocess.internal.domain.model.ReceivedContent;
-import com.waregang.receiving_service.receivingprocess.internal.domain.model.ReceivedUnit;
+import com.waregang.receiving_service.receivingprocess.internal.domain.ReceivedContentJpa;
+import com.waregang.receiving_service.receivingprocess.internal.domain.ReceivedUnitJpa;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -14,8 +14,8 @@ public class ReceivedUnitBuilder {
     private UUID receiptId = UUID.randomUUID();
     private UUID workerSessionId = UUID.randomUUID();
     private UUID parentUnitId = null;
-    private final List<ReceivedUnit> children = new ArrayList<>();
-    private final List<ReceivedContent> contents = new ArrayList<>();
+    private final List<ReceivedUnitJpa> children = new ArrayList<>();
+    private final List<ReceivedContentJpa> contents = new ArrayList<>();
 
     public static ReceivedUnitBuilder aReceivedUnit() {
         return new ReceivedUnitBuilder();
@@ -46,19 +46,19 @@ public class ReceivedUnitBuilder {
         return this;
     }
 
-    public ReceivedUnitBuilder withChild(ReceivedUnit child) {
+    public ReceivedUnitBuilder withChild(ReceivedUnitJpa child) {
         this.children.add(child);
         return this;
     }
 
-    public ReceivedUnitBuilder withContent(ReceivedContent content) {
+    public ReceivedUnitBuilder withContent(ReceivedContentJpa content) {
         this.contents.add(content);
         return this;
     }
 
-    public ReceivedUnit build() {
+    public ReceivedUnitJpa build() {
         // Добавляем детей и контент через сеттеры или рефлексию
-        return ReceivedUnit.reconstitute(
+        return ReceivedUnitJpa.reconstitute(
                 id, lpn, parentUnitId, workerSessionId, receiptId
         );
     }

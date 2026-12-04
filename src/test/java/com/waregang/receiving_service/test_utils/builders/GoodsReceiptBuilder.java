@@ -1,8 +1,8 @@
 package com.waregang.receiving_service.test_utils.builders;
 
 import com.waregang.receiving_service.common.internal.model.ReceivingMode;
-import com.waregang.receiving_service.receivingprocess.internal.domain.model.GoodsReceipt;
-import com.waregang.receiving_service.receivingprocess.internal.domain.model.GoodsReceiptStatus;
+import com.waregang.receiving_service.receivingprocess.internal.domain.GoodsReceiptJpa;
+import com.waregang.receiving_service.receivingprocess.internal.domain.GoodsReceiptStatus;
 
 import java.util.UUID;
 
@@ -38,8 +38,8 @@ public class GoodsReceiptBuilder {
         return this;
     }
 
-    public GoodsReceiptBuilder withInboundDeliveryId(UUID inboundDeliveryId) {
-        this.asnId = inboundDeliveryId;
+    public GoodsReceiptBuilder withAsnId(UUID asnId) {
+        this.asnId = asnId;
         return this;
     }
 
@@ -48,14 +48,14 @@ public class GoodsReceiptBuilder {
         return this;
     }
 
-    public GoodsReceipt build() {
-        return GoodsReceipt.reconstitute(
+    public GoodsReceiptJpa build() {
+        return GoodsReceiptJpa.reconstitute(
                 id, status, gateNumber, managerId, asnId, warehouseId, ReceivingMode.ASN_MATCHING
         );
     }
 
-    public GoodsReceipt buildOpened() {
-        return GoodsReceipt.open(
+    public GoodsReceiptJpa buildOpened() {
+        return GoodsReceiptJpa.open(
                 managerId,
                 asnId,
                 warehouseId,
