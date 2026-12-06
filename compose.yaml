@@ -1,5 +1,16 @@
 services:
-#  frontend:
+  frontend:
+    build:
+      context: ../receiving-serivce-ui
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ""
+    ports:
+      - "${NGINX_PORT:-80}:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - receiving-service
 
   postgres:
     image: postgres:${POSTGRES_VERSION}
@@ -32,8 +43,7 @@ services:
       start_period: 2s
 
   receiving-service:
-#    image: ghcr.io/khinya-khinev/receiving-service-monolith:sha-95b227c  v2.0.0 session cookie auth
-    image: ghcr.io/khinya-khinev/receiving-service-monolith:sha-7029ef3  #v1.1.0
+    image: ghcr.io/khinya-khinev/receiving-service-monolith:2.0
     ports:
       - "8080:8080"
     env_file:
