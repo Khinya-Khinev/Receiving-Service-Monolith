@@ -3,8 +3,8 @@ package com.waregang.receiving_service.receivingprocess.command.scanning;
 import com.khinya.exceptionhandling.application.AppException;
 import com.waregang.receiving_service.common.internal.exception_handling.error_code.ReceivingErrorCode;
 import com.waregang.receiving_service.common.internal.model.ReceivingMode;
-import com.waregang.receiving_service.receivingprocess.AsnInfo;
-import com.waregang.receiving_service.receivingprocess.AsnPort;
+import com.waregang.receiving_service.receivingprocess.dto.AsnInfo;
+import com.waregang.receiving_service.receivingprocess.AsnReceivingPort;
 import com.waregang.receiving_service.receivingprocess.internal.command.scanning.ReceivingProcessCommandService;
 import com.waregang.receiving_service.receivingprocess.internal.command.scanning.dto.JoinReceivingCommand;
 import com.waregang.receiving_service.receivingprocess.internal.command.scanning.dto.ScanContentCommand;
@@ -51,7 +51,7 @@ class ReceivingProcessCommandServiceTest {
     @Mock
     private GoodsReceiptRepositoryJpa goodsReceiptRepository;
     @Mock
-    private AsnPort asnInfoPort;
+    private AsnReceivingPort asnInfoPort;
     @Mock
     private ApplicationEventPublisher eventPublisher;
 

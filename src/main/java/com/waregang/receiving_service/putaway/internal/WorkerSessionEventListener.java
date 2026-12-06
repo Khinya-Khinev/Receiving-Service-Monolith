@@ -1,7 +1,7 @@
 package com.waregang.receiving_service.putaway.internal;
 
 import com.waregang.receiving_service.putaway.internal.application.InventoryIntegrationService;
-import com.waregang.receiving_service.receivingprocess.WorkerSessionClosedEvent;
+import com.waregang.receiving_service.receivingprocess.event.WorkerSessionClosedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;

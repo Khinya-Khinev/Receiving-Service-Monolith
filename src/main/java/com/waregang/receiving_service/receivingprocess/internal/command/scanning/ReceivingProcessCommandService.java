@@ -2,8 +2,8 @@ package com.waregang.receiving_service.receivingprocess.internal.command.scannin
 
 import com.khinya.exceptionhandling.application.AppException;
 import com.waregang.receiving_service.common.internal.exception_handling.error_code.ReceivingErrorCode;
-import com.waregang.receiving_service.receivingprocess.AsnInfo;
-import com.waregang.receiving_service.receivingprocess.AsnPort;
+import com.waregang.receiving_service.receivingprocess.dto.AsnInfo;
+import com.waregang.receiving_service.receivingprocess.AsnReceivingPort;
 import com.waregang.receiving_service.receivingprocess.internal.command.scanning.dto.JoinReceivingCommand;
 import com.waregang.receiving_service.receivingprocess.internal.command.scanning.dto.ScanContentCommand;
 import com.waregang.receiving_service.receivingprocess.internal.command.scanning.dto.ScanHandlingUnitCommand;
@@ -32,7 +32,7 @@ public class ReceivingProcessCommandService {
     private static final String WORKER_ID = "worker_id";
     private static final String RECEIPT_ID = "receipt_id";
 
-    private final AsnPort asnInfoPort;
+    private final AsnReceivingPort asnInfoPort;
     private final ApplicationEventPublisher eventPublisher;
 
     private final WorkerReceivingSessionRepositoryJpa workerSessionRepository;
@@ -71,8 +71,9 @@ public class ReceivingProcessCommandService {
         WorkerReceivingSessionJpa session = findActiveSessionByWorkerIdWithLock(command.worker().id());
         session.ensureAvailableForHandlingUnitScan();
 
-        ReceivedUnitJpa parentUnit = session.getCurrentUnitId() != null
-                ? receivedUnitRepository.getReferenceById(session.getCurrentUnitId())
+        UUID currentUnitId = session.getCurrentUnitId();
+        ReceivedUnitJpa parentUnit = currentUnitId != null
+                ? receivedUnitRepository.getReferenceById(currentUnitId)
                 : null;
 
         ReceivedUnitJpa unit = ReceivedUnitJpa.create(
@@ -95,7 +96,8 @@ public class ReceivingProcessCommandService {
         WorkerReceivingSessionJpa session = findActiveSessionByWorkerIdWithLock(command.worker().id());
         session.ensureAvailableForContentScan();
 
-        ReceivedUnitJpa containerUnit = receivedUnitRepository.getReferenceById(session.getCurrentUnitId());
+        UUID currentUnitId = java.util.Objects.requireNonNull(session.getCurrentUnitId());
+        ReceivedUnitJpa containerUnit = receivedUnitRepository.getReferenceById(currentUnitId);
 
         ReceivedContentJpa content = ReceivedContentJpa.create(
                 command.sku(),
@@ -110,9 +112,12 @@ public class ReceivingProcessCommandService {
     public @Nullable String getBackToPreviousUnit(UserPrincipal worker) {
         WorkerReceivingSessionJpa session = findActiveSessionByWorkerIdWithLock(worker.id());
 
-        UUID parentUnitId = receivedUnitRepository.findById(session.getCurrentUnitId())
-                .map(ReceivedUnitJpa::getParentUnitId)
-                .orElse(null);
+        UUID currentUnitId = session.getCurrentUnitId();
+        UUID parentUnitId = currentUnitId != null
+                ? receivedUnitRepository.findById(currentUnitId)
+                        .map(ReceivedUnitJpa::getParentUnitId)
+                        .orElse(null)
+                : null;
 
         session.navigateBack(parentUnitId);
 
