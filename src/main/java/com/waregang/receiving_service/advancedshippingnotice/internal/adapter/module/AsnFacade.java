@@ -1,12 +1,11 @@
 package com.waregang.receiving_service.advancedshippingnotice.internal.adapter.module;
 
-import com.waregang.receiving_service.common.SkuQuantityDto;
-
 import com.waregang.receiving_service.advancedshippingnotice.internal.command.AsnCommandService;
 import com.waregang.receiving_service.advancedshippingnotice.internal.query.AsnQueryService;
+import com.waregang.receiving_service.common.SkuQuantityDto;
 import com.waregang.receiving_service.discrepanciesreport.AsnDiscrepancyPort;
-import com.waregang.receiving_service.receivingprocess.AsnInfo;
-import com.waregang.receiving_service.receivingprocess.AsnPort;
+import com.waregang.receiving_service.receivingprocess.dto.AsnInfo;
+import com.waregang.receiving_service.receivingprocess.AsnReceivingPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -15,8 +14,7 @@ import java.util.UUID;
 
 @RequiredArgsConstructor
 @Component
-// There is a mess because methods are simple there, but later it's better to split it
-public class AsnModuleAdapter implements AsnPort, AsnDiscrepancyPort {
+public class AsnFacade implements AsnReceivingPort, AsnDiscrepancyPort {
 
     private final AsnCommandService commandService;
     private final AsnQueryService queryService;
@@ -37,13 +35,13 @@ public class AsnModuleAdapter implements AsnPort, AsnDiscrepancyPort {
     }
 
     @Override
-    public void validateScannedHuAgainstAsn(String scannedLpn, UUID asnId) {
-        queryService.validateScannedHuAgainstAsn(scannedLpn, asnId);
+    public void validateLpnAgainstAsn(String scannedLpn, UUID asnId) {
+        queryService.validateLpnAgainstAsn(scannedLpn, asnId);
     }
 
     @Override
-    public void validateScannedContentAgainstAsn(String scannedSku, UUID asnId) {
-        queryService.validateScannedContentAgainstAsn(scannedSku, asnId);
+    public void validateSkuAgainstAsn(String scannedSku, UUID asnId) {
+        queryService.validateSkuAgainstAsn(scannedSku, asnId);
     }
 
     @Override

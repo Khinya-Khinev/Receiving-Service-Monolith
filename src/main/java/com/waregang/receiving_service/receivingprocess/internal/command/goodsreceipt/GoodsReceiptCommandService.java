@@ -2,8 +2,8 @@ package com.waregang.receiving_service.receivingprocess.internal.command.goodsre
 
 import com.khinya.exceptionhandling.application.AppException;
 import com.waregang.receiving_service.common.internal.exception_handling.error_code.ReceivingErrorCode;
-import com.waregang.receiving_service.receivingprocess.AsnInfo;
-import com.waregang.receiving_service.receivingprocess.AsnPort;
+import com.waregang.receiving_service.receivingprocess.dto.AsnInfo;
+import com.waregang.receiving_service.receivingprocess.AsnReceivingPort;
 import com.waregang.receiving_service.receivingprocess.internal.command.goodsreceipt.dto.CloseReceivingCommand;
 import com.waregang.receiving_service.receivingprocess.internal.command.goodsreceipt.dto.StartReceivingCommand;
 import com.waregang.receiving_service.receivingprocess.internal.command.goodsreceipt.dto.StartReceivingResult;
@@ -24,13 +24,13 @@ public class GoodsReceiptCommandService {
     private static final String RECEIPT_ID = "receipt_id";
 
     private final ApplicationEventPublisher eventPublisher;
-    private final AsnPort asnPort;
+    private final AsnReceivingPort asnReceivingPort;
     private final GoodsReceiptRepositoryJpa goodsReceiptRepositoryJpa;
     private final WorkerReceivingSessionRepositoryJpa workerSessionRepository;
 
     @Transactional
     public StartReceivingResult startReceiving(StartReceivingCommand command) {
-        AsnInfo asn = asnPort.findAndMarkAsArrived(command.asnNumber(), command.managerWarehouseId());
+        AsnInfo asn = asnReceivingPort.findAndMarkAsArrived(command.asnNumber(), command.managerWarehouseId());
 
         GoodsReceiptJpa receipt = GoodsReceiptJpa.open(
                 command.managerId(),
@@ -70,7 +70,7 @@ public class GoodsReceiptCommandService {
                     .with("reason", "some workers joined receipt");
         }
 
-        asnPort.closeAsn(receipt.getAsnId());
+        asnReceivingPort.closeAsn(receipt.getAsnId());
         receipt.close();
 
         goodsReceiptRepositoryJpa.save(receipt);

@@ -5,7 +5,8 @@ import com.waregang.receiving_service.common.SkuQuantityDto;
 import com.waregang.receiving_service.discrepanciesreport.internal.model.DiscrepanciesReport;
 import com.waregang.receiving_service.discrepanciesreport.internal.model.DiscrepancyLine;
 import com.waregang.receiving_service.discrepanciesreport.internal.model.DiscrepancyType;
-import com.waregang.receiving_service.receivingprocess.ClosedGoodsReceiptEvent;
+import com.waregang.receiving_service.receivingprocess.event.ClosedGoodsReceiptEvent;
+import com.waregang.receiving_service.receivingprocess.ReceivingQueryApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,13 +20,13 @@ import java.util.stream.Collectors;
 public class DiscrepanciesReportService {
     private final DiscrepanciesReportPort port;
     private final AsnDiscrepancyPort asnPort;
-    private final ReceiptDiscrepancyPort receiptDiscrepancyPort;
+    private final ReceivingQueryApi receivingQueryApi;
 
     @Transactional(readOnly = true)
     public void processClosedEvent(ClosedGoodsReceiptEvent event) {
         final List<DiscrepancyLine> discrepancies = new ArrayList<>();
 
-        Map<String, Long> actual = receiptDiscrepancyPort
+        Map<String, Long> actual = receivingQueryApi
                 .findActualSkuQuantitiesByReceiptId(event.receiptId())
                 .stream()
                 .collect(Collectors.toMap(SkuQuantityDto::sku, SkuQuantityDto::quantity));

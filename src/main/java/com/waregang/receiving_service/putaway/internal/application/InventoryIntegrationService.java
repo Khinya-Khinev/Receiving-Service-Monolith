@@ -2,14 +2,13 @@ package com.waregang.receiving_service.putaway.internal.application;
 
 import com.waregang.receiving_service.putaway.internal.ExternalInventoryPutAwayPort;
 import com.waregang.receiving_service.putaway.internal.adapter.ForwardPutAwayRequest;
-import com.waregang.receiving_service.putaway.internal.PutawayReceiptDetailsPort;
-import com.waregang.receiving_service.receivingprocess.ReceivedUnitStructureDto;
-import com.waregang.receiving_service.receivingprocess.WorkerSessionClosedEvent;
+import com.waregang.receiving_service.receivingprocess.dto.ReceivedUnitStructureDto;
+import com.waregang.receiving_service.receivingprocess.ReceivingQueryApi;
+import com.waregang.receiving_service.receivingprocess.event.WorkerSessionClosedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.CollectionUtils;
 
 import java.time.Instant;
 import java.util.List;
@@ -20,18 +19,13 @@ import java.util.List;
 public class InventoryIntegrationService {
 
     private final ExternalInventoryPutAwayPort putAwayPort;
-    private final PutawayReceiptDetailsPort putawayReceivingPort;
+    private final ReceivingQueryApi receivingQueryApi;
     private final PutAwayMapper putAwayMapper;
 
     @Transactional
     public void submitForPutAway(WorkerSessionClosedEvent event) {
-        List<ReceivedUnitStructureDto> rootUnits = putawayReceivingPort
+        List<ReceivedUnitStructureDto> rootUnits = receivingQueryApi
                 .findRootUnitsByWorkerSessionId(event.workerSessionId());
-
-        if (CollectionUtils.isEmpty(rootUnits)) {
-            log.warn("[PutAway] No root units found for workerSessionId={}", event.workerSessionId());
-            return;
-        }
 
         String occurredOn = Instant.now().toString();
 

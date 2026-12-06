@@ -2,12 +2,10 @@ package com.waregang.receiving_service.receivingprocess.internal.query.scanning;
 
 import com.khinya.exceptionhandling.application.AppException;
 import com.waregang.receiving_service.common.SkuQuantityDto;
-import com.waregang.receiving_service.common.internal.exception_handling.error_code.AsnErrorCode;
 import com.waregang.receiving_service.common.internal.exception_handling.error_code.ReceivingErrorCode;
-import com.waregang.receiving_service.receivingprocess.AsnPort;
-import com.waregang.receiving_service.receivingprocess.ReceivedContentStructureDto;
-import com.waregang.receiving_service.receivingprocess.ReceivedUnitStructureDto;
-import com.waregang.receiving_service.receivingprocess.ReceivingProcessQueryApi;
+import com.waregang.receiving_service.receivingprocess.*;
+import com.waregang.receiving_service.receivingprocess.dto.ReceivedContentStructureDto;
+import com.waregang.receiving_service.receivingprocess.dto.ReceivedUnitStructureDto;
 import com.waregang.receiving_service.receivingprocess.internal.domain.WorkerReceivingSessionStatus;
 import com.waregang.receiving_service.receivingprocess.internal.infrastructure.query.ReceivedContentQueryRepository;
 import com.waregang.receiving_service.receivingprocess.internal.infrastructure.query.ReceivedUnitQueryRepository;
@@ -33,50 +31,41 @@ import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 @Service
-@Transactional(readOnly = true)
-public class ReceivingProcessQueryService implements ReceivingProcessQueryApi {
+public class ReceivingQueryService implements ReceivingQueryApi {
 
     private static final String WORKER_ID = "worker_id";
 
-    private final AsnPort asnInfoPort;
+    private final AsnReceivingPort asnPort;
     private final WorkerSessionQueryRepository workerSessionQueryRepository;
     private final ReceivedUnitQueryRepository receivedUnitQueryRepository;
     private final ReceivedContentQueryRepository receivedContentQueryRepository;
 
-    public boolean checkIfLpnInAsn(UserPrincipal worker, String lpn) {
+    @Transactional(readOnly = true)
+    public void checkIfLpnInAsn(UserPrincipal worker, String lpn) {
         WorkerSessionValidationProjection session = findActiveValidationSession(worker.id());
-        try {
-            asnInfoPort.validateScannedHuAgainstAsn(lpn, session.asnId());
-            return true;
-        } catch (AppException e) {
-            if (e.getErrorCode() == AsnErrorCode.SKU_NOT_IN_ASN) {
-                return false;
-            }
-            throw e;
-        }
+
+        asnPort.validateLpnAgainstAsn(lpn, session.asnId());
     }
 
-    public boolean checkIfSkuInAsn(UserPrincipal worker, String sku) {
+    @Transactional(readOnly = true)
+    public void checkIfSkuInAsn(UserPrincipal worker, String sku) {
         WorkerSessionValidationProjection session = findActiveValidationSession(worker.id());
-        try {
-            asnInfoPort.validateScannedContentAgainstAsn(sku, session.asnId());
-            return true;
-        } catch (AppException e) {
-            if (e.getErrorCode() == AsnErrorCode.SKU_NOT_IN_ASN) {
-                return false;
-            }
-            throw e;
-        }
+
+        asnPort.validateSkuAgainstAsn(sku, session.asnId());
     }
 
+    @Transactional(readOnly = true)
     public WorkerSessionProjection getCurrentSession(UUID workerId) {
         WorkerSessionProjection session = workerSessionQueryRepository.findSessionByWorkerId(workerId)
                 .orElseThrow(() -> AppException.of(ReceivingErrorCode.WORKER_SESSION_NOT_FOUND)
                         .with(WORKER_ID, workerId));
+
         validateSessionInProcess(workerId, session.status());
+
         return session;
     }
 
+    @Transactional(readOnly = true)
     public WorkerStatisticsProjection getWorkerStatistics(UUID workerId, LocalDate date) {
         Instant startOfDay = date.atStartOfDay().toInstant(ZoneOffset.UTC);
         Instant endOfDay = date.atTime(LocalTime.MAX).toInstant(ZoneOffset.UTC);
@@ -88,6 +77,7 @@ public class ReceivingProcessQueryService implements ReceivingProcessQueryApi {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ReceivedUnitStructureDto> findRootUnitsByWorkerSessionId(UUID workerSessionId) {
         List<ReceivedUnitNodeProjection> units = receivedUnitQueryRepository.findAllUnitsByWorkerSessionId(workerSessionId);
         List<ReceivedContentNodeProjection> contents = receivedContentQueryRepository.findAllContentsByWorkerSessionId(workerSessionId);
@@ -112,8 +102,10 @@ public class ReceivingProcessQueryService implements ReceivingProcessQueryApi {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<SkuQuantityDto> findActualSkuQuantitiesByReceiptId(UUID receiptId) {
-        return receivedContentQueryRepository.findActualSkuQuantitiesByReceiptId(receiptId);
+        return receivedContentQueryRepository
+                .findActualSkuQuantitiesByReceiptId(receiptId);
     }
 
     private ReceivedUnitStructureDto toStructureDto(

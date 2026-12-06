@@ -90,41 +90,41 @@ class AsnQueryServiceTest {
     }
 
     @Test
-    void validateScannedHuAgainstAsn_existingLpn_doesNotThrow() {
+    void validateLpnAgainstAsn_existingLpn_doesNotThrow() {
         UUID asnId = UUID.randomUUID();
         when(huRepositoryJpa.existsByLpnAndAsn_Id(LPN, asnId)).thenReturn(true);
 
-        queryService.validateScannedHuAgainstAsn(LPN, asnId);
+        queryService.validateLpnAgainstAsn(LPN, asnId);
 
         verify(huRepositoryJpa).existsByLpnAndAsn_Id(LPN, asnId);
     }
 
     @Test
-    void validateScannedHuAgainstAsn_nonExistentLpn_throwsAppException() {
+    void validateLpnAgainstAsn_nonExistentLpn_throwsAppException() {
         UUID asnId = UUID.randomUUID();
         when(huRepositoryJpa.existsByLpnAndAsn_Id(LPN, asnId)).thenReturn(false);
 
-        assertThatThrownBy(() -> queryService.validateScannedHuAgainstAsn(LPN, asnId))
+        assertThatThrownBy(() -> queryService.validateLpnAgainstAsn(LPN, asnId))
                 .isInstanceOf(AppException.class)
                 .matches(ex -> ((AppException) ex).getErrorCode() == AsnErrorCode.LPN_NOT_IN_ASN);
     }
 
     @Test
-    void validateScannedContentAgainstAsn_existingSku_doesNotThrow() {
+    void validateSkuAgainstAsn_existingSku_doesNotThrow() {
         UUID asnId = UUID.randomUUID();
         when(contentRepositoryJpa.existsBySkuAndAsn_Id(SKU, asnId)).thenReturn(true);
 
-        queryService.validateScannedContentAgainstAsn(SKU, asnId);
+        queryService.validateSkuAgainstAsn(SKU, asnId);
 
         verify(contentRepositoryJpa).existsBySkuAndAsn_Id(SKU, asnId);
     }
 
     @Test
-    void validateScannedContentAgainstAsn_nonExistentSku_throwsAppException() {
+    void validateSkuAgainstAsn_nonExistentSku_throwsAppException() {
         UUID asnId = UUID.randomUUID();
         when(contentRepositoryJpa.existsBySkuAndAsn_Id(SKU, asnId)).thenReturn(false);
 
-        assertThatThrownBy(() -> queryService.validateScannedContentAgainstAsn(SKU, asnId))
+        assertThatThrownBy(() -> queryService.validateSkuAgainstAsn(SKU, asnId))
                 .isInstanceOf(AppException.class)
                 .matches(ex -> ((AppException) ex).getErrorCode() == AsnErrorCode.SKU_NOT_IN_ASN);
     }

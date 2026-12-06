@@ -5,7 +5,7 @@ import com.waregang.receiving_service.advancedshippingnotice.internal.query.proj
 import com.waregang.receiving_service.advancedshippingnotice.internal.query.projection.AsnSummaryProjection;
 import com.waregang.receiving_service.advancedshippingnotice.internal.query.projection.AsnUnitProjection;
 import com.waregang.receiving_service.common.SkuQuantityDto;
-import com.waregang.receiving_service.receivingprocess.AsnInfo;
+import com.waregang.receiving_service.receivingprocess.dto.AsnInfo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -33,7 +33,7 @@ public interface AsnQueryRepository extends Repository<AdvancedShippingNoticeJpa
     Optional<AsnSummaryProjection> findSummaryById(@Param("asnId") UUID asnId);
 
     @Query("""
-            SELECT new com.waregang.receiving_service.receivingprocess.AsnInfo(
+            SELECT new com.waregang.receiving_service.receivingprocess.dto.AsnInfo(
                 a.id,
                 a.warehouseId,
                 a.receivingMode,

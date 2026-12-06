@@ -5,8 +5,8 @@ import com.waregang.receiving_service.common.internal.IdGenerator;
 import com.waregang.receiving_service.common.internal.exception_handling.error_code.ReceivingErrorCode;
 import com.waregang.receiving_service.common.internal.model.AggregateRoot;
 import com.waregang.receiving_service.common.internal.model.ReceivingMode;
-import com.waregang.receiving_service.receivingprocess.ClosedGoodsReceiptEvent;
-import com.waregang.receiving_service.receivingprocess.OpenedGoodsReceiptEvent;
+import com.waregang.receiving_service.receivingprocess.event.ClosedGoodsReceiptEvent;
+import com.waregang.receiving_service.receivingprocess.event.OpenedGoodsReceiptEvent;
 import com.waregang.receiving_service.security.UserPrincipal;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -38,7 +38,6 @@ public class GoodsReceiptJpa extends AggregateRoot implements Persistable<UUID> 
 
     @Column(name = "manager_id", nullable = false)
     private UUID managerId;
-    private UUID asnId;
 
     @Column(name = "asn_id", nullable = false)
     private UUID asnId;

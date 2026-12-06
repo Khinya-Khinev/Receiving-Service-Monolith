@@ -10,7 +10,7 @@ import com.waregang.receiving_service.advancedshippingnotice.internal.domain.Adv
 import com.waregang.receiving_service.advancedshippingnotice.internal.domain.AdvancedShippingNoticeStatus;
 import com.waregang.receiving_service.advancedshippingnotice.internal.infrastructure.persistance.AdvancedShippingNoticeRepositoryJpa;
 import com.waregang.receiving_service.common.internal.exception_handling.error_code.AsnErrorCode;
-import com.waregang.receiving_service.receivingprocess.AsnInfo;
+import com.waregang.receiving_service.receivingprocess.dto.AsnInfo;
 import com.waregang.receiving_service.test_utils.mothers.AdvancedShippingNoticeJpaMother;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

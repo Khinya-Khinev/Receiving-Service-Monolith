@@ -1,11 +1,13 @@
 package com.waregang.receiving_service.receivingprocess;
 
+import com.waregang.receiving_service.receivingprocess.dto.AsnInfo;
+
 import java.util.UUID;
 
-public interface AsnPort {
+public interface AsnReceivingPort {
     AsnInfo findAndMarkAsArrived(String asnNumber, String managerWarehouseId);
     AsnInfo getAsnInfoById(UUID asnId);
     void closeAsn(UUID asnId);
-    void validateScannedHuAgainstAsn(String scannedLpn, UUID asnId);
-    void validateScannedContentAgainstAsn(String scannedSku, UUID asnId);
+    void validateLpnAgainstAsn(String scannedLpn, UUID asnId);
+    void validateSkuAgainstAsn(String scannedSku, UUID asnId);
 }

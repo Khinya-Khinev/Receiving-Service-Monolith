@@ -36,6 +36,7 @@ import com.waregang.receiving_service.test_utils.mothers.UserPrincipalMother;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.Instant;
@@ -196,7 +197,7 @@ class FullReceivingProcessIT extends BaseIT {
         AdvancedShippingNoticeJpa updatedAsn = asnRepositoryJpa.findByIdWithHandlingUnits(asnId).orElseThrow();
         assertThat(updatedAsn.getStatus()).isEqualTo(AdvancedShippingNoticeStatus.CLOSED);
 
-        GoodsReceipt receipt = goodsReceiptRepositoryPort.findById(receiptId).orElseThrow();
+        GoodsReceiptJpa receipt = goodsReceiptRepositoryJpa.findById(receiptId).orElseThrow();
         assertThat(receipt.getStatus()).isEqualTo(GoodsReceiptStatus.CLOSED);
 
         // 10. Проверка интеграционных вызовов

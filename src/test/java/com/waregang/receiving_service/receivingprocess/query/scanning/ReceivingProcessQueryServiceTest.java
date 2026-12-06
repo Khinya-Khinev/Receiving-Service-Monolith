@@ -4,14 +4,14 @@ import com.khinya.exceptionhandling.application.AppException;
 import com.waregang.receiving_service.common.internal.exception_handling.error_code.AsnErrorCode;
 import com.waregang.receiving_service.common.internal.exception_handling.error_code.ReceivingErrorCode;
 import com.waregang.receiving_service.common.internal.model.ReceivingMode;
-import com.waregang.receiving_service.receivingprocess.AsnPort;
-import com.waregang.receiving_service.receivingprocess.ReceivedContentStructureDto;
-import com.waregang.receiving_service.receivingprocess.ReceivedUnitStructureDto;
+import com.waregang.receiving_service.receivingprocess.AsnReceivingPort;
+import com.waregang.receiving_service.receivingprocess.dto.ReceivedContentStructureDto;
+import com.waregang.receiving_service.receivingprocess.dto.ReceivedUnitStructureDto;
 import com.waregang.receiving_service.receivingprocess.internal.domain.WorkerReceivingSessionStatus;
 import com.waregang.receiving_service.receivingprocess.internal.infrastructure.query.ReceivedContentQueryRepository;
 import com.waregang.receiving_service.receivingprocess.internal.infrastructure.query.ReceivedUnitQueryRepository;
 import com.waregang.receiving_service.receivingprocess.internal.infrastructure.query.WorkerSessionQueryRepository;
-import com.waregang.receiving_service.receivingprocess.internal.query.scanning.ReceivingProcessQueryService;
+import com.waregang.receiving_service.receivingprocess.internal.query.scanning.ReceivingQueryService;
 import com.waregang.receiving_service.receivingprocess.internal.query.scanning.projection.*;
 import com.waregang.receiving_service.security.UserPrincipal;
 import com.waregang.receiving_service.test_utils.mothers.UserPrincipalMother;
@@ -42,7 +42,7 @@ class ReceivingProcessQueryServiceTest {
     private static final String SKU = "SKU-001";
 
     @Mock
-    private AsnPort asnInfoPort;
+    private AsnReceivingPort asnInfoPort;
     @Mock
     private WorkerSessionQueryRepository workerSessionQueryRepository;
     @Mock
@@ -51,7 +51,7 @@ class ReceivingProcessQueryServiceTest {
     private ReceivedContentQueryRepository receivedContentQueryRepository;
 
     @InjectMocks
-    private ReceivingProcessQueryService queryService;
+    private ReceivingQueryService queryService;
 
     private UserPrincipal worker;
     private UUID asnId;
@@ -63,28 +63,30 @@ class ReceivingProcessQueryServiceTest {
     }
 
     @Test
-    void checkIfLpnInAsn_validLpn_returnsTrue() {
+    void checkIfLpnInAsn_validLpn_doesNotThrow() {
         when(workerSessionQueryRepository.findValidationByWorkerId(worker.id()))
                 .thenReturn(Optional.of(new WorkerSessionValidationProjection(asnId, WorkerReceivingSessionStatus.IN_PROCESS)));
-        doNothing().when(asnInfoPort).validateScannedHuAgainstAsn(LPN, asnId);
+        doNothing().when(asnInfoPort).validateLpnAgainstAsn(LPN, asnId);
 
-        assertThat(queryService.checkIfLpnInAsn(worker, LPN)).isTrue();
+        queryService.checkIfLpnInAsn(worker, LPN);
     }
 
     @Test
-    void checkIfLpnInAsn_notInAsn_returnsFalse() {
+    void checkIfLpnInAsn_notInAsn_throwsSkuNotInAsn() {
         when(workerSessionQueryRepository.findValidationByWorkerId(worker.id()))
                 .thenReturn(Optional.of(new WorkerSessionValidationProjection(asnId, WorkerReceivingSessionStatus.IN_PROCESS)));
-        doThrow(AppException.of(AsnErrorCode.SKU_NOT_IN_ASN)).when(asnInfoPort).validateScannedHuAgainstAsn(LPN, asnId);
+        doThrow(AppException.of(AsnErrorCode.SKU_NOT_IN_ASN)).when(asnInfoPort).validateLpnAgainstAsn(LPN, asnId);
 
-        assertThat(queryService.checkIfLpnInAsn(worker, LPN)).isFalse();
+        assertThatThrownBy(() -> queryService.checkIfLpnInAsn(worker, LPN))
+                .isInstanceOf(AppException.class)
+                .matches(ex -> ((AppException) ex).getErrorCode() == AsnErrorCode.SKU_NOT_IN_ASN);
     }
 
     @Test
     void checkIfLpnInAsn_otherAppException_rethrows() {
         when(workerSessionQueryRepository.findValidationByWorkerId(worker.id()))
                 .thenReturn(Optional.of(new WorkerSessionValidationProjection(asnId, WorkerReceivingSessionStatus.IN_PROCESS)));
-        doThrow(AppException.of(AsnErrorCode.ASN_NOT_FOUND)).when(asnInfoPort).validateScannedHuAgainstAsn(LPN, asnId);
+        doThrow(AppException.of(AsnErrorCode.ASN_NOT_FOUND)).when(asnInfoPort).validateLpnAgainstAsn(LPN, asnId);
 
         assertThatThrownBy(() -> queryService.checkIfLpnInAsn(worker, LPN))
                 .isInstanceOf(AppException.class)
@@ -92,28 +94,30 @@ class ReceivingProcessQueryServiceTest {
     }
 
     @Test
-    void checkIfSkuInAsn_validSku_returnsTrue() {
+    void checkIfSkuInAsn_validSku_doesNotThrow() {
         when(workerSessionQueryRepository.findValidationByWorkerId(worker.id()))
                 .thenReturn(Optional.of(new WorkerSessionValidationProjection(asnId, WorkerReceivingSessionStatus.IN_PROCESS)));
-        doNothing().when(asnInfoPort).validateScannedContentAgainstAsn(SKU, asnId);
+        doNothing().when(asnInfoPort).validateSkuAgainstAsn(SKU, asnId);
 
-        assertThat(queryService.checkIfSkuInAsn(worker, SKU)).isTrue();
+        queryService.checkIfSkuInAsn(worker, SKU);
     }
 
     @Test
-    void checkIfSkuInAsn_notInAsn_returnsFalse() {
+    void checkIfSkuInAsn_notInAsn_throwsSkuNotInAsn() {
         when(workerSessionQueryRepository.findValidationByWorkerId(worker.id()))
                 .thenReturn(Optional.of(new WorkerSessionValidationProjection(asnId, WorkerReceivingSessionStatus.IN_PROCESS)));
-        doThrow(AppException.of(AsnErrorCode.SKU_NOT_IN_ASN)).when(asnInfoPort).validateScannedContentAgainstAsn(SKU, asnId);
+        doThrow(AppException.of(AsnErrorCode.SKU_NOT_IN_ASN)).when(asnInfoPort).validateSkuAgainstAsn(SKU, asnId);
 
-        assertThat(queryService.checkIfSkuInAsn(worker, SKU)).isFalse();
+        assertThatThrownBy(() -> queryService.checkIfSkuInAsn(worker, SKU))
+                .isInstanceOf(AppException.class)
+                .matches(ex -> ((AppException) ex).getErrorCode() == AsnErrorCode.SKU_NOT_IN_ASN);
     }
 
     @Test
     void checkIfSkuInAsn_otherAppException_rethrows() {
         when(workerSessionQueryRepository.findValidationByWorkerId(worker.id()))
                 .thenReturn(Optional.of(new WorkerSessionValidationProjection(asnId, WorkerReceivingSessionStatus.IN_PROCESS)));
-        doThrow(AppException.of(AsnErrorCode.ASN_NOT_FOUND)).when(asnInfoPort).validateScannedContentAgainstAsn(SKU, asnId);
+        doThrow(AppException.of(AsnErrorCode.ASN_NOT_FOUND)).when(asnInfoPort).validateSkuAgainstAsn(SKU, asnId);
 
         assertThatThrownBy(() -> queryService.checkIfSkuInAsn(worker, SKU))
                 .isInstanceOf(AppException.class)

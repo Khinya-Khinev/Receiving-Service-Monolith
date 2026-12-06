@@ -1,4 +1,4 @@
-package com.waregang.receiving_service.receivingprocess;
+package com.waregang.receiving_service.receivingprocess.dto;
 
 import java.util.List;
 

@@ -3,10 +3,10 @@ package com.waregang.receiving_service.receivingprocess.command.goodsreceipt;
 import com.khinya.exceptionhandling.application.AppException;
 import com.waregang.receiving_service.common.internal.exception_handling.error_code.ReceivingErrorCode;
 import com.waregang.receiving_service.common.internal.model.ReceivingMode;
-import com.waregang.receiving_service.receivingprocess.AsnInfo;
-import com.waregang.receiving_service.receivingprocess.AsnPort;
-import com.waregang.receiving_service.receivingprocess.ClosedGoodsReceiptEvent;
-import com.waregang.receiving_service.receivingprocess.OpenedGoodsReceiptEvent;
+import com.waregang.receiving_service.receivingprocess.dto.AsnInfo;
+import com.waregang.receiving_service.receivingprocess.AsnReceivingPort;
+import com.waregang.receiving_service.receivingprocess.event.ClosedGoodsReceiptEvent;
+import com.waregang.receiving_service.receivingprocess.event.OpenedGoodsReceiptEvent;
 import com.waregang.receiving_service.receivingprocess.internal.command.goodsreceipt.GoodsReceiptCommandService;
 import com.waregang.receiving_service.receivingprocess.internal.command.goodsreceipt.dto.CloseReceivingCommand;
 import com.waregang.receiving_service.receivingprocess.internal.command.goodsreceipt.dto.StartReceivingCommand;
@@ -42,7 +42,7 @@ class GoodsReceiptCommandServiceTest {
     private static final String GATE_NUMBER = "GATE-01";
     private static final UUID MANAGER_ID = UUID.fromString("22222222-2222-2222-2222-222222222222");
 
-    @Mock private AsnPort asnPort;
+    @Mock private AsnReceivingPort asnReceivingPort;
     @Mock private GoodsReceiptRepositoryJpa goodsReceiptRepositoryJpa;
     @Mock private WorkerReceivingSessionRepositoryJpa workerSessionRepository;
     @Mock private ApplicationEventPublisher eventPublisher;
@@ -59,7 +59,7 @@ class GoodsReceiptCommandServiceTest {
                 WAREHOUSE_ID
         );
         AsnInfo asnInfo = new AsnInfo(UUID.randomUUID(), WAREHOUSE_ID, ReceivingMode.ASN_MATCHING, ASN_NUMBER);
-        when(asnPort.findAndMarkAsArrived(ASN_NUMBER, WAREHOUSE_ID)).thenReturn(asnInfo);
+        when(asnReceivingPort.findAndMarkAsArrived(ASN_NUMBER, WAREHOUSE_ID)).thenReturn(asnInfo);
 
         StartReceivingResult result = commandService.startReceiving(command);
 
@@ -81,9 +81,9 @@ class GoodsReceiptCommandServiceTest {
         commandService.closeReceiving(new CloseReceivingCommand(receiptId, MANAGER_ID));
 
         assertThat(receipt.getStatus()).isEqualTo(GoodsReceiptStatus.CLOSED);
-        verify(asnPort).closeAsn(receipt.getAsnId());
-        verify(goodsReceiptRepositoryPort).update(receipt);
-        verify(asnPort).closeAsn(receipt.getAsnId());
+        verify(asnReceivingPort).closeAsn(receipt.getAsnId());
+        verify(goodsReceiptRepositoryJpa).save(receipt);
+        verify(asnReceivingPort).closeAsn(receipt.getAsnId());
         verify(goodsReceiptRepositoryJpa).save(receipt);
         verify(eventPublisher).publishEvent(any(ClosedGoodsReceiptEvent.class));
     }
@@ -99,7 +99,7 @@ class GoodsReceiptCommandServiceTest {
                 .isInstanceOf(AppException.class)
                 .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.RECEIPT_NOT_FOUND);
 
-        verifyNoInteractions(asnPort);
+        verifyNoInteractions(asnReceivingPort);
     }
 
     @Test
@@ -114,7 +114,7 @@ class GoodsReceiptCommandServiceTest {
                 .isInstanceOf(AppException.class)
                 .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.RECEIPT_INVALID_STATE);
 
-        verifyNoInteractions(asnPort);
+        verifyNoInteractions(asnReceivingPort);
     }
 
     @Test
@@ -131,6 +131,6 @@ class GoodsReceiptCommandServiceTest {
                 .isInstanceOf(AppException.class)
                 .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.RECEIPT_INVALID_STATE);
 
-        verifyNoInteractions(asnPort);
+        verifyNoInteractions(asnReceivingPort);
     }
 }

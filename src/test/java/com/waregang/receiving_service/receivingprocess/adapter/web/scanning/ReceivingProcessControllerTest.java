@@ -11,7 +11,7 @@ import com.waregang.receiving_service.receivingprocess.internal.command.scanning
 import com.waregang.receiving_service.receivingprocess.internal.command.scanning.dto.ScanContentCommand;
 import com.waregang.receiving_service.receivingprocess.internal.command.scanning.dto.ScanHandlingUnitCommand;
 import com.waregang.receiving_service.receivingprocess.internal.domain.WorkerReceivingSessionStatus;
-import com.waregang.receiving_service.receivingprocess.internal.query.scanning.ReceivingProcessQueryService;
+import com.waregang.receiving_service.receivingprocess.internal.query.scanning.ReceivingQueryService;
 import com.waregang.receiving_service.receivingprocess.internal.query.scanning.projection.WorkerSessionProjection;
 import com.waregang.receiving_service.receivingprocess.internal.query.scanning.projection.WorkerStatisticsProjection;
 import com.waregang.receiving_service.security.UserPrincipal;
@@ -78,7 +78,7 @@ class ReceivingProcessControllerTest {
     @MockitoBean
     private ReceivingProcessCommandService commandService;
     @MockitoBean
-    private ReceivingProcessQueryService queryService;
+    private ReceivingQueryService queryService;
 
     private UserPrincipal worker;
 
@@ -152,30 +152,22 @@ class ReceivingProcessControllerTest {
 
     @Test
     void checkIfLpnInAsn_validLpn_returns200() {
-        when(queryService.checkIfLpnInAsn(any(UserPrincipal.class), eq(LPN))).thenReturn(true);
+        doNothing().when(queryService).checkIfLpnInAsn(any(UserPrincipal.class), eq(LPN));
 
-        var bodyJson = mockMvcTester.get()
+        mockMvcTester.get()
                 .uri(BASE_URL + "/validations/lpn/{lpn}", LPN)
                 .assertThat()
-                .hasStatus(HttpStatus.OK)
-                .bodyJson();
-
-        bodyJson.extractingPath("$.lpn").isEqualTo(LPN);
-        bodyJson.extractingPath("$.isInAsn").isEqualTo(true);
+                .hasStatus(HttpStatus.OK);
     }
 
     @Test
     void checkIfSkuInAsn_validSku_returns200() {
-        when(queryService.checkIfSkuInAsn(any(UserPrincipal.class), eq(SKU))).thenReturn(false);
+        doNothing().when(queryService).checkIfSkuInAsn(any(UserPrincipal.class), eq(SKU));
 
-        var bodyJson = mockMvcTester.get()
+        mockMvcTester.get()
                 .uri(BASE_URL + "/validations/sku/{sku}", SKU)
                 .assertThat()
-                .hasStatus(HttpStatus.OK)
-                .bodyJson();
-
-        bodyJson.extractingPath("$.sku").isEqualTo(SKU);
-        bodyJson.extractingPath("$.isInAsn").isEqualTo(false);
+                .hasStatus(HttpStatus.OK);
     }
 
     @Test

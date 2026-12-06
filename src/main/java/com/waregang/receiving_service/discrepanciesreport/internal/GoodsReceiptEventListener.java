@@ -1,7 +1,7 @@
 package com.waregang.receiving_service.discrepanciesreport.internal;
 
 import com.waregang.receiving_service.discrepanciesreport.internal.application.DiscrepanciesReportService;
-import com.waregang.receiving_service.receivingprocess.ClosedGoodsReceiptEvent;
+import com.waregang.receiving_service.receivingprocess.event.ClosedGoodsReceiptEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;

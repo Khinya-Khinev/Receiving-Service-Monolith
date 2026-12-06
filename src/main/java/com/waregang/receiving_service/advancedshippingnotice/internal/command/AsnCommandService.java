@@ -6,10 +6,9 @@ import com.waregang.receiving_service.advancedshippingnotice.internal.command.ma
 import com.waregang.receiving_service.advancedshippingnotice.internal.domain.AdvancedShippingNoticeJpa;
 import com.waregang.receiving_service.advancedshippingnotice.internal.infrastructure.persistance.AdvancedShippingNoticeRepositoryJpa;
 import com.waregang.receiving_service.common.internal.exception_handling.error_code.AsnErrorCode;
-import com.waregang.receiving_service.receivingprocess.AsnInfo;
+import com.waregang.receiving_service.receivingprocess.dto.AsnInfo;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
@@ -17,9 +16,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Service
 // Use Cases are redundant now, that's the reason it looks a lil messy
-public class
-
-AsnCommandService {
+public class AsnCommandService {
 
     private final AdvancedShippingNoticeRepositoryJpa asnRepository;
     private final AsnCommandMapper commandMapper;
@@ -30,7 +27,7 @@ AsnCommandService {
         return asn.getId();
     }
 
-    @Transactional(propagation = Propagation.MANDATORY)
+    @Transactional
     public AsnInfo markAsArrived(String asnNumber, String managerWarehouseId) {
         AdvancedShippingNoticeJpa asn = asnRepository.findByAsnNumber(asnNumber)
                 .orElseThrow(() -> AppException.of(AsnErrorCode.ASN_NOT_FOUND)
@@ -46,7 +43,7 @@ AsnCommandService {
         );
     }
 
-    @Transactional(propagation = Propagation.MANDATORY)
+    @Transactional
     public void closeAsn(UUID asnId) {
         AdvancedShippingNoticeJpa asn = asnRepository.findById(asnId)
                 .orElseThrow(() -> AppException.of(AsnErrorCode.ASN_NOT_FOUND)

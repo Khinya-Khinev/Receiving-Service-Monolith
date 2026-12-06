@@ -12,7 +12,7 @@ import com.waregang.receiving_service.receivingprocess.internal.command.scanning
 import com.waregang.receiving_service.receivingprocess.internal.command.scanning.dto.JoinReceivingCommand;
 import com.waregang.receiving_service.receivingprocess.internal.command.scanning.dto.ScanContentCommand;
 import com.waregang.receiving_service.receivingprocess.internal.command.scanning.dto.ScanHandlingUnitCommand;
-import com.waregang.receiving_service.receivingprocess.internal.query.scanning.ReceivingProcessQueryService;
+import com.waregang.receiving_service.receivingprocess.internal.query.scanning.ReceivingQueryService;
 import com.waregang.receiving_service.receivingprocess.internal.query.scanning.projection.WorkerSessionProjection;
 import com.waregang.receiving_service.receivingprocess.internal.query.scanning.projection.WorkerStatisticsProjection;
 import com.waregang.receiving_service.security.UserPrincipal;
@@ -37,15 +37,16 @@ import java.time.ZoneOffset;
 import java.util.UUID;
 
 @RequiredArgsConstructor
+
+@Validated
 @RestController
 @RequestMapping(ReceivingProcessController.BASE_URL)
-@Validated
 public class ReceivingProcessController {
 
     public static final String BASE_URL = "/api/receiving-service/receiving-sessions";
 
     private final ReceivingProcessCommandService commandService;
-    private final ReceivingProcessQueryService queryService;
+    private final ReceivingQueryService queryService;
 
     @PreAuthorize("hasAuthority('WORKER')")
     @PostMapping("/{receiptId}/joins")
@@ -108,8 +109,8 @@ public class ReceivingProcessController {
             @PathVariable("lpn") String lpn,
             @AuthenticationPrincipal UserPrincipal worker
     ) {
-        boolean isInAsn = queryService.checkIfLpnInAsn(worker, lpn);
-        return ResponseEntity.ok(new LpnInAsnResponse(lpn, isInAsn));
+        queryService.checkIfLpnInAsn(worker, lpn);
+        return ResponseEntity.ok().build();
     }
 
     @PreAuthorize("hasAuthority('WORKER')")
@@ -120,8 +121,8 @@ public class ReceivingProcessController {
             @PathVariable("sku") String sku,
             @AuthenticationPrincipal UserPrincipal worker
     ) {
-        boolean isInAsn = queryService.checkIfSkuInAsn(worker, sku);
-        return ResponseEntity.ok(new SkuInAsnResponse(sku, isInAsn));
+        queryService.checkIfSkuInAsn(worker, sku);
+        return ResponseEntity.ok().build();
     }
 
     @PreAuthorize("hasAuthority('WORKER')")
