@@ -3,11 +3,8 @@ package com.waregang.receiving_service.discrepanciesreport.internal;
 import com.waregang.receiving_service.discrepanciesreport.internal.application.DiscrepanciesReportService;
 import com.waregang.receiving_service.receivingprocess.event.ClosedGoodsReceiptEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 @RequiredArgsConstructor
 
@@ -15,10 +12,8 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public class GoodsReceiptEventListener {
     private final DiscrepanciesReportService reportService;
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    public void onGoodsReceiptClosedEvent (ClosedGoodsReceiptEvent event) {
-
+    @ApplicationModuleListener
+    public void onGoodsReceiptClosedEvent(ClosedGoodsReceiptEvent event) {
         reportService.processClosedEvent(event);
     }
 }

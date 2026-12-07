@@ -30,7 +30,6 @@ public class DatabaseExceptionTranslator {
             if (errorCode != null) {
                 return AppException.of(errorCode);
             }
-
             return AppException.of(DatabaseErrorCode.CONSTRAINT_VIOLATION)
                     .with("constraintName", cve.getConstraintName());
         }
