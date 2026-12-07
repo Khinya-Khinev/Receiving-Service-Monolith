@@ -9,14 +9,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.test.context.ActiveProfiles;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 @ActiveProfiles("test")
 @SpringBootTest
-@Testcontainers
 public abstract class BaseIT {
 
     private static final Dotenv dotenv = Dotenv.configure()
@@ -31,7 +28,6 @@ public abstract class BaseIT {
 
     private static final String REDIS_VERSION = dotenv.get("REDIS_VERSION", "7.4-alpine");
 
-    @Container
     @ServiceConnection
     private static final PostgreSQLContainer postgres = new PostgreSQLContainer(
             "postgres:" + POSTGRES_VERSION
@@ -40,11 +36,15 @@ public abstract class BaseIT {
             .withUsername(DB_USER)
             .withPassword(DB_PASSWORD);
 
-    @Container
     @ServiceConnection
     private static final RedisContainer redis = new RedisContainer(
             DockerImageName.parse("redis:" + REDIS_VERSION)
     );
+
+    static {
+        postgres.start();
+        redis.start();
+    }
 
     @PersistenceContext
     protected EntityManager entityManager;

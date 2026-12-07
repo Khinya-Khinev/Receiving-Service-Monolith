@@ -52,10 +52,10 @@ databaseChangeLog:
                     nullable: false
               - column:
                   name: expected_arrival_date
-                  type: timestamp
+                  type: TIMESTAMP WITH TIME ZONE
               - column:
                   name: actual_arrival_date
-                  type: timestamp
+                  type: TIMESTAMP WITH TIME ZONE
         - sql:
             sql: alter table asn add constraint chk_asn_receiving_mode check (receiving_mode in ('ASN_MATCHING'))
         - sql:

@@ -1,0 +1,64 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-event-publication-table
+      author: khinya-khinev
+      changes:
+        - createTable:
+            tableName: event_publication
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_event_publication
+                    nullable: false
+              - column:
+                  name: listener_id
+                  type: TEXT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: event_type
+                  type: TEXT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: serialized_event
+                  type: TEXT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: publication_date
+                  type: TIMESTAMP WITH TIME ZONE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: completion_date
+                  type: TIMESTAMP WITH TIME ZONE
+              - column:
+                  name: status
+                  type: TEXT
+              - column:
+                  name: completion_attempts
+                  type: INT
+              - column:
+                  name: last_resubmission_date
+                  type: TIMESTAMP WITH TIME ZONE
+      rollback:
+        - dropTable:
+            tableName: event_publication
+
+  - changeSet:
+      id: 002-create-event-publication-indexes
+      author: khinya-khinev
+      changes:
+        - sql:
+            dbms: postgresql
+            sql: CREATE INDEX IF NOT EXISTS event_publication_serialized_event_hash_idx ON event_publication USING hash (serialized_event);
+        - createIndex:
+            indexName: event_publication_by_completion_date_idx
+            tableName: event_publication
+            columns:
+              - column:
+                  name: completion_date

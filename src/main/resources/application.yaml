@@ -37,6 +37,15 @@ spring:
     problemdetails:
       enabled: true
 
+  modulith:
+    events:
+      republish-outstanding-events-on-restart: false
+      staleness:
+        check-interval: 1m
+        resubmitted: 5m
+        processing: 5m
+        published: 5m
+
 server:
   servlet:
     session:
