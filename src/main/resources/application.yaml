@@ -21,10 +21,11 @@ spring:
       port: ${REDIS_PORT:6379}
 
   session:
-    redis:
-      namespace: receiving-service:security:sessions
-      flush-mode: on_save
-      save-mode: on_set_attribute
+    data:
+      redis:
+        namespace: receiving-service:security:sessions
+        flush-mode: on_save
+        save-mode: on_set_attribute
 
   jpa:
     open-in-view: false

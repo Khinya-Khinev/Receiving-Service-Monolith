@@ -9,12 +9,6 @@ services:
       - '5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
-      interval: 2s
-      timeout: 3s
-      retries: 10
-      start_period: 3s
 
   redis:
     image: redis:${REDIS_VERSION}
@@ -26,42 +20,7 @@ services:
     command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-}
     environment:
       - REDIS_PASSWORD=${REDIS_PASSWORD}
-    healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD:-} ping | grep PONG"]
-      interval: 2s
-      timeout: 2s
-      retries: 10
-      start_period: 2s
-
-  receiving-service:
-    build:
-      context: .
-      dockerfile: Dockerfile_dev
-    ports:
-      - "8080:8080"
-      - "5005:5005"
-    env_file:
-      - .env
-    environment:
-      - GITHUB_USERNAME=${GITHUB_USERNAME}
-      - GITHUB_TOKEN=${GITHUB_TOKEN}
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/${DB_NAME}
-      - SPRING_DATASOURCE_USERNAME=${DB_USER}
-      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
-      - SPRING_DATA_REDIS_HOST=redis
-      - SPRING_DATA_REDIS_PORT=6379
-      - SPRING_DATA_REDIS_PASSWORD=${REDIS_PASSWORD:-}
-      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE}
-    volumes:
-      - .:/app
-      - m2-cache:/root/.m2
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
 
 volumes:
   postgres_data:
   redis_data:
-  m2-cache:

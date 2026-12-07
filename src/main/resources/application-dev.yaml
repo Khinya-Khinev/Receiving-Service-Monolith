@@ -12,8 +12,19 @@ app:
       allowed-origins: ${CORS_ALLOWED_ORIGINS}
       allowed-methods: ${CORS_ALLOWED_METHODS}
       allowed-headers: ${CORS_ALLOWED_HEADERS}
-      allow-credentials: ${CORS_ALLOW_CREDENTIALS:false}
+      allow-credentials: ${CORS_ALLOW_CREDENTIALS}
       max-age: ${CORS_MAX_AGE}
+
+spring:
+  datasource:
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    url: jdbc:postgresql://localhost:5432/${DB_NAME}
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+      password: ${REDIS_PASSWORD}
 
 springdoc:
   api-docs:
