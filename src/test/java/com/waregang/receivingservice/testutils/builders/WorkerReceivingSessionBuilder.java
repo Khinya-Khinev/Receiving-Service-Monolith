@@ -1,0 +1,73 @@
+package com.waregang.receivingservice.testutils.builders;
+
+import com.waregang.receivingservice.common.ReceivingMode;
+import com.waregang.receivingservice.receivingprocess.internal.domain.WorkerReceivingSessionJpa;
+import com.waregang.receivingservice.receivingprocess.internal.domain.WorkerReceivingSessionStatus;
+import com.waregang.receivingservice.security.UserPrincipal;
+
+import java.time.Instant;
+import java.util.UUID;
+
+public class WorkerReceivingSessionBuilder {
+    private UUID id = UUID.randomUUID();
+    private UUID workerId = UUID.randomUUID();
+    private UUID receiptId = UUID.randomUUID();
+    private UUID asnId = UUID.randomUUID();
+    private WorkerReceivingSessionStatus status = WorkerReceivingSessionStatus.IN_PROCESS;
+    private ReceivingMode receivingMode = ReceivingMode.ASN_MATCHING;
+    private String currentUnitLpnPath = null;
+    private UUID currentUnitId = null;
+
+    public static WorkerReceivingSessionBuilder aWorkerSession() {
+        return new WorkerReceivingSessionBuilder();
+    }
+
+    public WorkerReceivingSessionBuilder withId(UUID id) {
+        this.id = id;
+        return this;
+    }
+
+    public WorkerReceivingSessionBuilder withWorkerId(UUID workerId) {
+        this.workerId = workerId;
+        return this;
+    }
+
+    public WorkerReceivingSessionBuilder withReceiptId(UUID receiptId) {
+        this.receiptId = receiptId;
+        return this;
+    }
+
+    public WorkerReceivingSessionBuilder withAsnId(UUID asnId) {
+        this.asnId = asnId;
+        return this;
+    }
+
+    public WorkerReceivingSessionBuilder withStatus(WorkerReceivingSessionStatus status) {
+        this.status = status;
+        return this;
+    }
+
+    public WorkerReceivingSessionBuilder withReceivingMode(ReceivingMode receivingMode) {
+        this.receivingMode = receivingMode;
+        return this;
+    }
+
+    public WorkerReceivingSessionBuilder withCurrentUnit(String lpnPath, UUID currentUnitId) {
+        this.currentUnitLpnPath = lpnPath;
+        this.currentUnitId = currentUnitId;
+        return this;
+    }
+
+    public WorkerReceivingSessionJpa build() {
+        return WorkerReceivingSessionJpa.reconstitute(
+                id, workerId, receiptId, asnId, status,
+                receivingMode, currentUnitLpnPath, currentUnitId, Instant.now(), null
+        );
+    }
+
+    public WorkerReceivingSessionJpa buildWithUser(UserPrincipal user) {
+        return WorkerReceivingSessionJpa.createWithBundledWorker(
+                user, receiptId, receivingMode, asnId
+        );
+    }
+}

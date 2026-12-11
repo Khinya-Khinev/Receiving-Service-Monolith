@@ -36,6 +36,8 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+    apiversion:
+      default: "2"
 
   modulith:
     events:

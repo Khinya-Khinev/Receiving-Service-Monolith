@@ -11,6 +11,11 @@ spring:
   application:
     name: receiving-service
 
+  mvc:
+    apiversion:
+      # path-segment: 3 is configured with a /api/receiving-service/ predicate in ApiVersionConfig.
+      default: "2"
+
   jpa:
     hibernate:
       ddl-auto: validate

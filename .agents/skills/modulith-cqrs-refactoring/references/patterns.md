@@ -30,7 +30,7 @@ Use JPQL `SELECT new ...` to avoid hydrating JPA entities on reads:
 
 ```java
 @Query("""
-        SELECT new com.waregang.receiving_service.advancedshippingnotice.internal.query.projection.AsnSummaryProjection(
+        SELECT
             a.id,
             a.asnNumber,
             a.vendorName,
