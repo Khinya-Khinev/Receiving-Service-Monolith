@@ -63,7 +63,7 @@ databaseChangeLog:
 
   - changeSet:
       id: asn-002-create-handling-units
-      author: waregang
+      author: khinya-khinev
       changes:
         - createTable:
             tableName: handling_units
@@ -129,7 +129,7 @@ databaseChangeLog:
 
   - changeSet:
       id: asn-003-create-contents
-      author: waregang
+      author: khinya-khinev
       changes:
         - createTable:
             tableName: contents
