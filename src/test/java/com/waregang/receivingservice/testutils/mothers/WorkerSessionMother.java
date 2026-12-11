@@ -1,0 +1,47 @@
+package com.waregang.receivingservice.testutils.mothers;
+
+import com.waregang.receivingservice.receivingprocess.internal.domain.WorkerReceivingSessionJpa;
+import com.waregang.receivingservice.receivingprocess.internal.domain.WorkerReceivingSessionStatus;
+import com.waregang.receivingservice.testutils.builders.WorkerReceivingSessionBuilder;
+
+import java.util.UUID;
+
+public class WorkerSessionMother {
+
+    /** Только что открытая сессия оператора (без выбранного юнита) */
+    public static WorkerReceivingSessionJpa newWorkerSession(UUID receiptId, UUID deliveryId, UUID workerId) {
+        return WorkerReceivingSessionBuilder.aWorkerSession()
+                .withReceiptId(receiptId)
+                .withAsnId(deliveryId)
+                .withWorkerId(workerId)
+                .withStatus(WorkerReceivingSessionStatus.IN_PROCESS)
+                .build();
+    }
+
+    /** Сессия с активным фокусом на конкретном грузоместе (например, паллете) */
+    public static WorkerReceivingSessionJpa sessionFocusedOnUnit(
+            UUID receiptId, 
+            UUID deliveryId, 
+            UUID workerId, 
+            UUID unitId, 
+            String lpnPath
+    ) {
+        return WorkerReceivingSessionBuilder.aWorkerSession()
+                .withReceiptId(receiptId)
+                .withAsnId(deliveryId)
+                .withWorkerId(workerId)
+                .withStatus(WorkerReceivingSessionStatus.IN_PROCESS)
+                .withCurrentUnit(lpnPath, unitId)
+                .build();
+    }
+
+    /** Завершенная сессия */
+    public static WorkerReceivingSessionJpa closedSession(UUID receiptId, UUID deliveryId, UUID workerId) {
+        return WorkerReceivingSessionBuilder.aWorkerSession()
+                .withReceiptId(receiptId)
+                .withAsnId(deliveryId)
+                .withWorkerId(workerId)
+                .withStatus(WorkerReceivingSessionStatus.COMPLETED)
+                .build();
+    }
+}

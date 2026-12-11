@@ -1,0 +1,170 @@
+package com.waregang.receivingservice.receivingprocess.internal.adapter.web.goodsreceipt;
+
+import com.khinya.exceptionhandling.application.AppException;
+import com.waregang.receivingservice.common.SkuQuantityDto;
+import com.waregang.receivingservice.common.errorcode.ValidationErrorCode;
+import com.waregang.receivingservice.receivingprocess.internal.adapter.web.goodsreceipt.dto.GoodsReceiptDetailsResponse;
+import com.waregang.receivingservice.receivingprocess.internal.adapter.web.goodsreceipt.dto.ReceivedContentDto;
+import com.waregang.receivingservice.receivingprocess.internal.adapter.web.goodsreceipt.dto.ReceivedUnitDto;
+import com.waregang.receivingservice.receivingprocess.internal.adapter.web.goodsreceipt.dto.StartReceivingRequest;
+import com.waregang.receivingservice.receivingprocess.internal.adapter.web.goodsreceipt.dto.StartReceivingResponse;
+import com.waregang.receivingservice.receivingprocess.internal.command.goodsreceipt.GoodsReceiptCommandService;
+import com.waregang.receivingservice.receivingprocess.internal.command.goodsreceipt.dto.CloseReceivingCommand;
+import com.waregang.receivingservice.receivingprocess.internal.command.goodsreceipt.dto.StartReceivingCommand;
+import com.waregang.receivingservice.receivingprocess.internal.command.goodsreceipt.dto.StartReceivingResult;
+import com.waregang.receivingservice.receivingprocess.internal.domain.GoodsReceiptStatus;
+import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.GoodsReceiptQueryService;
+import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.criteria.GoodsReceiptSearchCriteria;
+import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.projection.GoodsReceiptDetailsProjection;
+import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.projection.GoodsReceiptSummaryProjection;
+import com.waregang.receivingservice.security.UserPrincipal;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
+import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+@RequiredArgsConstructor
+@Validated
+@RestController
+@RequestMapping("/api/receiving-service/goods-receipts/{version}")
+public class GoodsReceiptController {
+
+    private final GoodsReceiptCommandService commandService;
+    private final GoodsReceiptQueryService queryService;
+
+    private static final Set<String> ALLOWED_SORT_PROPERTIES =
+            Set.of("status", "warehouseId", "gateNumber", "receivingMode");
+    private static final Set<String> ALLOWED_UNIT_SORT_PROPERTIES =
+            Set.of("lpn");
+
+    @PostMapping
+    @PreAuthorize("hasAuthority('MANAGER')")
+    public ResponseEntity<StartReceivingResponse> startReceiving(
+            @Valid @RequestBody StartReceivingRequest request,
+            @AuthenticationPrincipal UserPrincipal manager
+    ) {
+        StartReceivingCommand command = new StartReceivingCommand(
+                request.asnNumber(),
+                request.gateNumber(),
+                request.receivingMode(),
+                manager.id(),
+                manager.warehouseId()
+        );
+        StartReceivingResult result = commandService.startReceiving(command);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new StartReceivingResponse(result.receiptId(), result.mode()));
+    }
+
+    @PostMapping("/{receipt-id}/closure")
+    @PreAuthorize("hasAuthority('MANAGER')")
+    public ResponseEntity<Void> closeReceiving(
+            @PathVariable(value = "receipt-id") UUID receiptId,
+            @AuthenticationPrincipal UserPrincipal manager
+    ) {
+        commandService.closeReceiving(new CloseReceivingCommand(receiptId, manager.id()));
+
+        return ResponseEntity.ok().build();
+    }
+
+    // TODO: Add deterministic default sort property + unique id tie-breaker for stable pagination.
+    @PreAuthorize("hasAuthority('MANAGER') or hasAuthority('WORKER')")
+    @GetMapping
+    public ResponseEntity<Page<GoodsReceiptSummaryProjection>> getGoodsReceipts(
+            @ParameterObject @PageableDefault(
+                    size = 10,
+                    page = 0,
+                    direction = Sort.Direction.DESC
+            ) Pageable pageable,
+
+            @RequestParam(name = "status", required = false)
+            GoodsReceiptStatus receiptStatus,
+
+            @AuthenticationPrincipal
+            UserPrincipal user
+    ) {
+        validateSort(pageable.getSort(), ALLOWED_SORT_PROPERTIES);
+
+        GoodsReceiptSearchCriteria criteria = new GoodsReceiptSearchCriteria(user.warehouseId(), receiptStatus);
+        return ResponseEntity.ok(queryService.findGoodsReceipts(criteria, pageable));
+    }
+
+    @PreAuthorize("hasAuthority('MANAGER')")
+    @GetMapping(path = "/{receipt-id}/received-units", version = "2")
+    public ResponseEntity<GoodsReceiptDetailsResponse> getReceiptDetails(
+            @PathVariable(value = "receipt-id") UUID receiptId
+    ) {
+        GoodsReceiptDetailsProjection details = queryService.getReceiptDetails(receiptId);
+
+        List<ReceivedUnitDto> unitDtos = details.units().stream()
+                .map(ReceivedUnitDto::from)
+                .toList();
+        List<ReceivedContentDto> contentDtos = details.contents().stream()
+                .map(c -> new ReceivedContentDto(c.containerLpn(), c.sku(), c.quantity()))
+                .toList();
+
+        return ResponseEntity.ok(new GoodsReceiptDetailsResponse(unitDtos, contentDtos));
+    }
+
+    // TODO: Set deterministic default sort / tie-breaker on @PageableDefault instead of relying on unsorted paging.
+    @PreAuthorize("hasAuthority('MANAGER') or hasAuthority('WORKER')")
+    @GetMapping(path = "/{receipt-id}/received-units", version = "3")
+    public ResponseEntity<Page<ReceivedUnitDto>> getReceivedUnits(
+            @PathVariable(value = "receipt-id") UUID receiptId,
+
+            @ParameterObject @PageableDefault(
+                    size = 10,
+                    page = 0
+            ) Pageable pageable,
+
+            @Size(max = 50, message = "too long parent LPN")
+            @RequestParam(name = "parent_lpn", required = false)
+            String parentLpn
+    ) {
+        validateSort(pageable.getSort(), ALLOWED_UNIT_SORT_PROPERTIES);
+
+        Page<ReceivedUnitDto> page = queryService
+                .getReceivedUnits(receiptId, parentLpn, pageable)
+                .map(ReceivedUnitDto::from);
+
+        return ResponseEntity.ok(page);
+    }
+
+    @PreAuthorize("hasAuthority('MANAGER') or hasAuthority('WORKER')")
+    @GetMapping(path = "/{receipt-id}/received-units/{unit_id}/contents", version = "3")
+    public ResponseEntity<List<SkuQuantityDto>> getReceivedUnitContents(
+            @PathVariable(value = "receipt-id") UUID receiptId,
+            @PathVariable(value = "unit_id") UUID unitId
+    ) {
+        return ResponseEntity.ok(queryService.getReceivedUnitContents(receiptId, unitId));
+    }
+
+    private void validateSort(Sort sort, Set<String> allowedProperties) {
+        sort.forEach(order -> {
+            if (!allowedProperties.contains(order.getProperty())) {
+                throw AppException.of(ValidationErrorCode.INVALID_SORT_PROPERTY)
+                        .with("invalid_property", order.getProperty());
+            }
+        });
+    }
+}

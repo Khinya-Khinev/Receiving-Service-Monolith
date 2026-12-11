@@ -36,6 +36,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+    apiversion:
+      # path-segment: 3 is configured with a /api/receiving-service/ predicate in ApiVersionConfig
+      # so 3-segment routes (/api/auth/login, /api/users/*) continue falling back to default.
+      default: "2"
 
   modulith:
     events:
