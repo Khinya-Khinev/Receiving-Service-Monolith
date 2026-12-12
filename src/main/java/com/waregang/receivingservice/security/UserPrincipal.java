@@ -1,0 +1,14 @@
+package com.waregang.receivingservice.security;
+
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+
+import java.util.Set;
+import java.util.UUID;
+
+public record UserPrincipal(
+        UUID id,
+        String username,
+        String warehouseId,
+        Set<SimpleGrantedAuthority> authorities
+) {
+}

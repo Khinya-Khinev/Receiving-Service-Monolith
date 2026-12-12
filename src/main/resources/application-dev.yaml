@@ -2,6 +2,16 @@ app:
   adapters:
     worker-receiving-session-repository-adapter: "jpa"
 
+  seed:
+    enabled: true
+    reset: true # set back to false after it finishes once
+    asns: 50
+    units-per-asn: 2000
+    contents-per-asn: 20000
+    receipts: 12
+    users: 50
+    skus: 2000
+
   security:
     jwt:
       secret: ${JWT_SECRET}
@@ -16,15 +26,18 @@ app:
       max-age: ${CORS_MAX_AGE}
 
 spring:
+  docker:
+    compose:
+      enabled: false
   datasource:
-    username: ${SPRING_DATASOURCE_USERNAME}
-    password: ${SPRING_DATASOURCE_PASSWORD}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_USER}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD}}
     url: jdbc:postgresql://localhost:5432/${DB_NAME}
   data:
     redis:
-      host: ${REDIS_HOST}
-      port: ${REDIS_PORT}
-      password: ${REDIS_PASSWORD}
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
 
 springdoc:
   api-docs:

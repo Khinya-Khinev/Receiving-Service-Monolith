@@ -39,3 +39,9 @@ build/
 .env.prod
 .env.dev
 .env.local
+
+# architectuer diagrams
+/.archify
+/.agents/skills/archify
+/.agents/skills/archify-pr
+skills-lock.json

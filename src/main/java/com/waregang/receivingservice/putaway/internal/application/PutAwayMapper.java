@@ -1,0 +1,54 @@
+package com.waregang.receivingservice.putaway.internal.application;
+
+import com.waregang.receivingservice.putaway.ReceivedContentDto;
+import com.waregang.receivingservice.putaway.ReceivedUnitDto;
+import com.waregang.receivingservice.putaway.internal.adapter.ForwardPutAwayRequest;
+import com.waregang.receivingservice.receivingprocess.dto.ReceivedContentStructureDto;
+import com.waregang.receivingservice.receivingprocess.dto.ReceivedUnitStructureDto;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.UUID;
+
+@Component
+public class PutAwayMapper {
+
+    public ForwardPutAwayRequest toPutAwayRequestDto(
+            List<ReceivedUnitStructureDto> rootUnits,
+            UUID workerSessionId,
+            String occurredOn
+    ) {
+        List<ReceivedUnitDto> rootUnitDtos = rootUnits.stream()
+                .map(this::toReceivedUnitDto)
+                .toList();
+
+        return new ForwardPutAwayRequest(
+                workerSessionId,
+                occurredOn,
+                rootUnitDtos);
+    }
+
+    private ReceivedUnitDto toReceivedUnitDto(ReceivedUnitStructureDto unit) {
+        List<ReceivedUnitDto> childUnitDtos = unit.childUnits().stream()
+                .map(this::toReceivedUnitDto)
+                .toList();
+
+        List<ReceivedContentDto> contentDtos = unit.contents().stream()
+                .map(this::toReceivedContentDto)
+                .toList();
+
+        return new ReceivedUnitDto(
+                unit.lpn(),
+                childUnitDtos,
+                contentDtos
+        );
+    }
+
+    private ReceivedContentDto toReceivedContentDto(ReceivedContentStructureDto content) {
+        return new ReceivedContentDto(
+                content.containerLpn(),
+                content.sku(),
+                content.quantity()
+        );
+    }
+}
