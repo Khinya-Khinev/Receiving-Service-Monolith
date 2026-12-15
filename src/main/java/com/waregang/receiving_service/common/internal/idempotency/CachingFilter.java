@@ -1,31 +1,50 @@
 package com.waregang.receiving_service.common.internal.idempotency;
 
-import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.ServletRequest;
-import jakarta.servlet.ServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
-import org.springframework.stereotype.Component;
+import org.jspecify.annotations.NonNull;
+import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.ContentCachingResponseWrapper;
 
 import java.io.IOException;
 
-@Component
-@Order(Ordered.HIGHEST_PRECEDENCE)
-public class CachingFilter implements Filter {
+/**
+ * Outermost servlet filter that buffers {@code POST} response bodies so
+ * {@link IdempotencyInterceptor#afterCompletion} can snapshot and cache them in Redis.
+ *
+ * <p>Extends {@link OncePerRequestFilter} instead of raw {@code Filter} so container
+ * {@code FORWARD}/{@code INCLUDE}/{@code ERROR} dispatches do not double-wrap the response,
+ * and non-{@code POST} requests stream directly without buffering in memory.
+ */
+public class CachingFilter extends OncePerRequestFilter {
 
     @Override
-    public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
-            throws IOException, ServletException {
-        if (response instanceof HttpServletResponse servletResponse) {
-            ContentCachingResponseWrapper responseWrapper = new ContentCachingResponseWrapper(servletResponse);
-            chain.doFilter(request, responseWrapper);
-            responseWrapper.copyBodyToResponse();
-        } else {
+    protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
+        return !"POST".equalsIgnoreCase(request.getMethod());
+    }
+
+    @Override
+    protected void doFilterInternal(
+            @NonNull HttpServletRequest request,
+            @NonNull HttpServletResponse response,
+            @NonNull FilterChain chain
+    ) throws ServletException, IOException {
+        if (response instanceof ContentCachingResponseWrapper) {
             chain.doFilter(request, response);
+            return;
+        }
+
+        // Buffers status/headers/body in memory until copyBodyToResponse() flushes them to the real client response.
+        ContentCachingResponseWrapper responseWrapper = new ContentCachingResponseWrapper(response);
+
+        try {
+            chain.doFilter(request, responseWrapper);
+        } finally {
+            // Always flush buffered bytes/headers/status back to the underlying HttpServletResponse,
+            // both after normal controller execution and after cache-hit short-circuits in preHandle.
+            responseWrapper.copyBodyToResponse();
         }
     }
 }

@@ -1,5 +1,8 @@
-package com.waregang.receiving_service.common.internal.idempotency;
+package com.waregang.receivingservice.idempotency.internal;
 
+import com.waregang.receivingservice.idempotency.IdempotencyKeyConflictException;
+import com.waregang.receivingservice.idempotency.MissingIdempotencyHeaderException;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -9,10 +12,47 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.util.ContentCachingResponseWrapper;
+import org.springframework.web.util.WebUtils;
 
 import java.io.IOException;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
+/**
+ * Enforces {@code X-Idempotency-Key} idempotency for {@code POST} controller endpoints.
+ *
+ * <h3>Request-to-Response Lifecycle</h3>
+ * <ol>
+ *   <li><b>Filter wrap ({@link CachingFilter})</b>: Outermost filter wraps {@code POST} responses in
+ *       {@link ContentCachingResponseWrapper} before Spring Security's {@code FilterChainProxy}.</li>
+ *   <li><b>Security chain</b>: Authenticates, checks CSRF, and may wrap the response again
+ *       (e.g., {@code HeaderWriterFilter} / {@code HttpSessionSecurityContextRepository}).</li>
+ *   <li><b>{@link #preHandle}</b>:
+ *       <ul>
+ *         <li>Ignores non-{@code REQUEST} dispatches, non-{@link HandlerMethod} handlers (static/CORS), and non-{@code POST}s (returns {@code true}).</li>
+ *         <li>Requires non-blank {@code X-Idempotency-Key} (otherwise throws {@link MissingIdempotencyHeaderException} -> {@code 400}).</li>
+ *         <li>Looks up Redis state via {@link IdempotencyService#getResponse}:
+ *             {@code Locked} throws {@link IdempotencyKeyConflictException} ({@code 409});
+ *             {@code Hit} writes cached status/Content-Type/body and returns {@code false} to skip the controller.</li>
+ *         <li>On miss, atomically acquires {@code "LOCKED"} via {@link IdempotencyService#tryLock}, stores the key in
+ *             request attributes, and returns {@code true} so {@code DispatcherServlet} invokes the controller.</li>
+ *       </ul>
+ *   </li>
+ *   <li><b>Controller / {@code @ControllerAdvice}</b>: Executes handler (or resolves exceptions into {@code ProblemDetail}).</li>
+ *   <li><b>{@link #afterCompletion}</b>:
+ *       <ul>
+ *         <li>Unwraps Spring Security response wrappers using {@link WebUtils#getNativeResponse} to reach
+ *             {@link ContentCachingResponseWrapper}.</li>
+ *         <li>If an unhandled exception occurred or status is not {@code 2xx}, releases the Redis lock so the caller can retry.</li>
+ *         <li>On {@code 2xx} (including empty {@code Void} {@code 200}/{@code 201}/{@code 204}), persists
+ *             {@link CachedIdempotencyResponse} in Redis.</li>
+ *       </ul>
+ *   </li>
+ *   <li><b>Filter flush ({@link CachingFilter} {@code finally})</b>: Calls {@code copyBodyToResponse()} to write the
+ *       buffered response out to the client.</li>
+ * </ol>
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -28,12 +68,11 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
             @NonNull HttpServletResponse response,
             @NonNull Object handler
     ) throws IOException {
-        if (!(handler instanceof HandlerMethod)) {
-            return true;
-        }
-
-        String method = request.getMethod();
-        if (!"POST".equalsIgnoreCase(method)) {
+        // Only intercept initial REQUEST dispatches targeting @Controller/@RestController methods (HandlerMethod).
+        // Static resources, CORS preflight handlers, and /error forwards are bypassed by returning true.
+        if (request.getDispatcherType() != DispatcherType.REQUEST
+                || !(handler instanceof HandlerMethod)
+                || !"POST".equalsIgnoreCase(request.getMethod())) {
             return true;
         }
 
@@ -43,28 +82,31 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
             throw new MissingIdempotencyHeaderException("Idempotency key header is missing.");
         }
 
-        Optional<String> cachedResponse = idempotencyService.getResponse(idempotencyKey);
+        Optional<IdempotencyLookupResult> existing = idempotencyService.getResponse(idempotencyKey);
+        if (existing.isPresent()) {
+            switch (existing.get()) {
+                case IdempotencyLookupResult.Locked _ -> {
+                    log.error("A request is already being processed with idempotency key: {}", idempotencyKey);
+                    throw new IdempotencyKeyConflictException("A request with this idempotency key is already being processed.");
+                }
 
-        if (cachedResponse.isPresent()) {
-            String responseBody = cachedResponse.get();
-            if (idempotencyService.isLocked(responseBody)) {
-                log.error("A request is already being processed with idempotency key: {}", idempotencyKey);
-                throw new IdempotencyKeyConflictException("A request with this idempotency key is already being processed.");
-            } else {
-                log.info("Returning cached response for idempotency key: {}", idempotencyKey);
-                response.getWriter().write(responseBody);
-                response.setStatus(HttpServletResponse.SC_OK); // Or whatever status was originally returned
-                return false;
+                case IdempotencyLookupResult.Hit(CachedIdempotencyResponse cached) -> {
+                    log.info("Returning cached response for idempotency key: {}", idempotencyKey);
+
+                    writeCachedResponse(response, cached);
+                    // Returning false tells DispatcherServlet we already handled the response; skip controller & afterCompletion.
+                    return false;
+                }
             }
         }
 
         if (!idempotencyService.tryLock(idempotencyKey)) {
-            // This case should ideally not be hit if the above logic is correct, but as a safeguard:
             log.error("A request is already being processed with idempotency key: {}", idempotencyKey);
             throw new IdempotencyKeyConflictException("A request with this idempotency key is already being processed.");
         }
 
         request.setAttribute(IDEMPOTENCY_KEY_ATTRIBUTE, idempotencyKey);
+        // Returning true tells DispatcherServlet to proceed to the controller method and later call afterCompletion.
         return true;
     }
 
@@ -74,16 +116,59 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
             @NonNull HttpServletResponse response,
             @NonNull Object handler,
             Exception ex
-    ) throws Exception {
+    ) {
         String idempotencyKey = (String) request.getAttribute(IDEMPOTENCY_KEY_ATTRIBUTE);
-
-        if (idempotencyKey != null && ex == null && response instanceof ContentCachingResponseWrapper cachingResponse) {
-            String responseBody = new String(cachingResponse.getContentAsByteArray(), response.getCharacterEncoding());
-
-            if (!responseBody.isEmpty()) {
-                idempotencyService.storeResponse(idempotencyKey, responseBody);
-                log.info("Cached response for idempotency key: {}", idempotencyKey);
-            }
+        if (idempotencyKey == null) {
+            return;
         }
+
+        int status = response.getStatus();
+        // Spring Security filters (HeaderWriterFilter, HttpSessionSecurityContextRepository) wrap the response
+        // inside CachingFilter, so unwrap the wrapper chain rather than checking `response instanceof`.
+        ContentCachingResponseWrapper cachingResponse =
+                WebUtils.getNativeResponse(response, ContentCachingResponseWrapper.class);
+
+        // Note: @ControllerAdvice exception handlers resolve 4xx/5xx into ProblemDetail with ex == null,
+        // so check HTTP status as well as `ex != null` to avoid caching error responses or leaving keys locked.
+        if (ex != null || status < 200 || status >= 300 || cachingResponse == null) {
+            idempotencyService.releaseLock(idempotencyKey);
+            log.debug("Released idempotency lock for key: {} (status={}, hasException={}, hasCachingWrapper={})",
+                    idempotencyKey, status, ex != null, cachingResponse != null);
+            return;
+        }
+
+        // Snapshot all 2xx responses (including empty Void 200/201/204) before CachingFilter flushes them.
+        String responseBody = new String(cachingResponse.getContentAsByteArray(), resolveCharset(response));
+        CachedIdempotencyResponse cached = new CachedIdempotencyResponse(status, response.getContentType(), responseBody);
+
+        idempotencyService.storeResponse(idempotencyKey, cached);
+
+        log.info("Cached response for idempotency key: {} (status={})", idempotencyKey, status);
+    }
+
+    private static void writeCachedResponse(
+            HttpServletResponse response,
+            CachedIdempotencyResponse cached
+    ) throws IOException {
+        response.setStatus(cached.status());
+
+        if (cached.contentType() != null && !cached.contentType().isBlank()) {
+            response.setContentType(cached.contentType());
+        }
+
+        // Skip getWriter() for empty Void responses (e.g., 204 No Content).
+        if (cached.body() != null && !cached.body().isEmpty()) {
+            // Character encoding must be set BEFORE getWriter(), because getWriter() locks the PrintWriter's charset
+            // (defaulting to ISO-8859-1 if unset, which corrupts non-ASCII text).
+            if (response.getCharacterEncoding() == null) {
+                response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            }
+            response.getWriter().write(cached.body());
+        }
+    }
+
+    private static Charset resolveCharset(HttpServletResponse response) {
+        String encoding = response.getCharacterEncoding();
+        return encoding != null && !encoding.isBlank() ? Charset.forName(encoding) : StandardCharsets.UTF_8;
     }
 }
