@@ -3,7 +3,7 @@ package com.waregang.receivingservice.testutils.builders;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AdvancedShippingNoticeJpa;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AdvancedShippingNoticeStatus;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.HandlingUnitJpa;
-import com.waregang.receivingservice.common.ReceivingMode;
+import com.waregang.receivingservice.common.model.ReceivingMode;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;

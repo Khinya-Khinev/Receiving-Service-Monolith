@@ -5,7 +5,7 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.adapter.web
 import com.waregang.receivingservice.advancedshippingnotice.internal.adapter.web.dto.CreateUnitRequest;
 import com.waregang.receivingservice.advancedshippingnotice.internal.command.AsnCommandService;
 import com.waregang.receivingservice.advancedshippingnotice.internal.infrastructure.persistance.ContentRepositoryJpa;
-import com.waregang.receivingservice.common.ReceivingMode;
+import com.waregang.receivingservice.common.model.ReceivingMode;
 import com.waregang.receivingservice.discrepanciesreport.internal.application.DiscrepanciesReportPort;
 import com.waregang.receivingservice.putaway.internal.ExternalInventoryPutAwayPort;
 import com.waregang.receivingservice.receivingprocess.internal.command.goodsreceipt.GoodsReceiptCommandService;
@@ -145,7 +145,7 @@ class QueryAndPaginationIT extends BaseIT {
     }
 
     @Test
-    void goodsReceiptsAndReceivedUnits_criteriaSearchPrefixIlikeAndTotalsOptimization_workAgainstPostgres() throws Exception {
+    void goodsReceiptsAndReceivedUnits_criteriaSearchPrefixIlikeAndTotalsOptimization_workAgainstPostgres() {
         UserPrincipal manager = UserPrincipalMother.manager(WAREHOUSE_ID);
         UserPrincipal worker = UserPrincipalMother.worker(WAREHOUSE_ID);
         String suffix = UUID.randomUUID().toString().substring(0, 6);

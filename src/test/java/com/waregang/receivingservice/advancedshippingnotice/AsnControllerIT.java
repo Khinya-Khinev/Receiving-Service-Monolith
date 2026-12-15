@@ -75,7 +75,52 @@ class AsnControllerIT extends BaseIT {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(payload)
                 .assertThat()
-                .hasStatus(HttpStatus.CONFLICT);
+                .hasStatus(HttpStatus.CONFLICT)
+                .bodyJson()
+                .extractingPath("$.error_code").isEqualTo("asn.number-already-exists");
+
+        // Duplicate external_id with unique asn_number & lpn -> 409 asn.external-id-already-exists
+        CreateAsnRequest dupExternalId = new CreateAsnRequest(
+                request.externalId(),
+                "ASN-UNIQ-" + suffix,
+                WAREHOUSE_ID,
+                "Acme Vendor",
+                Instant.now().plus(1, ChronoUnit.DAYS),
+                List.of(new CreateUnitRequest("PALLET", "PAL-UNIQ-1-" + suffix, null)),
+                List.of(new CreateContentRequest("PAL-UNIQ-1-" + suffix, "SKU-U1-" + suffix, 5L))
+        );
+        mockMvcTester.post()
+                .uri(BASE_V2)
+                .with(csrf())
+                .header(HttpTestUtils.IDEMPOTENCY_HEADER, HttpTestUtils.newIdempotencyKey())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonMapper.writeValueAsString(dupExternalId))
+                .assertThat()
+                .hasStatus(HttpStatus.CONFLICT)
+                .bodyJson()
+                .extractingPath("$.error_code").isEqualTo("asn.external-id-already-exists");
+
+        // Duplicate LPN with unique external_id & asn_number -> 409 asn.lpn-already-exists
+        String existingLpn = request.unitRequests().getFirst().lpn();
+        CreateAsnRequest dupLpn = new CreateAsnRequest(
+                "EXT-UNIQ-2-" + suffix,
+                "ASN-UNIQ-2-" + suffix,
+                WAREHOUSE_ID,
+                "Acme Vendor",
+                Instant.now().plus(1, ChronoUnit.DAYS),
+                List.of(new CreateUnitRequest("PALLET", existingLpn, null)),
+                List.of(new CreateContentRequest(existingLpn, "SKU-U2-" + suffix, 5L))
+        );
+        mockMvcTester.post()
+                .uri(BASE_V2)
+                .with(csrf())
+                .header(HttpTestUtils.IDEMPOTENCY_HEADER, HttpTestUtils.newIdempotencyKey())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonMapper.writeValueAsString(dupLpn))
+                .assertThat()
+                .hasStatus(HttpStatus.CONFLICT)
+                .bodyJson()
+                .extractingPath("$.error_code").isEqualTo("asn.lpn-already-exists");
     }
 
     @Test
@@ -144,7 +189,7 @@ class AsnControllerIT extends BaseIT {
                 .assertThat()
                 .hasStatus(HttpStatus.CONFLICT)
                 .bodyJson()
-                .extractingPath("$.error_code").isEqualTo("receiving.warehouse-mismatch");
+                .extractingPath("$.error_code").isEqualTo("asn.warehouse-mismatch");
 
         // Create WH-001 ASN and fetch unit ID as WH-001 manager
         MvcTestResult created = mockMvcTester.post()
@@ -182,7 +227,7 @@ class AsnControllerIT extends BaseIT {
                 .assertThat()
                 .hasStatus(HttpStatus.CONFLICT)
                 .bodyJson()
-                .extractingPath("$.error_code").isEqualTo("receiving.warehouse-mismatch");
+                .extractingPath("$.error_code").isEqualTo("asn.warehouse-mismatch");
 
         mockMvcTester.get()
                 .uri(BASE_V3 + "/{asnId}/summary", asnId)
@@ -190,7 +235,7 @@ class AsnControllerIT extends BaseIT {
                 .assertThat()
                 .hasStatus(HttpStatus.CONFLICT)
                 .bodyJson()
-                .extractingPath("$.error_code").isEqualTo("receiving.warehouse-mismatch");
+                .extractingPath("$.error_code").isEqualTo("asn.warehouse-mismatch");
 
         mockMvcTester.get()
                 .uri(BASE_V2 + "/{asnId}/handling-units", asnId)
@@ -198,7 +243,7 @@ class AsnControllerIT extends BaseIT {
                 .assertThat()
                 .hasStatus(HttpStatus.CONFLICT)
                 .bodyJson()
-                .extractingPath("$.error_code").isEqualTo("receiving.warehouse-mismatch");
+                .extractingPath("$.error_code").isEqualTo("asn.warehouse-mismatch");
 
         mockMvcTester.get()
                 .uri(BASE_V3 + "/{asnId}/handling-units", asnId)
@@ -206,7 +251,7 @@ class AsnControllerIT extends BaseIT {
                 .assertThat()
                 .hasStatus(HttpStatus.CONFLICT)
                 .bodyJson()
-                .extractingPath("$.error_code").isEqualTo("receiving.warehouse-mismatch");
+                .extractingPath("$.error_code").isEqualTo("asn.warehouse-mismatch");
 
         mockMvcTester.get()
                 .uri(BASE_V3 + "/{asnId}/handling-units/{unitId}/contents", asnId, unitId)
@@ -214,7 +259,7 @@ class AsnControllerIT extends BaseIT {
                 .assertThat()
                 .hasStatus(HttpStatus.CONFLICT)
                 .bodyJson()
-                .extractingPath("$.error_code").isEqualTo("receiving.warehouse-mismatch");
+                .extractingPath("$.error_code").isEqualTo("asn.warehouse-mismatch");
     }
 
     private static CreateAsnRequest validRequest(String suffix) {

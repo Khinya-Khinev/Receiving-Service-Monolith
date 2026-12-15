@@ -2,7 +2,7 @@ package com.waregang.receivingservice.advancedshippingnotice.internal.adapter.mo
 
 import com.waregang.receivingservice.advancedshippingnotice.internal.command.AsnCommandService;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.AsnQueryService;
-import com.waregang.receivingservice.common.SkuQuantityDto;
+import com.waregang.receivingservice.common.model.SkuQuantityDto;
 import com.waregang.receivingservice.discrepanciesreport.AsnDiscrepancyPort;
 import com.waregang.receivingservice.receivingprocess.dto.AsnInfo;
 import com.waregang.receivingservice.receivingprocess.AsnReceivingPort;

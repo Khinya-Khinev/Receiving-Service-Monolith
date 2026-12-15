@@ -2,9 +2,8 @@ package com.waregang.receivingservice.receivingprocess.internal.domain;
 
 import com.khinya.exceptionhandling.application.AppException;
 import com.waregang.receivingservice.common.IdGenerator;
-import com.waregang.receivingservice.common.errorcode.ReceivingErrorCode;
-import com.waregang.receivingservice.common.AggregateRoot;
-import com.waregang.receivingservice.common.ReceivingMode;
+import com.waregang.receivingservice.common.model.AggregateRoot;
+import com.waregang.receivingservice.common.model.ReceivingMode;
 import com.waregang.receivingservice.receivingprocess.event.ClosedGoodsReceiptEvent;
 import com.waregang.receivingservice.receivingprocess.event.OpenedGoodsReceiptEvent;
 import com.waregang.receivingservice.security.UserPrincipal;

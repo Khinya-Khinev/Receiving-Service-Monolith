@@ -1,8 +1,8 @@
 package com.waregang.receivingservice.receivingprocess.query.goodsreceipt;
 
 import com.khinya.exceptionhandling.application.AppException;
-import com.waregang.receivingservice.common.SkuQuantityDto;
-import com.waregang.receivingservice.common.errorcode.ReceivingErrorCode;
+import com.waregang.receivingservice.common.model.SkuQuantityDto;
+import com.waregang.receivingservice.receivingprocess.internal.domain.ReceivingErrorCode;
 import com.waregang.receivingservice.receivingprocess.dto.ReceivedTotalsDto;
 import com.waregang.receivingservice.receivingprocess.internal.domain.GoodsReceiptStatus;
 import com.waregang.receivingservice.receivingprocess.internal.infrastructure.query.GoodsReceiptQueryRepository;

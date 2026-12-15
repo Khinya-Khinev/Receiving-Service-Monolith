@@ -9,7 +9,7 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.domain.Adva
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.ContentJpa;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.HandlingUnitJpa;
 import com.waregang.receivingservice.advancedshippingnotice.internal.infrastructure.persistance.AdvancedShippingNoticeRepositoryJpa;
-import com.waregang.receivingservice.common.ReceivingMode;
+import com.waregang.receivingservice.common.model.ReceivingMode;
 import com.waregang.receivingservice.discrepanciesreport.internal.model.DiscrepanciesReport;
 import com.waregang.receivingservice.discrepanciesreport.internal.application.DiscrepanciesReportPort;
 import com.waregang.receivingservice.discrepanciesreport.internal.model.DiscrepancyLine;

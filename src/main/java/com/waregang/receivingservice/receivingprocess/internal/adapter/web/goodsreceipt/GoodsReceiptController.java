@@ -1,8 +1,8 @@
 package com.waregang.receivingservice.receivingprocess.internal.adapter.web.goodsreceipt;
 
 import com.khinya.exceptionhandling.application.AppException;
-import com.waregang.receivingservice.common.SkuQuantityDto;
-import com.waregang.receivingservice.common.errorcode.ValidationErrorCode;
+import com.waregang.receivingservice.common.model.SkuQuantityDto;
+import com.waregang.receivingservice.common.ValidationErrorCode;
 import com.waregang.receivingservice.receivingprocess.internal.adapter.web.goodsreceipt.dto.GoodsReceiptDetailsResponse;
 import com.waregang.receivingservice.receivingprocess.internal.adapter.web.goodsreceipt.dto.ReceivedContentDto;
 import com.waregang.receivingservice.receivingprocess.internal.adapter.web.goodsreceipt.dto.ReceivedUnitDto;

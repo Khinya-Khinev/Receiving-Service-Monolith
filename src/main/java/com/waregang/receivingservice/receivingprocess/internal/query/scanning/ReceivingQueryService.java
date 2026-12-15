@@ -1,11 +1,11 @@
 package com.waregang.receivingservice.receivingprocess.internal.query.scanning;
 
 import com.khinya.exceptionhandling.application.AppException;
-import com.waregang.receivingservice.common.SkuQuantityDto;
-import com.waregang.receivingservice.common.errorcode.ReceivingErrorCode;
+import com.waregang.receivingservice.common.model.SkuQuantityDto;
 import com.waregang.receivingservice.receivingprocess.*;
 import com.waregang.receivingservice.receivingprocess.dto.ReceivedContentStructureDto;
 import com.waregang.receivingservice.receivingprocess.dto.ReceivedUnitStructureDto;
+import com.waregang.receivingservice.receivingprocess.internal.domain.ReceivingErrorCode;
 import com.waregang.receivingservice.receivingprocess.internal.domain.WorkerReceivingSessionStatus;
 import com.waregang.receivingservice.receivingprocess.internal.infrastructure.query.ReceivedContentQueryRepository;
 import com.waregang.receivingservice.receivingprocess.internal.infrastructure.query.ReceivedUnitQueryRepository;

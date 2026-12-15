@@ -1,6 +1,6 @@
 package com.waregang.receivingservice.receivingprocess.internal.adapter.web.scanning.dto;
 
-import com.waregang.receivingservice.common.ReceivingMode;
+import com.waregang.receivingservice.common.model.ReceivingMode;
 import com.waregang.receivingservice.receivingprocess.internal.domain.WorkerReceivingSessionStatus;
 import org.jspecify.annotations.Nullable;
 

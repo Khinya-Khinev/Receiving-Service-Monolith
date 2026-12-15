@@ -3,7 +3,7 @@ package com.waregang.receivingservice.advancedshippingnotice.internal.infrastruc
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AdvancedShippingNoticeJpa;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.serachcriteria.AsnSearchCriteria;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnSummaryProjection;
-import com.waregang.receivingservice.common.PaginationUtils;
+import com.waregang.receivingservice.common.utils.PaginationUtils;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;

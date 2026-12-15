@@ -1,6 +1,6 @@
 package com.waregang.receivingservice.user.internal.application;
 
-import com.waregang.receivingservice.common.DatabaseExceptionTranslator;
+import com.waregang.receivingservice.common.dataintegrityexceptions.DatabaseExceptionTranslator;
 import com.waregang.receivingservice.security.Authority;
 import com.waregang.receivingservice.security.SecurityServiceAdapter;
 import com.waregang.receivingservice.user.internal.infrastructure.UserRepository;

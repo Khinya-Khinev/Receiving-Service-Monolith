@@ -1,10 +1,10 @@
 package com.waregang.receivingservice.receivingprocess.query.scanning;
 
 import com.khinya.exceptionhandling.application.AppException;
-import com.waregang.receivingservice.common.errorcode.AsnErrorCode;
-import com.waregang.receivingservice.common.errorcode.ReceivingErrorCode;
-import com.waregang.receivingservice.common.ReceivingMode;
+import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AsnErrorCode;
+import com.waregang.receivingservice.common.model.ReceivingMode;
 import com.waregang.receivingservice.receivingprocess.AsnReceivingPort;
+import com.waregang.receivingservice.receivingprocess.internal.domain.ReceivingErrorCode;
 import com.waregang.receivingservice.receivingprocess.dto.ReceivedContentStructureDto;
 import com.waregang.receivingservice.receivingprocess.dto.ReceivedUnitStructureDto;
 import com.waregang.receivingservice.receivingprocess.internal.domain.WorkerReceivingSessionStatus;

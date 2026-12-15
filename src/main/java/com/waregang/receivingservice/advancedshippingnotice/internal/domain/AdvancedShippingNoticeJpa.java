@@ -2,9 +2,7 @@ package com.waregang.receivingservice.advancedshippingnotice.internal.domain;
 
 import com.khinya.exceptionhandling.application.AppException;
 import com.waregang.receivingservice.common.IdGenerator;
-import com.waregang.receivingservice.common.errorcode.AsnErrorCode;
-import com.waregang.receivingservice.common.errorcode.ReceivingErrorCode;
-import com.waregang.receivingservice.common.ReceivingMode;
+import com.waregang.receivingservice.common.model.ReceivingMode;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -126,7 +124,7 @@ public class AdvancedShippingNoticeJpa extends AbstractAggregateRoot<AdvancedShi
         }
 
         if (!this.getWarehouseId().equals(managerWarehouseId)) {
-            throw AppException.of(ReceivingErrorCode.WAREHOUSE_MISMATCH)
+            throw AppException.of(AsnErrorCode.WAREHOUSE_MISMATCH)
                     .with("actual_wh", managerWarehouseId)
                     .with("expected_wh", this.getWarehouseId());
         }

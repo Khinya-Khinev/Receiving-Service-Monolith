@@ -1,6 +1,6 @@
 package com.waregang.receivingservice.testutils.builders;
 
-import com.waregang.receivingservice.common.ReceivingMode;
+import com.waregang.receivingservice.common.model.ReceivingMode;
 import com.waregang.receivingservice.receivingprocess.internal.domain.GoodsReceiptJpa;
 import com.waregang.receivingservice.receivingprocess.internal.domain.GoodsReceiptStatus;
 

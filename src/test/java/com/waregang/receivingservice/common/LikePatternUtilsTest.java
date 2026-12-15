@@ -1,5 +1,6 @@
 package com.waregang.receivingservice.common;
 
+import com.waregang.receivingservice.common.utils.LikePatternUtils;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

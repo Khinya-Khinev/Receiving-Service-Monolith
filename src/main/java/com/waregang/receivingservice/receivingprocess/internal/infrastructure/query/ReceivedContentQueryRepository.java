@@ -1,6 +1,6 @@
 package com.waregang.receivingservice.receivingprocess.internal.infrastructure.query;
 
-import com.waregang.receivingservice.common.SkuQuantityDto;
+import com.waregang.receivingservice.common.model.SkuQuantityDto;
 import com.waregang.receivingservice.receivingprocess.internal.domain.ReceivedContentJpa;
 import com.waregang.receivingservice.receivingprocess.internal.query.scanning.projection.ReceivedContentNodeProjection;
 import org.springframework.data.jpa.repository.JpaRepository;

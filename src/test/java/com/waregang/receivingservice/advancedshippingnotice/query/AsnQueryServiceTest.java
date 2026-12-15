@@ -1,6 +1,7 @@
 package com.waregang.receivingservice.advancedshippingnotice.query;
 
 import com.khinya.exceptionhandling.application.AppException;
+import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AsnErrorCode;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AdvancedShippingNoticeStatus;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.HandlingUnitType;
 import com.waregang.receivingservice.advancedshippingnotice.internal.infrastructure.query.AsnQueryRepository;
@@ -15,9 +16,7 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.query.proje
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnExtendedSummaryProjection;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnUnitProjection;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.serachcriteria.AsnUnitSearchCriteria;
-import com.waregang.receivingservice.common.SkuQuantityDto;
-import com.waregang.receivingservice.common.errorcode.AsnErrorCode;
-import com.waregang.receivingservice.common.errorcode.ReceivingErrorCode;
+import com.waregang.receivingservice.common.model.SkuQuantityDto;
 import com.waregang.receivingservice.receivingprocess.ReceivingTotalsApi;
 import com.waregang.receivingservice.receivingprocess.dto.ReceivedTotalsDto;
 import org.junit.jupiter.api.Test;
@@ -78,7 +77,7 @@ class AsnQueryServiceTest {
 
         assertThatThrownBy(() -> queryService.getById(asnId, WAREHOUSE_ID))
                 .isInstanceOf(AppException.class)
-                .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.WAREHOUSE_MISMATCH);
+                .matches(ex -> ((AppException) ex).getErrorCode() == AsnErrorCode.WAREHOUSE_MISMATCH);
     }
 
     @Test
@@ -121,7 +120,7 @@ class AsnQueryServiceTest {
 
         assertThatThrownBy(() -> queryService.getSummaryById(asnId, WAREHOUSE_ID))
                 .isInstanceOf(AppException.class)
-                .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.WAREHOUSE_MISMATCH);
+                .matches(ex -> ((AppException) ex).getErrorCode() == AsnErrorCode.WAREHOUSE_MISMATCH);
 
         verifyNoInteractions(receivingTotalsApi);
     }
@@ -181,7 +180,7 @@ class AsnQueryServiceTest {
 
         assertThatThrownBy(() -> queryService.getHandlingUnits(asnId, criteria, pageable, WAREHOUSE_ID))
                 .isInstanceOf(AppException.class)
-                .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.WAREHOUSE_MISMATCH);
+                .matches(ex -> ((AppException) ex).getErrorCode() == AsnErrorCode.WAREHOUSE_MISMATCH);
 
         verifyNoInteractions(handlingUnitSearchQueryRepository);
     }
@@ -238,7 +237,7 @@ class AsnQueryServiceTest {
 
         assertThatThrownBy(() -> queryService.getHandlingUnitContents(asnId, unitId, WAREHOUSE_ID))
                 .isInstanceOf(AppException.class)
-                .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.WAREHOUSE_MISMATCH);
+                .matches(ex -> ((AppException) ex).getErrorCode() == AsnErrorCode.WAREHOUSE_MISMATCH);
 
         verifyNoInteractions(huRepositoryJpa);
     }
@@ -276,7 +275,7 @@ class AsnQueryServiceTest {
 
         assertThatThrownBy(() -> queryService.getAsnDetails(asnId, WAREHOUSE_ID))
                 .isInstanceOf(AppException.class)
-                .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.WAREHOUSE_MISMATCH);
+                .matches(ex -> ((AppException) ex).getErrorCode() == AsnErrorCode.WAREHOUSE_MISMATCH);
 
         verify(asnQueryRepository).findWarehouseIdById(asnId);
         verifyNoMoreInteractions(asnQueryRepository);

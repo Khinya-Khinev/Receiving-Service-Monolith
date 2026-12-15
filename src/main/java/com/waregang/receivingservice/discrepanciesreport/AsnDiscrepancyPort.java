@@ -1,6 +1,6 @@
 package com.waregang.receivingservice.discrepanciesreport;
 
-import com.waregang.receivingservice.common.SkuQuantityDto;
+import com.waregang.receivingservice.common.model.SkuQuantityDto;
 
 import java.util.List;
 import java.util.UUID;
