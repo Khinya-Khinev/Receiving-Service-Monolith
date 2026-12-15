@@ -6,7 +6,7 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.adapter.web
 import com.waregang.receivingservice.advancedshippingnotice.internal.command.AsnCommandService;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.HandlingUnitJpa;
 import com.waregang.receivingservice.advancedshippingnotice.internal.infrastructure.persistance.AdvancedShippingNoticeRepositoryJpa;
-import com.waregang.receivingservice.common.ReceivingMode;
+import com.waregang.receivingservice.common.model.ReceivingMode;
 import com.waregang.receivingservice.discrepanciesreport.internal.application.DiscrepanciesReportPort;
 import com.waregang.receivingservice.putaway.internal.ExternalInventoryPutAwayPort;
 import com.waregang.receivingservice.receivingprocess.internal.command.goodsreceipt.GoodsReceiptCommandService;

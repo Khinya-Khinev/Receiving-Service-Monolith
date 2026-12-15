@@ -5,7 +5,7 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.query.proje
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnExpectedSummaryProjection;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnSummaryProjection;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnUnitProjection;
-import com.waregang.receivingservice.common.SkuQuantityDto;
+import com.waregang.receivingservice.common.model.SkuQuantityDto;
 import com.waregang.receivingservice.receivingprocess.dto.AsnInfo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;

@@ -2,6 +2,7 @@ package com.waregang.receivingservice.advancedshippingnotice.api;
 
 import com.khinya.exceptionhandling.ExceptionHandlingAutoConfiguration;
 import com.khinya.exceptionhandling.application.AppException;
+import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AsnErrorCode;
 import com.waregang.receivingservice.advancedshippingnotice.internal.adapter.web.AdvancedShippingNoticeController;
 import com.waregang.receivingservice.advancedshippingnotice.internal.adapter.web.dto.CreateAsnRequest;
 import com.waregang.receivingservice.advancedshippingnotice.internal.adapter.web.dto.CreateContentRequest;
@@ -18,9 +19,7 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.query.proje
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnExtendedSummaryProjection;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnSummaryProjection;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnUnitProjection;
-import com.waregang.receivingservice.common.SkuQuantityDto;
-import com.waregang.receivingservice.common.errorcode.AsnErrorCode;
-import com.waregang.receivingservice.common.errorcode.ReceivingErrorCode;
+import com.waregang.receivingservice.common.model.SkuQuantityDto;
 import com.waregang.receivingservice.idempotency.internal.IdempotencyInterceptor;
 import com.waregang.receivingservice.idempotency.internal.WebMvcConfig;
 import com.waregang.receivingservice.security.UserPrincipal;
@@ -126,7 +125,7 @@ class AdvancedShippingNoticeControllerTest {
     void createAsn_warehouseMismatch_returns409() {
         CreateAsnRequest request = givenValidCreateAsnRequest();
         when(commandService.createAsn(any(CreateAsnCommand.class), eq(WAREHOUSE_ID)))
-                .thenThrow(AppException.of(ReceivingErrorCode.WAREHOUSE_MISMATCH));
+                .thenThrow(AppException.of(AsnErrorCode.WAREHOUSE_MISMATCH));
 
         mockMvcTester.post().with(csrf())
                 .uri(V2_BASE_URL)

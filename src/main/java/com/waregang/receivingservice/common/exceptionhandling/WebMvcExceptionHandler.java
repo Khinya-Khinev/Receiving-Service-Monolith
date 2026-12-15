@@ -1,4 +1,4 @@
-package com.waregang.receivingservice.common.internal.exceptionhandling;
+package com.waregang.receivingservice.common.exceptionhandling;
 
 
 import com.khinya.exceptionhandling.helpers.ProblemDetailResponse;

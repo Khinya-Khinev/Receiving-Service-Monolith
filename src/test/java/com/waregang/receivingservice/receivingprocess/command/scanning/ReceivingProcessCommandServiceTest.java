@@ -1,9 +1,10 @@
 package com.waregang.receivingservice.receivingprocess.command.scanning;
 
 import com.khinya.exceptionhandling.application.AppException;
-import com.waregang.receivingservice.common.errorcode.AsnErrorCode;
-import com.waregang.receivingservice.common.errorcode.ReceivingErrorCode;
-import com.waregang.receivingservice.common.ReceivingMode;
+import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AsnErrorCode;
+import com.waregang.receivingservice.common.dataintegrityexceptions.DatabaseExceptionTranslator;
+import com.waregang.receivingservice.common.model.ReceivingMode;
+import com.waregang.receivingservice.receivingprocess.internal.domain.ReceivingErrorCode;
 import com.waregang.receivingservice.receivingprocess.dto.AsnInfo;
 import com.waregang.receivingservice.receivingprocess.AsnReceivingPort;
 import com.waregang.receivingservice.receivingprocess.internal.command.scanning.ReceivingProcessCommandService;
@@ -26,6 +27,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -55,6 +57,8 @@ class ReceivingProcessCommandServiceTest {
     private AsnReceivingPort asnInfoPort;
     @Mock
     private ApplicationEventPublisher eventPublisher;
+    @Mock
+    private DatabaseExceptionTranslator databaseExceptionTranslator;
 
     @InjectMocks
     private ReceivingProcessCommandService commandService;
@@ -77,13 +81,35 @@ class ReceivingProcessCommandServiceTest {
                 .thenReturn(false);
         when(goodsReceiptRepository.findWithLockById(receiptId)).thenReturn(Optional.of(receipt));
         when(asnInfoPort.getAsnInfoById(receipt.getAsnId())).thenReturn(asnInfo);
-        when(workerSessionRepository.save(any(WorkerReceivingSessionJpa.class)))
+        when(workerSessionRepository.saveAndFlush(any(WorkerReceivingSessionJpa.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         UUID sessionId = commandService.joinReceiving(new JoinReceivingCommand(worker, receiptId));
 
         assertThat(sessionId).isNotNull();
-        verify(workerSessionRepository).save(any(WorkerReceivingSessionJpa.class));
+        verify(workerSessionRepository).saveAndFlush(any(WorkerReceivingSessionJpa.class));
+    }
+
+    @Test
+    void joinReceiving_concurrentActiveSessionViolation_translatesDataIntegrityViolation() {
+        GoodsReceiptJpa receipt = GoodsReceiptMother.openReceipt(UUID.randomUUID(), UUID.randomUUID());
+        AsnInfo asnInfo = new AsnInfo(receipt.getAsnId(), WAREHOUSE_ID, ReceivingMode.ASN_MATCHING, "ASN-123");
+        DataIntegrityViolationException dbException = new DataIntegrityViolationException("uq_worker_active_session");
+        AppException translated = AppException.of(ReceivingErrorCode.WORKER_ALREADY_JOINED);
+
+        when(workerSessionRepository.existsByWorkerIdAndStatus(worker.id(), WorkerReceivingSessionStatus.IN_PROCESS))
+                .thenReturn(false);
+        when(goodsReceiptRepository.findWithLockById(receiptId)).thenReturn(Optional.of(receipt));
+        when(asnInfoPort.getAsnInfoById(receipt.getAsnId())).thenReturn(asnInfo);
+        when(workerSessionRepository.saveAndFlush(any(WorkerReceivingSessionJpa.class))).thenThrow(dbException);
+        when(databaseExceptionTranslator.translate(dbException)).thenReturn(translated);
+
+        JoinReceivingCommand command = new JoinReceivingCommand(worker, receiptId);
+
+        assertThatThrownBy(() -> commandService.joinReceiving(command))
+                .isSameAs(translated);
+
+        verify(databaseExceptionTranslator).translate(dbException);
     }
 
     @Test
@@ -121,8 +147,27 @@ class ReceivingProcessCommandServiceTest {
         String path = commandService.scanHandlingUnit(new ScanHandlingUnitCommand(LPN, worker));
 
         assertThat(path).isEqualTo("/" + LPN);
-        verify(receivedUnitRepository).save(any(ReceivedUnitJpa.class));
+        verify(receivedUnitRepository).saveAndFlush(any(ReceivedUnitJpa.class));
         verify(workerSessionRepository).save(session);
+    }
+
+    @Test
+    void scanHandlingUnit_duplicateLpnConstraint_translatesDataIntegrityViolationAndNeverUpdatesSession() {
+        WorkerReceivingSessionJpa session = WorkerSessionMother.newWorkerSession(receiptId, UUID.randomUUID(), worker.id());
+        DataIntegrityViolationException dbException = new DataIntegrityViolationException("uq_receipt_lpn");
+        AppException translated = AppException.of(ReceivingErrorCode.LPN_ALREADY_SCANNED);
+
+        when(workerSessionRepository.findWithLockByWorkerId(worker.id())).thenReturn(Optional.of(session));
+        when(receivedUnitRepository.saveAndFlush(any(ReceivedUnitJpa.class))).thenThrow(dbException);
+        when(databaseExceptionTranslator.translate(dbException)).thenReturn(translated);
+
+        ScanHandlingUnitCommand command = new ScanHandlingUnitCommand(LPN, worker);
+
+        assertThatThrownBy(() -> commandService.scanHandlingUnit(command))
+                .isSameAs(translated);
+
+        verify(databaseExceptionTranslator).translate(dbException);
+        verify(workerSessionRepository, never()).save(any(WorkerReceivingSessionJpa.class));
     }
 
     @Test
@@ -172,7 +217,7 @@ class ReceivingProcessCommandServiceTest {
 
         assertThat(path).isEqualTo("/PALLET-1/" + LPN);
         verify(receivedUnitRepository).getReferenceById(parentId);
-        verify(receivedUnitRepository).save(any(ReceivedUnitJpa.class));
+        verify(receivedUnitRepository).saveAndFlush(any(ReceivedUnitJpa.class));
     }
 
     @Test
@@ -220,7 +265,7 @@ class ReceivingProcessCommandServiceTest {
 
         assertThat(path).isEqualTo("/" + LPN);
         verify(asnInfoPort).validateLpnAgainstAsn(LPN, asnId);
-        verify(receivedUnitRepository).save(any(ReceivedUnitJpa.class));
+        verify(receivedUnitRepository).saveAndFlush(any(ReceivedUnitJpa.class));
     }
 
     @Test

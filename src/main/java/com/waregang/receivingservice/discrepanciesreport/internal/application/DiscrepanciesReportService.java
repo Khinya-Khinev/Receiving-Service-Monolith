@@ -1,7 +1,7 @@
 package com.waregang.receivingservice.discrepanciesreport.internal.application;
 
 import com.waregang.receivingservice.discrepanciesreport.AsnDiscrepancyPort;
-import com.waregang.receivingservice.common.SkuQuantityDto;
+import com.waregang.receivingservice.common.model.SkuQuantityDto;
 import com.waregang.receivingservice.discrepanciesreport.internal.model.DiscrepanciesReport;
 import com.waregang.receivingservice.discrepanciesreport.internal.model.DiscrepancyLine;
 import com.waregang.receivingservice.discrepanciesreport.internal.model.DiscrepancyType;

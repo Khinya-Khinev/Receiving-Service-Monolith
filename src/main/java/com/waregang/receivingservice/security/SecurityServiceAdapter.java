@@ -1,6 +1,6 @@
 package com.waregang.receivingservice.security;
 
-import com.waregang.receivingservice.common.DatabaseExceptionTranslator;
+import com.waregang.receivingservice.common.dataintegrityexceptions.DatabaseExceptionTranslator;
 import com.waregang.receivingservice.security.internal.domain.Credentials;
 import com.waregang.receivingservice.security.internal.domain.CredentialsRepository;
 import lombok.RequiredArgsConstructor;

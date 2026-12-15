@@ -1,11 +1,11 @@
 package com.waregang.receivingservice.user.application;
 
 import com.khinya.exceptionhandling.application.AppException;
-import com.waregang.receivingservice.common.errorcode.UserErrorCode;
-import com.waregang.receivingservice.common.DatabaseExceptionTranslator;
+import com.waregang.receivingservice.common.dataintegrityexceptions.DatabaseExceptionTranslator;
 import com.waregang.receivingservice.security.Authority;
 import com.waregang.receivingservice.security.SecurityServiceAdapter;
 import com.waregang.receivingservice.testutils.builders.UserBuilder;
+import com.waregang.receivingservice.user.internal.domain.UserErrorCode;
 import com.waregang.receivingservice.user.internal.api.dto.RegisterUserRequest;
 import com.waregang.receivingservice.user.internal.application.UserService;
 import com.waregang.receivingservice.user.internal.domain.User;

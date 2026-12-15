@@ -1,4 +1,4 @@
-package com.waregang.receivingservice.common.errorcode;
+package com.waregang.receivingservice.receivingprocess.internal.domain;
 
 import com.khinya.exceptionhandling.application.ErrorCode;
 import lombok.Getter;

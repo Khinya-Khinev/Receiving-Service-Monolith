@@ -1,6 +1,7 @@
 package com.waregang.receivingservice.advancedshippingnotice.internal.query;
 
 import com.khinya.exceptionhandling.application.AppException;
+import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AsnErrorCode;
 import com.waregang.receivingservice.advancedshippingnotice.internal.infrastructure.query.AsnQueryRepository;
 import com.waregang.receivingservice.advancedshippingnotice.internal.infrastructure.query.AsnSearchQueryRepository;
 import com.waregang.receivingservice.advancedshippingnotice.internal.infrastructure.query.HandlingUnitSearchQueryRepository;
@@ -14,9 +15,7 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.query.proje
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnUnitProjection;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.serachcriteria.AsnSearchCriteria;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.serachcriteria.AsnUnitSearchCriteria;
-import com.waregang.receivingservice.common.SkuQuantityDto;
-import com.waregang.receivingservice.common.errorcode.AsnErrorCode;
-import com.waregang.receivingservice.common.errorcode.ReceivingErrorCode;
+import com.waregang.receivingservice.common.model.SkuQuantityDto;
 import com.waregang.receivingservice.receivingprocess.ReceivingTotalsApi;
 import com.waregang.receivingservice.receivingprocess.dto.AsnInfo;
 import com.waregang.receivingservice.receivingprocess.dto.ReceivedTotalsDto;
@@ -52,7 +51,6 @@ public class AsnQueryService {
                         .with(ASN_ID, asnId));
     }
 
-    // TODO: Optimize summary read (scalar subqueries + cross-module aggregation on every request).
     @Transactional(readOnly = true)
     public AsnExtendedSummaryProjection getSummaryById(UUID asnId, String warehouseId) {
         ensureAsnOwned(asnId, warehouseId);
@@ -125,7 +123,7 @@ public class AsnQueryService {
                         .with(ASN_ID, asnId));
 
         if (!Objects.equals(warehouseId, asnWarehouseId)) {
-            throw AppException.of(ReceivingErrorCode.WAREHOUSE_MISMATCH)
+            throw AppException.of(AsnErrorCode.WAREHOUSE_MISMATCH)
                     .with("actual_wh", warehouseId)
                     .with("expected_wh", asnWarehouseId);
         }

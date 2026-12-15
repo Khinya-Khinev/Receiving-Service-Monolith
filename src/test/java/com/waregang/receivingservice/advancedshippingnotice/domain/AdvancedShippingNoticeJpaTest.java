@@ -1,11 +1,10 @@
 package com.waregang.receivingservice.advancedshippingnotice.domain;
 
 import com.khinya.exceptionhandling.application.AppException;
+import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AsnErrorCode;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AdvancedShippingNoticeJpa;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AdvancedShippingNoticeStatus;
-import com.waregang.receivingservice.common.errorcode.AsnErrorCode;
-import com.waregang.receivingservice.common.errorcode.ReceivingErrorCode;
-import com.waregang.receivingservice.common.ReceivingMode;
+import com.waregang.receivingservice.common.model.ReceivingMode;
 import com.waregang.receivingservice.testutils.mothers.AdvancedShippingNoticeJpaMother;
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +35,7 @@ class AdvancedShippingNoticeJpaTest {
 
         assertThatThrownBy(() -> asn.markAsArrived(WRONG_WH))
                 .isInstanceOf(AppException.class)
-                .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.WAREHOUSE_MISMATCH);
+                .matches(ex -> ((AppException) ex).getErrorCode() == AsnErrorCode.WAREHOUSE_MISMATCH);
     }
 
     @Test

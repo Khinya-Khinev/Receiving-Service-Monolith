@@ -1,10 +1,10 @@
 package com.waregang.receivingservice.receivingprocess.adapter.web.goodsreceipt;
 
 import com.khinya.exceptionhandling.ExceptionHandlingAutoConfiguration;
-import com.waregang.receivingservice.common.SkuQuantityDto;
+import com.waregang.receivingservice.common.model.SkuQuantityDto;
 import com.waregang.receivingservice.idempotency.internal.IdempotencyInterceptor;
 import com.waregang.receivingservice.idempotency.internal.WebMvcConfig;
-import com.waregang.receivingservice.common.ReceivingMode;
+import com.waregang.receivingservice.common.model.ReceivingMode;
 import com.waregang.receivingservice.receivingprocess.internal.adapter.web.goodsreceipt.GoodsReceiptController;
 import com.waregang.receivingservice.receivingprocess.internal.adapter.web.goodsreceipt.dto.StartReceivingRequest;
 import com.waregang.receivingservice.receivingprocess.internal.command.goodsreceipt.GoodsReceiptCommandService;

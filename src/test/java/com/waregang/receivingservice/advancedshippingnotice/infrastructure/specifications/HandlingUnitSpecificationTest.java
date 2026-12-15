@@ -3,7 +3,7 @@ package com.waregang.receivingservice.advancedshippingnotice.infrastructure.spec
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.HandlingUnitJpa;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.HandlingUnitType;
 import com.waregang.receivingservice.advancedshippingnotice.internal.infrastructure.specifications.HandlingUnitSpecification;
-import com.waregang.receivingservice.common.LikePatternUtils;
+import com.waregang.receivingservice.common.utils.LikePatternUtils;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;

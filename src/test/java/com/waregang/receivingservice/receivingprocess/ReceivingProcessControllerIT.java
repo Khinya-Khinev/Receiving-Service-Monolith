@@ -4,7 +4,7 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.adapter.web
 import com.waregang.receivingservice.advancedshippingnotice.internal.adapter.web.dto.CreateContentRequest;
 import com.waregang.receivingservice.advancedshippingnotice.internal.adapter.web.dto.CreateUnitRequest;
 import com.waregang.receivingservice.advancedshippingnotice.internal.command.AsnCommandService;
-import com.waregang.receivingservice.common.ReceivingMode;
+import com.waregang.receivingservice.common.model.ReceivingMode;
 import com.waregang.receivingservice.discrepanciesreport.internal.application.DiscrepanciesReportPort;
 import com.waregang.receivingservice.putaway.internal.ExternalInventoryPutAwayPort;
 import com.waregang.receivingservice.receivingprocess.internal.adapter.web.scanning.dto.ScanContentQuantityRequest;
@@ -197,6 +197,17 @@ class ReceivingProcessControllerIT extends BaseIT {
                 .hasStatus(HttpStatus.OK)
                 .bodyJson()
                 .extractingPath("$.currentUnitHierarchyPath").isEqualTo("/" + palletLpn + "/" + boxLpn);
+
+        // Scanning an already-scanned LPN in the same receipt -> 409 scanning.duplicate-lpn (uq_receipt_lpn)
+        mockMvcTester.post()
+                .uri(V3_URL + "/scans/{lpn}", boxLpn)
+                .with(HttpTestUtils.asUser(worker))
+                .with(csrf())
+                .header(HttpTestUtils.IDEMPOTENCY_HEADER, HttpTestUtils.newIdempotencyKey())
+                .assertThat()
+                .hasStatus(HttpStatus.CONFLICT)
+                .bodyJson()
+                .extractingPath("$.error_code").isEqualTo("scanning.duplicate-lpn");
 
         // Duplicate LPN in same receipt hits uq_receipt_lpn -> 409
         mockMvcTester.post()

@@ -1,7 +1,8 @@
 package com.waregang.receivingservice.receivingprocess.internal.command.scanning;
 
 import com.khinya.exceptionhandling.application.AppException;
-import com.waregang.receivingservice.common.errorcode.ReceivingErrorCode;
+import com.waregang.receivingservice.common.dataintegrityexceptions.DatabaseExceptionTranslator;
+import com.waregang.receivingservice.receivingprocess.internal.domain.ReceivingErrorCode;
 import com.waregang.receivingservice.receivingprocess.dto.AsnInfo;
 import com.waregang.receivingservice.receivingprocess.AsnReceivingPort;
 import com.waregang.receivingservice.receivingprocess.internal.command.scanning.dto.JoinReceivingCommand;
@@ -20,6 +21,7 @@ import com.waregang.receivingservice.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +36,7 @@ public class ReceivingProcessCommandService {
 
     private final AsnReceivingPort asnInfoPort;
     private final ApplicationEventPublisher eventPublisher;
+    private final DatabaseExceptionTranslator databaseExceptionTranslator;
 
     private final WorkerReceivingSessionRepositoryJpa workerSessionRepository;
     private final ReceivedUnitRepositoryJpa receivedUnitRepository;
@@ -61,9 +64,12 @@ public class ReceivingProcessCommandService {
                 asn.id()
         );
 
-        WorkerReceivingSessionJpa savedSession = workerSessionRepository.save(newSession);
-
-        return savedSession.getId();
+        try {
+            WorkerReceivingSessionJpa savedSession = workerSessionRepository.saveAndFlush(newSession);
+            return savedSession.getId();
+        } catch (DataIntegrityViolationException e) {
+            throw databaseExceptionTranslator.translate(e);
+        }
     }
 
     @Transactional
@@ -109,7 +115,11 @@ public class ReceivingProcessCommandService {
                 session.getReceiptId()
         );
 
-        receivedUnitRepository.save(unit);
+        try {
+            receivedUnitRepository.saveAndFlush(unit);
+        } catch (DataIntegrityViolationException e) {
+            throw databaseExceptionTranslator.translate(e);
+        }
 
         session.navigateToUnit(unit.getId(), unit.getLpn());
         workerSessionRepository.save(session);

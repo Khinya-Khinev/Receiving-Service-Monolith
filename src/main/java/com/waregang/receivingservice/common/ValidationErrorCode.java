@@ -1,4 +1,4 @@
-package com.waregang.receivingservice.common.errorcode;
+package com.waregang.receivingservice.common;
 
 import com.khinya.exceptionhandling.application.ErrorCode;
 import lombok.Getter;
@@ -7,8 +7,9 @@ import org.springframework.http.HttpStatus;
 
 @Getter
 @RequiredArgsConstructor
-public enum UserErrorCode implements ErrorCode {
-    USER_ALREADY_EXISTS(HttpStatus.CONFLICT, "user.already-exists");
+public enum ValidationErrorCode implements ErrorCode {
+    INVALID_DATE_RANGE(HttpStatus.BAD_REQUEST, "validation.invalid_date_range"),
+    INVALID_SORT_PROPERTY(HttpStatus.BAD_REQUEST, "validation.invalid_sort_field");
 
     private final HttpStatus httpStatus;
     private final String code;

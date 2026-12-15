@@ -1,8 +1,8 @@
 package com.waregang.receivingservice.receivingprocess.command.goodsreceipt;
 
 import com.khinya.exceptionhandling.application.AppException;
-import com.waregang.receivingservice.common.errorcode.ReceivingErrorCode;
-import com.waregang.receivingservice.common.ReceivingMode;
+import com.waregang.receivingservice.common.model.ReceivingMode;
+import com.waregang.receivingservice.receivingprocess.internal.domain.ReceivingErrorCode;
 import com.waregang.receivingservice.receivingprocess.dto.AsnInfo;
 import com.waregang.receivingservice.receivingprocess.AsnReceivingPort;
 import com.waregang.receivingservice.receivingprocess.event.ClosedGoodsReceiptEvent;

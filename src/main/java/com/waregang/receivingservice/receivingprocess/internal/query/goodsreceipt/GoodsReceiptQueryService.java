@@ -1,10 +1,10 @@
 package com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt;
 
 import com.khinya.exceptionhandling.application.AppException;
-import com.waregang.receivingservice.common.LikePatternUtils;
-import com.waregang.receivingservice.common.PaginationUtils;
-import com.waregang.receivingservice.common.SkuQuantityDto;
-import com.waregang.receivingservice.common.errorcode.ReceivingErrorCode;
+import com.waregang.receivingservice.common.utils.LikePatternUtils;
+import com.waregang.receivingservice.common.utils.PaginationUtils;
+import com.waregang.receivingservice.common.model.SkuQuantityDto;
+import com.waregang.receivingservice.receivingprocess.internal.domain.ReceivingErrorCode;
 import com.waregang.receivingservice.receivingprocess.ReceivingTotalsApi;
 import com.waregang.receivingservice.receivingprocess.dto.ReceivedTotalsDto;
 import com.waregang.receivingservice.receivingprocess.internal.infrastructure.query.GoodsReceiptQueryRepository;

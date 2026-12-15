@@ -2,7 +2,7 @@ package com.waregang.receivingservice.advancedshippingnotice.internal.infrastruc
 
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.HandlingUnitJpa;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.HandlingUnitType;
-import com.waregang.receivingservice.common.LikePatternUtils;
+import com.waregang.receivingservice.common.utils.LikePatternUtils;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Root;

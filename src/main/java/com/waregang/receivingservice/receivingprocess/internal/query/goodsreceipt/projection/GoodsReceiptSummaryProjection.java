@@ -1,6 +1,6 @@
 package com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.projection;
 
-import com.waregang.receivingservice.common.ReceivingMode;
+import com.waregang.receivingservice.common.model.ReceivingMode;
 import com.waregang.receivingservice.receivingprocess.internal.domain.GoodsReceiptStatus;
 
 import java.util.UUID;

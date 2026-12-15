@@ -4,7 +4,7 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.adapter.web
 import com.waregang.receivingservice.advancedshippingnotice.internal.adapter.web.dto.CreateContentRequest;
 import com.waregang.receivingservice.advancedshippingnotice.internal.adapter.web.dto.CreateUnitRequest;
 import com.waregang.receivingservice.advancedshippingnotice.internal.command.AsnCommandService;
-import com.waregang.receivingservice.common.ReceivingMode;
+import com.waregang.receivingservice.common.model.ReceivingMode;
 import com.waregang.receivingservice.discrepanciesreport.internal.application.DiscrepanciesReportPort;
 import com.waregang.receivingservice.putaway.internal.ExternalInventoryPutAwayPort;
 import com.waregang.receivingservice.receivingprocess.event.ClosedGoodsReceiptEvent;

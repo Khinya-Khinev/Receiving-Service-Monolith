@@ -1,4 +1,4 @@
-package com.waregang.receivingservice.common;
+package com.waregang.receivingservice.common.model;
 
 import java.util.ArrayList;
 import java.util.List;

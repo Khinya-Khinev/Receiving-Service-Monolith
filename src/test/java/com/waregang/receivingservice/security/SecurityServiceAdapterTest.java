@@ -1,10 +1,10 @@
 package com.waregang.receivingservice.security;
 
 import com.khinya.exceptionhandling.application.AppException;
-import com.waregang.receivingservice.common.errorcode.DatabaseErrorCode;
-import com.waregang.receivingservice.common.DatabaseExceptionTranslator;
+import com.waregang.receivingservice.common.dataintegrityexceptions.DatabaseExceptionTranslator;
 import com.waregang.receivingservice.security.internal.domain.Credentials;
 import com.waregang.receivingservice.security.internal.domain.CredentialsRepository;
+import com.waregang.receivingservice.security.internal.domain.SecurityErrorCode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -56,7 +56,7 @@ class SecurityServiceAdapterTest {
     @Test
     void registerCredentials_dataIntegrityViolation_translatesAndThrowsAppException() {
         DataIntegrityViolationException dbException = new DataIntegrityViolationException("duplicate");
-        AppException translated = AppException.of(DatabaseErrorCode.CONSTRAINT_VIOLATION);
+        AppException translated = AppException.of(SecurityErrorCode.CREDENTIALS_ALREADY_EXISTS);
         when(passwordEncoder.encode(RAW_PASSWORD)).thenReturn(ENCODED_PASSWORD);
         when(credentialsRepository.saveAndFlush(any(Credentials.class))).thenThrow(dbException);
         when(databaseExceptionTranslator.translate(dbException)).thenReturn(translated);

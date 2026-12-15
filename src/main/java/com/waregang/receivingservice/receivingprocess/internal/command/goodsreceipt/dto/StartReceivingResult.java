@@ -1,6 +1,6 @@
 package com.waregang.receivingservice.receivingprocess.internal.command.goodsreceipt.dto;
 
-import com.waregang.receivingservice.common.ReceivingMode;
+import com.waregang.receivingservice.common.model.ReceivingMode;
 
 import java.util.UUID;
 

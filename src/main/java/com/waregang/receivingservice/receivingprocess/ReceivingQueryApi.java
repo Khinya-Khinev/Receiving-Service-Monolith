@@ -1,6 +1,6 @@
 package com.waregang.receivingservice.receivingprocess;
 
-import com.waregang.receivingservice.common.SkuQuantityDto;
+import com.waregang.receivingservice.common.model.SkuQuantityDto;
 import com.waregang.receivingservice.receivingprocess.dto.ReceivedUnitStructureDto;
 
 import java.util.List;

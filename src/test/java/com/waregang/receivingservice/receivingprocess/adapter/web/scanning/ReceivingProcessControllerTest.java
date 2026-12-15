@@ -3,7 +3,7 @@ package com.waregang.receivingservice.receivingprocess.adapter.web.scanning;
 import com.khinya.exceptionhandling.ExceptionHandlingAutoConfiguration;
 import com.waregang.receivingservice.idempotency.internal.IdempotencyInterceptor;
 import com.waregang.receivingservice.idempotency.internal.WebMvcConfig;
-import com.waregang.receivingservice.common.ReceivingMode;
+import com.waregang.receivingservice.common.model.ReceivingMode;
 import com.waregang.receivingservice.receivingprocess.internal.adapter.web.scanning.ReceivingProcessController;
 import com.waregang.receivingservice.receivingprocess.internal.adapter.web.scanning.dto.ScanContentQuantityRequest;
 import com.waregang.receivingservice.receivingprocess.internal.command.scanning.ReceivingProcessCommandService;

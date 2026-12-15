@@ -13,8 +13,8 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.domain.Hand
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.AsnQueryService;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.serachcriteria.AsnSearchCriteria;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.serachcriteria.AsnUnitSearchCriteria;
-import com.waregang.receivingservice.common.SkuQuantityDto;
-import com.waregang.receivingservice.common.errorcode.ValidationErrorCode;
+import com.waregang.receivingservice.common.model.SkuQuantityDto;
+import com.waregang.receivingservice.common.ValidationErrorCode;
 import com.waregang.receivingservice.security.UserPrincipal;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Past;

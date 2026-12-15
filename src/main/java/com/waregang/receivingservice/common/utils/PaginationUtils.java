@@ -1,4 +1,4 @@
-package com.waregang.receivingservice.common;
+package com.waregang.receivingservice.common.utils;
 
 import lombok.experimental.UtilityClass;
 import org.springframework.data.domain.PageRequest;

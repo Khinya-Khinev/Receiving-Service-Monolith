@@ -1,6 +1,6 @@
 package com.waregang.receivingservice.receivingprocess.internal.infrastructure.query;
 
-import com.waregang.receivingservice.common.PaginationUtils;
+import com.waregang.receivingservice.common.utils.PaginationUtils;
 import com.waregang.receivingservice.receivingprocess.internal.domain.GoodsReceiptJpa;
 import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.criteria.GoodsReceiptSearchCriteria;
 import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.projection.GoodsReceiptSummaryProjection;

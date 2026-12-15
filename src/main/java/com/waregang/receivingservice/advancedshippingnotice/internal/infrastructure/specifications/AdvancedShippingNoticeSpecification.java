@@ -2,7 +2,7 @@ package com.waregang.receivingservice.advancedshippingnotice.internal.infrastruc
 
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AdvancedShippingNoticeJpa;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AdvancedShippingNoticeStatus;
-import com.waregang.receivingservice.common.LikePatternUtils;
+import com.waregang.receivingservice.common.utils.LikePatternUtils;
 import lombok.experimental.UtilityClass;
 import org.springframework.data.jpa.domain.Specification;
 import java.time.Instant;
