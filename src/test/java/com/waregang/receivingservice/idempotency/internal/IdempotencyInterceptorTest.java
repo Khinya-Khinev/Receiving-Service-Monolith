@@ -1,0 +1,248 @@
+package com.waregang.receivingservice.idempotency.internal;
+
+import com.waregang.receivingservice.idempotency.IdempotencyKeyConflictException;
+import com.waregang.receivingservice.idempotency.MissingIdempotencyHeaderException;
+import jakarta.servlet.DispatcherType;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.util.ContentCachingResponseWrapper;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class IdempotencyInterceptorTest {
+
+    private static final String HEADER = "X-Idempotency-Key";
+    private static final String KEY_ATTR = "idempotencyKey";
+    private static final String KEY = "key-abc";
+
+    @Mock private IdempotencyService idempotencyService;
+    @InjectMocks private IdempotencyInterceptor interceptor;
+
+    @Test
+    void preHandle_nonHandlerMethod_returnsTrueWithoutIdempotencyCheck() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/test");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        boolean proceed = interceptor.preHandle(request, response, new Object());
+
+        assertThat(proceed).isTrue();
+        verifyNoInteractions(idempotencyService);
+    }
+
+    @Test
+    void preHandle_getRequest_returnsTrueWithoutIdempotencyCheck() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/test");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        HandlerMethod handler = mock(HandlerMethod.class);
+
+        boolean proceed = interceptor.preHandle(request, response, handler);
+
+        assertThat(proceed).isTrue();
+        verifyNoInteractions(idempotencyService);
+    }
+
+    @Test
+    void preHandle_errorDispatch_returnsTrueWithoutIdempotencyCheck() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/error");
+        request.setDispatcherType(DispatcherType.ERROR);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        HandlerMethod handler = mock(HandlerMethod.class);
+
+        boolean proceed = interceptor.preHandle(request, response, handler);
+
+        assertThat(proceed).isTrue();
+        verifyNoInteractions(idempotencyService);
+    }
+
+    @Test
+    void preHandle_missingHeader_throwsMissingIdempotencyHeaderException() {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/test");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        HandlerMethod handler = mock(HandlerMethod.class);
+
+        assertThatThrownBy(() -> interceptor.preHandle(request, response, handler))
+                .isInstanceOf(MissingIdempotencyHeaderException.class);
+        verifyNoInteractions(idempotencyService);
+    }
+
+    @Test
+    void preHandle_blankHeader_throwsMissingIdempotencyHeaderException() {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/test");
+        request.addHeader(HEADER, "   ");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        HandlerMethod handler = mock(HandlerMethod.class);
+
+        assertThatThrownBy(() -> interceptor.preHandle(request, response, handler))
+                .isInstanceOf(MissingIdempotencyHeaderException.class);
+        verifyNoInteractions(idempotencyService);
+    }
+
+    @Test
+    void preHandle_lockedKey_throwsIdempotencyKeyConflictException() {
+        MockHttpServletRequest request = postWithKey(KEY);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        HandlerMethod handler = mock(HandlerMethod.class);
+        when(idempotencyService.getResponse(KEY)).thenReturn(Optional.of(new IdempotencyLookupResult.Locked()));
+
+        assertThatThrownBy(() -> interceptor.preHandle(request, response, handler))
+                .isInstanceOf(IdempotencyKeyConflictException.class);
+        verify(idempotencyService, never()).tryLock(KEY);
+    }
+
+    @Test
+    void preHandle_cachedJsonHit_replaysOriginalStatusContentTypeAndBody() throws Exception {
+        MockHttpServletRequest request = postWithKey(KEY);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        HandlerMethod handler = mock(HandlerMethod.class);
+        CachedIdempotencyResponse cached = new CachedIdempotencyResponse(201, "application/json", "{\"id\":\"123\"}");
+        when(idempotencyService.getResponse(KEY)).thenReturn(Optional.of(new IdempotencyLookupResult.Hit(cached)));
+
+        boolean proceed = interceptor.preHandle(request, response, handler);
+
+        assertThat(proceed).isFalse();
+        assertThat(response.getStatus()).isEqualTo(201);
+        assertThat(response.getContentType()).startsWith("application/json");
+        assertThat(response.getContentAsString()).isEqualTo("{\"id\":\"123\"}");
+    }
+
+    @Test
+    void preHandle_cachedVoidHit_replaysOriginalStatusWithEmptyBody() throws Exception {
+        MockHttpServletRequest request = postWithKey(KEY);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        HandlerMethod handler = mock(HandlerMethod.class);
+        CachedIdempotencyResponse cached = new CachedIdempotencyResponse(204, null, "");
+        when(idempotencyService.getResponse(KEY)).thenReturn(Optional.of(new IdempotencyLookupResult.Hit(cached)));
+
+        boolean proceed = interceptor.preHandle(request, response, handler);
+
+        assertThat(proceed).isFalse();
+        assertThat(response.getStatus()).isEqualTo(204);
+        assertThat(response.getContentAsString()).isEmpty();
+    }
+
+    @Test
+    void preHandle_tryLockFails_throwsIdempotencyKeyConflictException() {
+        MockHttpServletRequest request = postWithKey(KEY);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        HandlerMethod handler = mock(HandlerMethod.class);
+        when(idempotencyService.getResponse(KEY)).thenReturn(Optional.empty());
+        when(idempotencyService.tryLock(KEY)).thenReturn(false);
+
+        assertThatThrownBy(() -> interceptor.preHandle(request, response, handler))
+                .isInstanceOf(IdempotencyKeyConflictException.class);
+    }
+
+    @Test
+    void preHandle_cacheMissAndLockAcquired_setsAttributeAndReturnsTrue() throws Exception {
+        MockHttpServletRequest request = postWithKey(KEY);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        HandlerMethod handler = mock(HandlerMethod.class);
+        when(idempotencyService.getResponse(KEY)).thenReturn(Optional.empty());
+        when(idempotencyService.tryLock(KEY)).thenReturn(true);
+
+        boolean proceed = interceptor.preHandle(request, response, handler);
+
+        assertThat(proceed).isTrue();
+        assertThat(request.getAttribute(KEY_ATTR)).isEqualTo(KEY);
+    }
+
+    @Test
+    void afterCompletion_void204Success_storesStatusAndEmptyBody() {
+        MockHttpServletRequest request = postWithKey(KEY);
+        request.setAttribute(KEY_ATTR, KEY);
+        MockHttpServletResponse rawResponse = new MockHttpServletResponse();
+        ContentCachingResponseWrapper wrapper = new ContentCachingResponseWrapper(rawResponse);
+        wrapper.setStatus(204);
+        HandlerMethod handler = mock(HandlerMethod.class);
+
+        interceptor.afterCompletion(request, wrapper, handler, null);
+
+        verify(idempotencyService).storeResponse(KEY, new CachedIdempotencyResponse(204, null, ""));
+    }
+
+    @Test
+    void afterCompletion_created201JsonSuccess_storesStatusContentTypeAndBody() throws Exception {
+        MockHttpServletRequest request = postWithKey(KEY);
+        request.setAttribute(KEY_ATTR, KEY);
+        MockHttpServletResponse rawResponse = new MockHttpServletResponse();
+        ContentCachingResponseWrapper wrapper = new ContentCachingResponseWrapper(rawResponse);
+        wrapper.setStatus(201);
+        wrapper.setContentType("application/json");
+        wrapper.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        wrapper.getWriter().write("{\"asnId\":\"abc\"}");
+        HandlerMethod handler = mock(HandlerMethod.class);
+
+        interceptor.afterCompletion(request, wrapper, handler, null);
+
+        verify(idempotencyService).storeResponse(
+                KEY,
+                new CachedIdempotencyResponse(201, "application/json;charset=UTF-8", "{\"asnId\":\"abc\"}")
+        );
+    }
+
+    @Test
+    void afterCompletion_unhandledException_releasesLockInsteadOfCaching() {
+        MockHttpServletRequest request = postWithKey(KEY);
+        request.setAttribute(KEY_ATTR, KEY);
+        MockHttpServletResponse rawResponse = new MockHttpServletResponse();
+        ContentCachingResponseWrapper wrapper = new ContentCachingResponseWrapper(rawResponse);
+        wrapper.setStatus(200);
+        HandlerMethod handler = mock(HandlerMethod.class);
+
+        interceptor.afterCompletion(request, wrapper, handler, new RuntimeException("boom"));
+
+        verify(idempotencyService).releaseLock(KEY);
+        verify(idempotencyService, never()).storeResponse(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void afterCompletion_clientErrorStatus_releasesLockInsteadOfCachingProblemDetail() throws Exception {
+        MockHttpServletRequest request = postWithKey(KEY);
+        request.setAttribute(KEY_ATTR, KEY);
+        MockHttpServletResponse rawResponse = new MockHttpServletResponse();
+        ContentCachingResponseWrapper wrapper = new ContentCachingResponseWrapper(rawResponse);
+        wrapper.setStatus(409);
+        wrapper.setContentType("application/problem+json");
+        wrapper.getWriter().write("{\"status\":409}");
+        HandlerMethod handler = mock(HandlerMethod.class);
+
+        interceptor.afterCompletion(request, wrapper, handler, null);
+
+        verify(idempotencyService).releaseLock(KEY);
+        verify(idempotencyService, never()).storeResponse(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void afterCompletion_noKeyAttribute_doesNothing() {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/test");
+        MockHttpServletResponse rawResponse = new MockHttpServletResponse();
+        ContentCachingResponseWrapper wrapper = new ContentCachingResponseWrapper(rawResponse);
+        HandlerMethod handler = mock(HandlerMethod.class);
+
+        interceptor.afterCompletion(request, wrapper, handler, null);
+
+        verifyNoInteractions(idempotencyService);
+    }
+
+    private static MockHttpServletRequest postWithKey(String key) {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/test");
+        request.addHeader(HEADER, key);
+        return request;
+    }
+}
