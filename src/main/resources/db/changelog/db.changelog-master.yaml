@@ -6,7 +6,11 @@ databaseChangeLog:
   - include:
       file: db/changelog/modules/asn/001-asn.yaml
   - include:
+      file: db/changelog/modules/asn/002-asn-query-indexes.yaml
+  - include:
       file: db/changelog/modules/receiving-process/001-receiving-process.yaml
+  - include:
+      file: db/changelog/modules/receiving-process/002-receiving-process-query-indexes.yaml
   - include:
       file: db/changelog/modules/modulith-events/001-outbox.yaml
   - include:

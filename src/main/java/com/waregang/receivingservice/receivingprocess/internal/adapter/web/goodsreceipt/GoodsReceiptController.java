@@ -53,9 +53,9 @@ public class GoodsReceiptController {
     private final GoodsReceiptQueryService queryService;
 
     private static final Set<String> ALLOWED_SORT_PROPERTIES =
-            Set.of("status", "warehouseId", "gateNumber", "receivingMode");
+            Set.of("id", "status", "warehouseId", "gateNumber", "receivingMode");
     private static final Set<String> ALLOWED_UNIT_SORT_PROPERTIES =
-            Set.of("lpn");
+            Set.of("id", "lpn");
 
     @PostMapping(version = "2")
     @PreAuthorize("hasAuthority('MANAGER')")
@@ -93,7 +93,8 @@ public class GoodsReceiptController {
             @ParameterObject @PageableDefault(
                     size = 10,
                     page = 0,
-                    direction = Sort.Direction.DESC
+                    direction = Sort.Direction.DESC,
+                    sort = "id"
             ) Pageable pageable,
 
             @RequestParam(name = "status", required = false)
@@ -132,7 +133,9 @@ public class GoodsReceiptController {
 
             @ParameterObject @PageableDefault(
                     size = 10,
-                    page = 0
+                    page = 0,
+                    direction = Sort.Direction.ASC,
+                    sort = "lpn"
             ) Pageable pageable,
 
             @Size(max = 50, message = "too long parent LPN")

@@ -3,8 +3,10 @@ package com.waregang.receivingservice.advancedshippingnotice.infrastructure.spec
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.HandlingUnitJpa;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.HandlingUnitType;
 import com.waregang.receivingservice.advancedshippingnotice.internal.infrastructure.specifications.HandlingUnitSpecification;
+import com.waregang.receivingservice.common.LikePatternUtils;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Path;
@@ -75,16 +77,18 @@ class HandlingUnitSpecificationTest {
         Join<HandlingUnitJpa, Object> existingJoin = mock(Join.class);
         Attribute<HandlingUnitJpa, Object> attribute = mock(Attribute.class);
         Path<String> parentLpnPath = mock(Path.class);
+        Expression<String> loweredPath = mock(Expression.class);
         when(attribute.getName()).thenReturn("parentUnit");
         doReturn(attribute).when(existingJoin).getAttribute();
         when(existingJoin.getJoinType()).thenReturn(JoinType.LEFT);
         when(root.getJoins()).thenReturn(Set.of(existingJoin));
         when(existingJoin.<String>get("lpn")).thenReturn(parentLpnPath);
-        when(cb.like(parentLpnPath, "%PALLET%")).thenReturn(predicate);
+        when(cb.lower(parentLpnPath)).thenReturn(loweredPath);
+        when(cb.like(loweredPath, "pallet\\_100%", LikePatternUtils.ESCAPE_CHAR)).thenReturn(predicate);
 
-        Predicate result = HandlingUnitSpecification.hasParentLpn("PALLET").toPredicate(root, query, cb);
+        Predicate result = HandlingUnitSpecification.hasParentLpn("PALLET_100").toPredicate(root, query, cb);
 
         assertThat(result).isSameAs(predicate);
-        verify(cb).like(parentLpnPath, "%PALLET%");
+        verify(cb).like(loweredPath, "pallet\\_100%", LikePatternUtils.ESCAPE_CHAR);
     }
 }

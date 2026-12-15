@@ -23,6 +23,7 @@ import jakarta.persistence.metamodel.EntityType;
 import jakarta.persistence.metamodel.SingularAttribute;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -53,7 +54,7 @@ class HandlingUnitSearchQueryRepositoryTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void searchUnits_pagedSortedWithFilters_appliesOffsetSortAndCountQuery() {
+    void searchUnits_pagedSortedWithFilters_appliesOffsetTieBreakerSortAndCountQuery() {
         CriteriaBuilder cb = mock(CriteriaBuilder.class);
         CriteriaQuery<AsnUnitProjection> query = mock(CriteriaQuery.class);
         CriteriaQuery<Long> countQuery = mock(CriteriaQuery.class);
@@ -79,9 +80,12 @@ class HandlingUnitSearchQueryRepositoryTest {
         doReturn(HandlingUnitJpa.class).when(root).getJavaType();
         EntityType<HandlingUnitJpa> entityType = mock(EntityType.class);
         SingularAttribute<HandlingUnitJpa, String> lpnAttr = mock(SingularAttribute.class);
+        SingularAttribute<HandlingUnitJpa, UUID> idAttr = mock(SingularAttribute.class);
         when(lpnAttr.getPersistentAttributeType()).thenReturn(Attribute.PersistentAttributeType.BASIC);
+        when(idAttr.getPersistentAttributeType()).thenReturn(Attribute.PersistentAttributeType.BASIC);
         doReturn(entityType).when(root).getModel();
         doReturn(lpnAttr).when(entityType).getAttribute("lpn");
+        doReturn(idAttr).when(entityType).getAttribute("id");
         when(root.get(anyString())).thenReturn(path);
         when(countRoot.get(anyString())).thenReturn(path);
         when(path.get(anyString())).thenReturn(childPath);
@@ -109,8 +113,11 @@ class HandlingUnitSearchQueryRepositoryTest {
 
         assertThat(page.getContent()).containsExactly(p1);
         assertThat(page.getTotalElements()).isEqualTo(3L);
+        assertThat(page.getPageable().getSort()).containsExactly(Sort.Order.asc("lpn"), Sort.Order.asc("id"));
         verify(query).where(predicate);
-        verify(query).orderBy(any(List.class));
+        ArgumentCaptor<List<Order>> ordersCaptor = ArgumentCaptor.forClass(List.class);
+        verify(query).orderBy(ordersCaptor.capture());
+        assertThat(ordersCaptor.getValue()).hasSize(2);
         verify(typedQuery).setFirstResult(1);
         verify(typedQuery).setMaxResults(1);
         verify(countQuery).where(predicate);
@@ -118,7 +125,7 @@ class HandlingUnitSearchQueryRepositoryTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void searchUnits_unpagedUnsorted_skipsPaginationAndOrdering() {
+    void searchUnits_unpagedUnsorted_skipsPaginationAndAppliesDefaultOrdering() {
         CriteriaBuilder cb = mock(CriteriaBuilder.class);
         CriteriaQuery<AsnUnitProjection> query = mock(CriteriaQuery.class);
         Root<HandlingUnitJpa> root = mock(Root.class);
@@ -127,12 +134,22 @@ class HandlingUnitSearchQueryRepositoryTest {
         Path<Object> path = mock(Path.class);
         Path<Object> childPath = mock(Path.class);
         CompoundSelection<AsnUnitProjection> selection = mock(CompoundSelection.class);
+        Order order = mock(Order.class);
         Predicate predicate = mock(Predicate.class);
 
         when(entityManager.getCriteriaBuilder()).thenReturn(cb);
         when(cb.createQuery(AsnUnitProjection.class)).thenReturn(query);
         when(query.from(HandlingUnitJpa.class)).thenReturn(root);
         doReturn(parentJoin).when(root).join("parentUnit", JoinType.LEFT);
+        doReturn(HandlingUnitJpa.class).when(root).getJavaType();
+        EntityType<HandlingUnitJpa> entityType = mock(EntityType.class);
+        SingularAttribute<HandlingUnitJpa, String> lpnAttr = mock(SingularAttribute.class);
+        SingularAttribute<HandlingUnitJpa, UUID> idAttr = mock(SingularAttribute.class);
+        when(lpnAttr.getPersistentAttributeType()).thenReturn(Attribute.PersistentAttributeType.BASIC);
+        when(idAttr.getPersistentAttributeType()).thenReturn(Attribute.PersistentAttributeType.BASIC);
+        doReturn(entityType).when(root).getModel();
+        doReturn(lpnAttr).when(entityType).getAttribute("lpn");
+        doReturn(idAttr).when(entityType).getAttribute("id");
         when(root.get(anyString())).thenReturn(path);
         when(path.get(anyString())).thenReturn(childPath);
         when(parentJoin.get(anyString())).thenReturn(childPath);
@@ -141,6 +158,7 @@ class HandlingUnitSearchQueryRepositoryTest {
         when(cb.conjunction()).thenReturn(predicate);
         when(cb.and(any(Predicate.class), any(Predicate.class))).thenReturn(predicate);
         when(cb.equal(any(), eq(asnId))).thenReturn(predicate);
+        when(cb.asc(any(Expression.class), eq(Nulls.NONE))).thenReturn(order);
         when(entityManager.createQuery(query)).thenReturn(typedQuery);
         when(typedQuery.getResultList()).thenReturn(List.of());
 
@@ -151,7 +169,9 @@ class HandlingUnitSearchQueryRepositoryTest {
         );
 
         assertThat(page.getContent()).isEmpty();
-        verify(query, never()).orderBy(any(List.class));
+        ArgumentCaptor<List<Order>> ordersCaptor = ArgumentCaptor.forClass(List.class);
+        verify(query).orderBy(ordersCaptor.capture());
+        assertThat(ordersCaptor.getValue()).hasSize(2);
         verify(typedQuery, never()).setFirstResult(any(Integer.class));
         verify(typedQuery, never()).setMaxResults(any(Integer.class));
     }

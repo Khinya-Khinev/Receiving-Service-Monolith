@@ -8,14 +8,14 @@ import org.springframework.data.repository.query.Param;
 import java.util.UUID;
 
 public interface ContentRepositoryJpa extends JpaRepository<ContentJpa, UUID> {
-    // TODO: Add index covering sku (or (container_unit_id, sku)) if SKU validation grows under high content volume.
+
     @Query("""
-            SELECT
-                CASE WHEN COUNT(c) > 0 THEN true
-                ELSE false END
-            FROM ContentJpa c
-            JOIN c.containerUnit hu
-            WHERE c.sku = :sku AND hu.asn.id = :asnId
+            SELECT EXISTS (
+                SELECT 1
+                FROM ContentJpa c
+                JOIN c.containerUnit hu
+                WHERE c.sku = :sku AND hu.asn.id = :asnId
+            )
             """)
     boolean existsBySkuAndAsn_Id(@Param("sku") String sku,
                                  @Param("asnId") UUID asnId);

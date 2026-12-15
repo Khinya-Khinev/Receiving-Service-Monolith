@@ -11,6 +11,7 @@ import jakarta.persistence.criteria.CompoundSelection;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.From;
 import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
@@ -21,6 +22,7 @@ import jakarta.persistence.metamodel.SingularAttribute;
 import jakarta.persistence.criteria.Nulls;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -54,7 +56,7 @@ class AsnSearchQueryRepositoryTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void searchSummaries_pagedSortedWithFilters_appliesOffsetSortAndCountQuery() {
+    void searchSummaries_pagedSortedWithFilters_appliesOffsetTieBreakerSortAndCountQuery() {
         CriteriaBuilder cb = mock(CriteriaBuilder.class);
         CriteriaQuery<AsnSummaryProjection> query = mock(CriteriaQuery.class);
         CriteriaQuery<Long> countQuery = mock(CriteriaQuery.class);
@@ -78,9 +80,12 @@ class AsnSearchQueryRepositoryTest {
         doReturn(AdvancedShippingNoticeJpa.class).when(root).getJavaType();
         EntityType<AdvancedShippingNoticeJpa> entityType = mock(EntityType.class);
         SingularAttribute<AdvancedShippingNoticeJpa, String> vendorAttr = mock(SingularAttribute.class);
+        SingularAttribute<AdvancedShippingNoticeJpa, UUID> idAttr = mock(SingularAttribute.class);
         when(vendorAttr.getPersistentAttributeType()).thenReturn(Attribute.PersistentAttributeType.BASIC);
+        when(idAttr.getPersistentAttributeType()).thenReturn(Attribute.PersistentAttributeType.BASIC);
         doReturn(entityType).when(root).getModel();
         doReturn(vendorAttr).when(entityType).getAttribute("vendorName");
+        doReturn(idAttr).when(entityType).getAttribute("id");
         when(root.get(anyString())).thenReturn(path);
         when(countRoot.get(anyString())).thenReturn(path);
         when(path.get(anyString())).thenReturn(childPath);
@@ -110,8 +115,14 @@ class AsnSearchQueryRepositoryTest {
 
         assertThat(page.getContent()).containsExactly(p1, p2);
         assertThat(page.getTotalElements()).isEqualTo(7L);
+        assertThat(page.getPageable().getSort()).containsExactly(
+                Sort.Order.asc("vendorName"),
+                Sort.Order.asc("id")
+        );
         verify(query).where(predicate);
-        verify(query).orderBy(any(List.class));
+        ArgumentCaptor<List<Order>> ordersCaptor = ArgumentCaptor.forClass(List.class);
+        verify(query).orderBy(ordersCaptor.capture());
+        assertThat(ordersCaptor.getValue()).hasSize(2);
         verify(typedQuery).setFirstResult(2);
         verify(typedQuery).setMaxResults(2);
         verify(countQuery).where(predicate);
@@ -119,7 +130,7 @@ class AsnSearchQueryRepositoryTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void searchSummaries_unpagedUnsortedNullPredicate_skipsPaginationOrderingAndWhere() {
+    void searchSummaries_unpagedUnsortedNullPredicate_skipsPaginationAndAppliesDefaultOrdering() {
         CriteriaBuilder cb = mock(CriteriaBuilder.class);
         CriteriaQuery<AsnSummaryProjection> query = mock(CriteriaQuery.class);
         Root<AdvancedShippingNoticeJpa> root = mock(Root.class);
@@ -127,13 +138,23 @@ class AsnSearchQueryRepositoryTest {
         Path<Object> path = mock(Path.class);
         Path<Object> childPath = mock(Path.class);
         CompoundSelection<AsnSummaryProjection> selection = mock(CompoundSelection.class);
+        Order order = mock(Order.class);
 
         when(entityManager.getCriteriaBuilder()).thenReturn(cb);
         when(cb.createQuery(AsnSummaryProjection.class)).thenReturn(query);
         when(query.from(AdvancedShippingNoticeJpa.class)).thenReturn(root);
+
+        doReturn(AdvancedShippingNoticeJpa.class).when(root).getJavaType();
+        EntityType<AdvancedShippingNoticeJpa> entityType = mock(EntityType.class);
+        SingularAttribute<AdvancedShippingNoticeJpa, UUID> idAttr = mock(SingularAttribute.class);
+        when(idAttr.getPersistentAttributeType()).thenReturn(Attribute.PersistentAttributeType.BASIC);
+        doReturn(idAttr).when(entityType).getAttribute("id");
+        doReturn(entityType).when(root).getModel();
+
         when(root.get(anyString())).thenReturn(path);
         when(path.get(anyString())).thenReturn(childPath);
         when(cb.construct(eq(AsnSummaryProjection.class), any(), any(), any(), any(), any(), any())).thenReturn(selection);
+        when(cb.desc(any(Expression.class), eq(Nulls.NONE))).thenReturn(order);
         when(entityManager.createQuery(query)).thenReturn(typedQuery);
         when(typedQuery.getResultList()).thenReturn(List.of());
 
@@ -141,8 +162,9 @@ class AsnSearchQueryRepositoryTest {
         Page<AsnSummaryProjection> page = repository.searchSummaries(criteria, Pageable.unpaged());
 
         assertThat(page.getContent()).isEmpty();
+        assertThat(page.getPageable().getSort()).containsExactly(Sort.Order.desc("id"));
         verify(query, never()).where(any(Predicate.class));
-        verify(query, never()).orderBy(any(List.class));
+        verify(query).orderBy(any(List.class));
         verify(typedQuery, never()).setFirstResult(any(Integer.class));
         verify(typedQuery, never()).setMaxResults(any(Integer.class));
     }

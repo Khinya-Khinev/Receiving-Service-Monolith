@@ -3,8 +3,10 @@ package com.waregang.receivingservice.advancedshippingnotice.infrastructure.spec
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AdvancedShippingNoticeJpa;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AdvancedShippingNoticeStatus;
 import com.waregang.receivingservice.advancedshippingnotice.internal.infrastructure.specifications.AdvancedShippingNoticeSpecification;
+import com.waregang.receivingservice.common.LikePatternUtils;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
@@ -105,13 +107,15 @@ class AdvancedShippingNoticeSpecificationTest {
                 .toPredicate(root, query, criteriaBuilder)).isSameAs(predicate);
 
         Path<String> vendorPath = mock(Path.class);
+        Expression<String> loweredPath = mock(Expression.class);
         when(root.<String>get("vendorName")).thenReturn(vendorPath);
-        when(criteriaBuilder.like(vendorPath, "%Acme%")).thenReturn(predicate);
+        when(criteriaBuilder.lower(vendorPath)).thenReturn(loweredPath);
+        when(criteriaBuilder.like(loweredPath, "acme\\%%", LikePatternUtils.ESCAPE_CHAR)).thenReturn(predicate);
 
-        Predicate result = AdvancedShippingNoticeSpecification.hasVendorName("Acme")
+        Predicate result = AdvancedShippingNoticeSpecification.hasVendorName("Acme%")
                 .toPredicate(root, query, criteriaBuilder);
 
         assertThat(result).isSameAs(predicate);
-        verify(criteriaBuilder).like(vendorPath, "%Acme%");
+        verify(criteriaBuilder).like(loweredPath, "acme\\%%", LikePatternUtils.ESCAPE_CHAR);
     }
 }

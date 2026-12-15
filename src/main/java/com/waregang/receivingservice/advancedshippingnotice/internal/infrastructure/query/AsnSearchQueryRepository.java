@@ -3,6 +3,7 @@ package com.waregang.receivingservice.advancedshippingnotice.internal.infrastruc
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AdvancedShippingNoticeJpa;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.serachcriteria.AsnSearchCriteria;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnSummaryProjection;
+import com.waregang.receivingservice.common.PaginationUtils;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -12,6 +13,7 @@ import jakarta.persistence.criteria.Root;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.query.QueryUtils;
 import org.springframework.data.support.PageableExecutionUtils;
@@ -25,9 +27,13 @@ import static com.waregang.receivingservice.advancedshippingnotice.internal.infr
 @Repository
 public class AsnSearchQueryRepository {
 
+    private static final Sort DEFAULT_SORT = Sort.by(Sort.Order.desc(PaginationUtils.ID_PROPERTY));
+
     private final EntityManager entityManager;
 
     public Page<AsnSummaryProjection> searchSummaries(AsnSearchCriteria criteria, Pageable pageable) {
+        Pageable effectivePageable = PaginationUtils.withDeterministicSort(pageable, DEFAULT_SORT);
+
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         CriteriaQuery<AsnSummaryProjection> query = cb.createQuery(AsnSummaryProjection.class);
         Root<AdvancedShippingNoticeJpa> root = query.from(AdvancedShippingNoticeJpa.class);
@@ -49,19 +55,16 @@ public class AsnSearchQueryRepository {
             query.where(predicate);
         }
 
-        // TODO: Add deterministic fallback ORDER BY (e.g., root.get("id")) when unsorted or sorted on non-unique columns.
-        if (pageable.getSort().isSorted()) {
-            query.orderBy(QueryUtils.toOrders(pageable.getSort(), root, cb));
-        }
+        query.orderBy(QueryUtils.toOrders(effectivePageable.getSort(), root, cb));
 
         TypedQuery<AsnSummaryProjection> typedQuery = entityManager.createQuery(query);
-        if (pageable.isPaged()) {
-            typedQuery.setFirstResult((int) pageable.getOffset());
-            typedQuery.setMaxResults(pageable.getPageSize());
+        if (effectivePageable.isPaged()) {
+            typedQuery.setFirstResult((int) effectivePageable.getOffset());
+            typedQuery.setMaxResults(effectivePageable.getPageSize());
         }
 
         List<AsnSummaryProjection> content = typedQuery.getResultList();
-        return PageableExecutionUtils.getPage(content, pageable, () -> countMatching(cb, spec));
+        return PageableExecutionUtils.getPage(content, effectivePageable, () -> countMatching(cb, spec));
     }
 
     private Specification<AdvancedShippingNoticeJpa> buildSpecification(AsnSearchCriteria criteria) {
