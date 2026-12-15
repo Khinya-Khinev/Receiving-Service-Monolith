@@ -45,9 +45,9 @@ public class AdvancedShippingNoticeController {
     private final AsnQueryService queryService;
 
     private static final Set<String> ALLOWED_SORT_PROPERTIES =
-            Set.of("arrivalTimeline.expected", "arrivalTimeline.actual", "status", "vendorName", "receivingMode");
+            Set.of("id", "arrivalTimeline.expected", "arrivalTimeline.actual", "status", "vendorName", "receivingMode");
     private static final Set<String> ALLOWED_UNIT_SORT_PROPERTIES =
-            Set.of("lpn", "type");
+            Set.of("id", "lpn", "type");
 
     @PreAuthorize("hasAuthority('MANAGER')")
     @PostMapping(version = "2")
@@ -127,7 +127,9 @@ public class AdvancedShippingNoticeController {
 
             @ParameterObject @PageableDefault(
                     size = 10,
-                    page = 0)
+                    page = 0,
+                    direction = Sort.Direction.ASC,
+                    sort = "lpn")
             Pageable pageable,
 
             @RequestParam(name = "type", required = false)

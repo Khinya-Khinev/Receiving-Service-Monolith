@@ -2,6 +2,7 @@ package com.waregang.receivingservice.advancedshippingnotice.internal.infrastruc
 
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AdvancedShippingNoticeJpa;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AdvancedShippingNoticeStatus;
+import com.waregang.receivingservice.common.LikePatternUtils;
 import lombok.experimental.UtilityClass;
 import org.springframework.data.jpa.domain.Specification;
 import java.time.Instant;
@@ -41,7 +42,11 @@ public class AdvancedShippingNoticeSpecification {
             if (vendorName == null || vendorName.isBlank()) {
                 return criteriaBuilder.conjunction();
             }
-            return criteriaBuilder.like(root.get("vendorName"), "%" + vendorName + "%");
+            return criteriaBuilder.like(
+                    criteriaBuilder.lower(root.get("vendorName")),
+                    LikePatternUtils.toLowerPrefixPattern(vendorName),
+                    LikePatternUtils.ESCAPE_CHAR
+            );
         };
     }
 }

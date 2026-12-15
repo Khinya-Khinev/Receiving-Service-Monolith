@@ -32,7 +32,6 @@ public interface AsnQueryRepository extends Repository<AdvancedShippingNoticeJpa
             """)
     Optional<AsnSummaryProjection> findSummaryById(@Param("asnId") UUID asnId);
 
-    // TODO: Optimize correlated scalar subqueries (evaluate single aggregate query or materialized summary totals).
     @Query("""
             SELECT
                 a.id,
@@ -41,10 +40,19 @@ public interface AsnQueryRepository extends Repository<AdvancedShippingNoticeJpa
                 a.status,
                 a.arrivalTimeline.expected,
                 a.arrivalTimeline.actual,
-                (SELECT COUNT(hu) FROM HandlingUnitJpa hu WHERE hu.asn.id = a.id),
-                (SELECT COALESCE(SUM(c.quantity), 0L) FROM ContentJpa c WHERE c.containerUnit.asn.id = a.id)
+                COUNT(DISTINCT hu.id),
+                COALESCE(SUM(c.quantity), 0L)
             FROM AdvancedShippingNoticeJpa a
+            LEFT JOIN HandlingUnitJpa hu ON hu.asn = a
+            LEFT JOIN ContentJpa c ON c.containerUnit = hu
             WHERE a.id = :asnId
+            GROUP BY
+                a.id,
+                a.asnNumber,
+                a.vendorName,
+                a.status,
+                a.arrivalTimeline.expected,
+                a.arrivalTimeline.actual
             """)
     Optional<AsnExpectedSummaryProjection> findExpectedSummaryById(@Param("asnId") UUID asnId);
 

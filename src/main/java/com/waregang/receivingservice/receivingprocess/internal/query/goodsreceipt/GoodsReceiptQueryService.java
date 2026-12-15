@@ -1,20 +1,25 @@
 package com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt;
 
 import com.khinya.exceptionhandling.application.AppException;
+import com.waregang.receivingservice.common.LikePatternUtils;
+import com.waregang.receivingservice.common.PaginationUtils;
 import com.waregang.receivingservice.common.SkuQuantityDto;
 import com.waregang.receivingservice.common.errorcode.ReceivingErrorCode;
 import com.waregang.receivingservice.receivingprocess.ReceivingTotalsApi;
 import com.waregang.receivingservice.receivingprocess.dto.ReceivedTotalsDto;
 import com.waregang.receivingservice.receivingprocess.internal.infrastructure.query.GoodsReceiptQueryRepository;
+import com.waregang.receivingservice.receivingprocess.internal.infrastructure.query.GoodsReceiptSearchQueryRepository;
 import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.criteria.GoodsReceiptSearchCriteria;
 import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.projection.GoodsReceiptDetailsProjection;
 import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.projection.GoodsReceiptSummaryProjection;
 import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.projection.ReceivedContentDetailsProjection;
+import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.projection.ReceivedTotalsProjection;
 import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.projection.ReceivedUnitDetailsProjection;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,15 +31,20 @@ import java.util.UUID;
 public class GoodsReceiptQueryService implements ReceivingTotalsApi {
 
     private static final String RECEIPT_ID = "receipt_id";
+    private static final Sort DEFAULT_UNIT_SORT = Sort.by(
+            Sort.Order.asc("lpn"),
+            Sort.Order.asc(PaginationUtils.ID_PROPERTY)
+    );
 
     private final GoodsReceiptQueryRepository goodsReceiptQueryRepository;
+    private final GoodsReceiptSearchQueryRepository goodsReceiptSearchQueryRepository;
 
     @Transactional(readOnly = true)
     public Page<GoodsReceiptSummaryProjection> findGoodsReceipts(
             GoodsReceiptSearchCriteria criteria,
             Pageable pageable
     ) {
-        return goodsReceiptQueryRepository.findProjectedAll(criteria, pageable);
+        return goodsReceiptSearchQueryRepository.searchSummaries(criteria, pageable);
     }
 
     @Transactional(readOnly = true)
@@ -54,11 +64,17 @@ public class GoodsReceiptQueryService implements ReceivingTotalsApi {
             Pageable pageable
     ) {
         ensureReceiptExists(receiptId);
+        Pageable effectivePageable = PaginationUtils.withDeterministicSort(pageable, DEFAULT_UNIT_SORT);
 
         if (parentLpn == null || parentLpn.isBlank()) {
-            return goodsReceiptQueryRepository.findUnitDetailsPageByReceiptId(receiptId, pageable);
+            return goodsReceiptQueryRepository.findUnitDetailsPageByReceiptId(receiptId, effectivePageable);
         }
-        return goodsReceiptQueryRepository.findUnitDetailsPageByReceiptIdAndParentLpn(receiptId, parentLpn, pageable);
+        String parentLpnPrefix = LikePatternUtils.toLowerPrefixPattern(parentLpn);
+        return goodsReceiptQueryRepository.findUnitDetailsPageByReceiptIdAndParentLpn(
+                receiptId,
+                parentLpnPrefix,
+                effectivePageable
+        );
     }
 
     @Transactional(readOnly = true)
@@ -79,13 +95,11 @@ public class GoodsReceiptQueryService implements ReceivingTotalsApi {
         return contents;
     }
 
-    // TODO: Optimize received totals query (currently runs two separate aggregate queries per ASN summary).
     @Override
     @Transactional(readOnly = true)
     public ReceivedTotalsDto findReceivedTotalsByAsnId(UUID asnId) {
-        long receivedHandlingUnits = goodsReceiptQueryRepository.countReceivedUnitsByAsnId(asnId);
-        long receivedQty = goodsReceiptQueryRepository.sumReceivedQuantityByAsnId(asnId);
-        return new ReceivedTotalsDto(receivedHandlingUnits, receivedQty);
+        ReceivedTotalsProjection totals = goodsReceiptQueryRepository.findReceivedTotalsByAsnId(asnId);
+        return new ReceivedTotalsDto(totals.receivedHandlingUnits(), totals.receivedQty());
     }
 
     private void ensureReceiptExists(UUID receiptId) {

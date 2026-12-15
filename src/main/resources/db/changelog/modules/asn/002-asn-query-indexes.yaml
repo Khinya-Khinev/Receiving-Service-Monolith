@@ -1,0 +1,19 @@
+databaseChangeLog:
+  - changeSet:
+      id: asn-004-query-indexes
+      author: khinya-khinev
+      changes:
+        - createIndex:
+            indexName: idx_contents_sku_container_unit_id
+            tableName: contents
+            columns:
+              - column:
+                  name: sku
+              - column:
+                  name: container_unit_id
+        - sql:
+            dbms: postgresql
+            sql: create index idx_handling_units_lower_lpn_prefix on handling_units (lower(lpn) varchar_pattern_ops)
+        - sql:
+            dbms: postgresql
+            sql: create index idx_asn_lower_vendor_name_prefix on asn (lower(vendor_name) varchar_pattern_ops)

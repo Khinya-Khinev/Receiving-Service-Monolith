@@ -1,0 +1,16 @@
+databaseChangeLog:
+  - changeSet:
+      id: receiving-005-query-indexes
+      author: khinya-khinev
+      changes:
+        - createIndex:
+            indexName: idx_goods_receipts_warehouse_status
+            tableName: goods_receipts
+            columns:
+              - column:
+                  name: warehouse_id
+              - column:
+                  name: receiving_status
+        - sql:
+            dbms: postgresql
+            sql: create index idx_rhu_lower_lpn_prefix on received_handling_units (lower(lpn) varchar_pattern_ops)

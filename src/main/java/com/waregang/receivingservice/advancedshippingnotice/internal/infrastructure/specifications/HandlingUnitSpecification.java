@@ -2,6 +2,7 @@ package com.waregang.receivingservice.advancedshippingnotice.internal.infrastruc
 
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.HandlingUnitJpa;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.HandlingUnitType;
+import com.waregang.receivingservice.common.LikePatternUtils;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Root;
@@ -27,13 +28,16 @@ public class HandlingUnitSpecification {
         };
     }
 
-    // TODO: Optimize leading-wildcard LIKE '%...%' (add pg_trgm GIN index or prefix/exact match) and escape LIKE wildcards.
     public static Specification<HandlingUnitJpa> hasParentLpn(@Nullable String parentLpn) {
         return (root, _, cb) -> {
             if (parentLpn == null || parentLpn.isBlank()) {
                 return cb.conjunction();
             }
-            return cb.like(getOrJoinParent(root).get("lpn"), "%" + parentLpn + "%");
+            return cb.like(
+                    cb.lower(getOrJoinParent(root).get("lpn")),
+                    LikePatternUtils.toLowerPrefixPattern(parentLpn),
+                    LikePatternUtils.ESCAPE_CHAR
+            );
         };
     }
 
