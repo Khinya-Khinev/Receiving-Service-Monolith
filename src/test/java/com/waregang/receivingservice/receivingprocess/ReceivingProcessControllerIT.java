@@ -64,7 +64,7 @@ class ReceivingProcessControllerIT extends BaseIT {
                         new CreateUnitRequest("BOX", boxLpn, palletLpn)
                 ),
                 List.of(new CreateContentRequest(boxLpn, sku, 10L))
-        ).toCommand());
+        ).toCommand(), WAREHOUSE_ID);
 
         UserPrincipal manager = UserPrincipalMother.managerOnly(WAREHOUSE_ID);
         UserPrincipal worker = UserPrincipalMother.worker(WAREHOUSE_ID);

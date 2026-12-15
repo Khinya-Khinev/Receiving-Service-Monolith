@@ -78,11 +78,9 @@ class GoodsReceiptCommandServiceTest {
         when(workerSessionRepository.existsByReceiptIdAndStatus(receiptId, WorkerReceivingSessionStatus.IN_PROCESS))
                 .thenReturn(false);
 
-        commandService.closeReceiving(new CloseReceivingCommand(receiptId, MANAGER_ID));
+        commandService.closeReceiving(new CloseReceivingCommand(receiptId, MANAGER_ID, WAREHOUSE_ID));
 
         assertThat(receipt.getStatus()).isEqualTo(GoodsReceiptStatus.CLOSED);
-        verify(asnReceivingPort).closeAsn(receipt.getAsnId());
-        verify(goodsReceiptRepositoryJpa).save(receipt);
         verify(asnReceivingPort).closeAsn(receipt.getAsnId());
         verify(goodsReceiptRepositoryJpa).save(receipt);
         verify(eventPublisher).publishEvent(any(ClosedGoodsReceiptEvent.class));
@@ -93,7 +91,7 @@ class GoodsReceiptCommandServiceTest {
         UUID receiptId = UUID.randomUUID();
         when(goodsReceiptRepositoryJpa.findWithLockById(receiptId)).thenReturn(Optional.empty());
 
-        CloseReceivingCommand command = new CloseReceivingCommand(receiptId, MANAGER_ID);
+        CloseReceivingCommand command = new CloseReceivingCommand(receiptId, MANAGER_ID, WAREHOUSE_ID);
 
         assertThatThrownBy(() -> commandService.closeReceiving(command))
                 .isInstanceOf(AppException.class)
@@ -103,12 +101,27 @@ class GoodsReceiptCommandServiceTest {
     }
 
     @Test
+    void closeReceiving_differentWarehouse_throwsWarehouseMismatchAndNeverTouchesSessionsOrAsn() {
+        UUID receiptId = UUID.randomUUID();
+        GoodsReceiptJpa receipt = GoodsReceiptMother.openReceipt(UUID.randomUUID(), MANAGER_ID);
+        when(goodsReceiptRepositoryJpa.findWithLockById(receiptId)).thenReturn(Optional.of(receipt));
+
+        CloseReceivingCommand command = new CloseReceivingCommand(receiptId, MANAGER_ID, "WH-999");
+
+        assertThatThrownBy(() -> commandService.closeReceiving(command))
+                .isInstanceOf(AppException.class)
+                .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.WAREHOUSE_MISMATCH);
+
+        verifyNoInteractions(workerSessionRepository, asnReceivingPort, eventPublisher);
+    }
+
+    @Test
     void closeReceiving_receiptNotInOpenStatus_throwsAppException() {
         UUID receiptId = UUID.randomUUID();
         GoodsReceiptJpa receipt = GoodsReceiptMother.closedReceipt(UUID.randomUUID());
         when(goodsReceiptRepositoryJpa.findWithLockById(receiptId)).thenReturn(Optional.of(receipt));
 
-        CloseReceivingCommand command = new CloseReceivingCommand(receiptId, MANAGER_ID);
+        CloseReceivingCommand command = new CloseReceivingCommand(receiptId, MANAGER_ID, WAREHOUSE_ID);
 
         assertThatThrownBy(() -> commandService.closeReceiving(command))
                 .isInstanceOf(AppException.class)
@@ -125,7 +138,7 @@ class GoodsReceiptCommandServiceTest {
         when(workerSessionRepository.existsByReceiptIdAndStatus(receiptId, WorkerReceivingSessionStatus.IN_PROCESS))
                 .thenReturn(true);
 
-        CloseReceivingCommand command = new CloseReceivingCommand(receiptId, MANAGER_ID);
+        CloseReceivingCommand command = new CloseReceivingCommand(receiptId, MANAGER_ID, WAREHOUSE_ID);
 
         assertThatThrownBy(() -> commandService.closeReceiving(command))
                 .isInstanceOf(AppException.class)

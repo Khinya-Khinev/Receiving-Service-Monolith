@@ -8,5 +8,6 @@ public record AsnSearchCriteria(
         Instant fromDate,
         Instant toDate,
         AdvancedShippingNoticeStatus status,
-        String vendorName
+        String vendorName,
+        String warehouseId
 ) {}

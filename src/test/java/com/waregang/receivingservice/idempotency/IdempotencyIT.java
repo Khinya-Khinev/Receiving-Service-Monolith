@@ -123,7 +123,7 @@ class IdempotencyIT extends BaseIT {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         UserPrincipal manager = UserPrincipalMother.manager(WAREHOUSE_ID);
         String asnNumber = "ASN-" + suffix;
-        asnCommandService.createAsn(validCreateAsnRequest(suffix).toCommand());
+        asnCommandService.createAsn(validCreateAsnRequest(suffix).toCommand(), WAREHOUSE_ID);
         UUID receiptId = goodsReceiptCommandService.startReceiving(
                 new StartReceivingCommand(asnNumber, "GATE-1", ReceivingMode.ASN_MATCHING, manager.id(), WAREHOUSE_ID)
         ).receiptId();
@@ -154,7 +154,7 @@ class IdempotencyIT extends BaseIT {
         UserPrincipal manager = UserPrincipalMother.manager(WAREHOUSE_ID);
         UserPrincipal worker = UserPrincipalMother.worker(WAREHOUSE_ID);
         String asnNumber = "ASN-" + suffix;
-        asnCommandService.createAsn(validCreateAsnRequest(suffix).toCommand());
+        asnCommandService.createAsn(validCreateAsnRequest(suffix).toCommand(), WAREHOUSE_ID);
         UUID receiptId = goodsReceiptCommandService.startReceiving(
                 new StartReceivingCommand(asnNumber, "GATE-1", ReceivingMode.ASN_MATCHING, manager.id(), WAREHOUSE_ID)
         ).receiptId();

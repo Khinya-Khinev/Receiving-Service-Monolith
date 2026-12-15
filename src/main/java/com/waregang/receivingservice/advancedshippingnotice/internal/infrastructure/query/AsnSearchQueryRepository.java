@@ -72,7 +72,8 @@ public class AsnSearchQueryRepository {
                 .where(expectedArrivalAfter(criteria.fromDate()))
                 .and(expectedArrivalBefore(criteria.toDate()))
                 .and(hasStatus(criteria.status()))
-                .and(hasVendorName(criteria.vendorName()));
+                .and(hasVendorName(criteria.vendorName()))
+                .and(hasWarehouseId(criteria.warehouseId()));
     }
 
     private long countMatching(CriteriaBuilder cb, Specification<AdvancedShippingNoticeJpa> spec) {

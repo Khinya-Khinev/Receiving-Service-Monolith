@@ -130,7 +130,7 @@ class GoodsReceiptControllerTest {
 
     @Test
     void closeReceiving_validReceiptId_returns200() {
-        CloseReceivingCommand expectedCommand = new CloseReceivingCommand(RECEIPT_ID, manager.id());
+        CloseReceivingCommand expectedCommand = new CloseReceivingCommand(RECEIPT_ID, manager.id(), WAREHOUSE_ID);
         doNothing().when(commandService).closeReceiving(expectedCommand);
 
         mockMvcTester.post().with(csrf())
@@ -180,7 +180,7 @@ class GoodsReceiptControllerTest {
                 List.of(new ReceivedUnitDetailsProjection(UNIT_ID, "LPN-001", null)),
                 List.of(new ReceivedContentDetailsProjection("LPN-001", "SKU-001", 5L))
         );
-        when(queryService.getReceiptDetails(RECEIPT_ID)).thenReturn(projection);
+        when(queryService.getReceiptDetails(RECEIPT_ID, WAREHOUSE_ID)).thenReturn(projection);
 
         var bodyJson = mockMvcTester.get()
                 .uri(BASE_URL + "/{receipt-id}/received-units", RECEIPT_ID)
@@ -198,7 +198,7 @@ class GoodsReceiptControllerTest {
     @Test
     void getReceivedUnits_v3_validParams_returns200() {
         ReceivedUnitDetailsProjection unit = new ReceivedUnitDetailsProjection(UNIT_ID, "LPN-002", "LPN-001");
-        when(queryService.getReceivedUnits(eq(RECEIPT_ID), eq("LPN-001"), any(Pageable.class)))
+        when(queryService.getReceivedUnits(eq(RECEIPT_ID), eq("LPN-001"), any(Pageable.class), eq(WAREHOUSE_ID)))
                 .thenReturn(new PageImpl<>(List.of(unit)));
 
         var bodyJson = mockMvcTester.get()
@@ -214,7 +214,7 @@ class GoodsReceiptControllerTest {
 
     @Test
     void getReceivedUnitContents_v3_existingUnit_returns200() {
-        when(queryService.getReceivedUnitContents(RECEIPT_ID, UNIT_ID))
+        when(queryService.getReceivedUnitContents(RECEIPT_ID, UNIT_ID, WAREHOUSE_ID))
                 .thenReturn(List.of(new SkuQuantityDto("SKU-001", 5L)));
 
         var bodyJson = mockMvcTester.get()

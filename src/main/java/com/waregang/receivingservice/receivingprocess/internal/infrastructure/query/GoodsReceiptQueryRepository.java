@@ -12,11 +12,15 @@ import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface GoodsReceiptQueryRepository extends Repository<GoodsReceiptJpa, UUID> {
 
     boolean existsById(UUID receiptId);
+
+    @Query("SELECT g.warehouseId FROM GoodsReceiptJpa g WHERE g.id = :receiptId")
+    Optional<String> findWarehouseIdById(@Param("receiptId") UUID receiptId);
 
     // Unit type is omitted from received unit projections until received_handling_units stores a type.
     @Query("""
@@ -95,11 +99,17 @@ public interface GoodsReceiptQueryRepository extends Repository<GoodsReceiptJpa,
                 c.sku,
                 c.quantity
             FROM ReceivedContentJpa c
+            JOIN GoodsReceiptJpa gr ON c.containerUnit.receiptId = gr.id
             WHERE c.containerUnit.id = :unitId
               AND c.containerUnit.receiptId = :receiptId
+              AND gr.warehouseId = :warehouseId
             ORDER BY c.sku
             """)
-    List<SkuQuantityDto> findUnitContents(@Param("receiptId") UUID receiptId, @Param("unitId") UUID unitId);
+    List<SkuQuantityDto> findUnitContents(
+            @Param("receiptId") UUID receiptId,
+            @Param("unitId") UUID unitId,
+            @Param("warehouseId") String warehouseId
+    );
 
     @Query("""
             SELECT

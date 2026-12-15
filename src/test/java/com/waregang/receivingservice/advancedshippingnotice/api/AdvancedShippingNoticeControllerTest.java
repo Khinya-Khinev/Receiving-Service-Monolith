@@ -20,10 +20,14 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.query.proje
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnUnitProjection;
 import com.waregang.receivingservice.common.SkuQuantityDto;
 import com.waregang.receivingservice.common.errorcode.AsnErrorCode;
+import com.waregang.receivingservice.common.errorcode.ReceivingErrorCode;
 import com.waregang.receivingservice.idempotency.internal.IdempotencyInterceptor;
 import com.waregang.receivingservice.idempotency.internal.WebMvcConfig;
+import com.waregang.receivingservice.security.UserPrincipal;
 import com.waregang.receivingservice.security.configuration.SessionAuthenticationLoggingFilter;
 import com.waregang.receivingservice.security.configuration.SecurityConfiguration;
+import com.waregang.receivingservice.testutils.mothers.UserPrincipalMother;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
@@ -34,6 +38,8 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -46,6 +52,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -92,10 +100,17 @@ class AdvancedShippingNoticeControllerTest {
     @MockitoBean
     private AsnQueryService queryService;
 
+    @BeforeEach
+    void setSecurityContext() {
+        UserPrincipal manager = UserPrincipalMother.manager(WAREHOUSE_ID);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(manager, null, manager.authorities()));
+    }
+
     @Test
     void createAsn_validRequest_returns201() {
         CreateAsnRequest request = givenValidCreateAsnRequest();
-        when(commandService.createAsn(any(CreateAsnCommand.class))).thenReturn(ASN_ID);
+        when(commandService.createAsn(any(CreateAsnCommand.class), eq(WAREHOUSE_ID))).thenReturn(ASN_ID);
 
         mockMvcTester.post().with(csrf())
                 .uri(V2_BASE_URL)
@@ -105,6 +120,20 @@ class AdvancedShippingNoticeControllerTest {
                 .hasStatus(HttpStatus.CREATED)
                 .bodyJson()
                 .extractingPath("$.asnId").isEqualTo(ASN_ID.toString());
+    }
+
+    @Test
+    void createAsn_warehouseMismatch_returns409() {
+        CreateAsnRequest request = givenValidCreateAsnRequest();
+        when(commandService.createAsn(any(CreateAsnCommand.class), eq(WAREHOUSE_ID)))
+                .thenThrow(AppException.of(ReceivingErrorCode.WAREHOUSE_MISMATCH));
+
+        mockMvcTester.post().with(csrf())
+                .uri(V2_BASE_URL)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonMapper.writeValueAsString(request))
+                .assertThat()
+                .hasStatus(HttpStatus.CONFLICT);
     }
 
     @Test
@@ -184,6 +213,9 @@ class AdvancedShippingNoticeControllerTest {
                 .hasStatus(HttpStatus.OK)
                 .bodyJson();
 
+        verify(queryService).search(any(Pageable.class), eq(new AsnSearchCriteria(
+                PAST_DATE, PAST_TO_DATE, AdvancedShippingNoticeStatus.EXPECTED, VENDOR_NAME, WAREHOUSE_ID
+        )));
         body.extractingPath("$.content[0].id").isEqualTo(ASN_ID.toString());
         body.extractingPath("$.content[0].asnNumber").isEqualTo(ASN_NUMBER);
     }
@@ -223,7 +255,7 @@ class AdvancedShippingNoticeControllerTest {
     @Test
     void getAsn_v2_existingId_returns200() {
         AsnSummaryProjection projection = givenAsnSummaryProjection();
-        when(queryService.getById(ASN_ID)).thenReturn(projection);
+        when(queryService.getById(ASN_ID, WAREHOUSE_ID)).thenReturn(projection);
 
         var body = assertThat(mockMvcTester.get().uri(V2_BASE_URL + "/{asn_id}", ASN_ID))
                 .hasStatus(HttpStatus.OK)
@@ -236,7 +268,7 @@ class AdvancedShippingNoticeControllerTest {
 
     @Test
     void getAsn_v2_nonExistentId_returns404() {
-        when(queryService.getById(NON_EXISTENT_ASN_ID))
+        when(queryService.getById(NON_EXISTENT_ASN_ID, WAREHOUSE_ID))
                 .thenThrow(AppException.of(AsnErrorCode.ASN_NOT_FOUND).with("asn_id", NON_EXISTENT_ASN_ID));
 
         mockMvcTester.get().uri(V2_BASE_URL + "/{asn_id}", NON_EXISTENT_ASN_ID)
@@ -256,7 +288,7 @@ class AdvancedShippingNoticeControllerTest {
     @Test
     void getAsnSummary_v3_existingId_returns200() {
         AsnExtendedSummaryProjection projection = givenAsnExtendedSummaryProjection();
-        when(queryService.getSummaryById(ASN_ID)).thenReturn(projection);
+        when(queryService.getSummaryById(ASN_ID, WAREHOUSE_ID)).thenReturn(projection);
 
         var body = assertThat(mockMvcTester.get().uri(V3_BASE_URL + "/{asn_id}/summary", ASN_ID))
                 .hasStatus(HttpStatus.OK)
@@ -272,7 +304,7 @@ class AdvancedShippingNoticeControllerTest {
 
     @Test
     void getAsnSummary_v3_nonExistentId_returns404() {
-        when(queryService.getSummaryById(NON_EXISTENT_ASN_ID))
+        when(queryService.getSummaryById(NON_EXISTENT_ASN_ID, WAREHOUSE_ID))
                 .thenThrow(AppException.of(AsnErrorCode.ASN_NOT_FOUND).with("asn_id", NON_EXISTENT_ASN_ID));
 
         mockMvcTester.get().uri(V3_BASE_URL + "/{asn_id}/summary", NON_EXISTENT_ASN_ID)
@@ -283,7 +315,7 @@ class AdvancedShippingNoticeControllerTest {
     @Test
     void getAsnDetails_v2_existingId_returns200() {
         AsnDetailsProjection detailsProjection = givenAsnDetailsProjection();
-        when(queryService.getAsnDetails(ASN_ID)).thenReturn(detailsProjection);
+        when(queryService.getAsnDetails(ASN_ID, WAREHOUSE_ID)).thenReturn(detailsProjection);
 
         var body = assertThat(mockMvcTester.get().uri(V2_BASE_URL + "/{asn_id}/handling-units", ASN_ID))
                 .hasStatus(HttpStatus.OK)
@@ -299,7 +331,7 @@ class AdvancedShippingNoticeControllerTest {
 
     @Test
     void getAsnDetails_v2_nonExistentId_returns404() {
-        when(queryService.getAsnDetails(NON_EXISTENT_ASN_ID))
+        when(queryService.getAsnDetails(NON_EXISTENT_ASN_ID, WAREHOUSE_ID))
                 .thenThrow(AppException.of(AsnErrorCode.ASN_NOT_FOUND).with("asn_id", NON_EXISTENT_ASN_ID));
 
         mockMvcTester.get().uri(V2_BASE_URL + "/{asn_id}/handling-units", NON_EXISTENT_ASN_ID)
@@ -310,7 +342,7 @@ class AdvancedShippingNoticeControllerTest {
     @Test
     void getHandlingUnits_v3_validParams_returns200() {
         AsnUnitProjection unitProjection = new AsnUnitProjection(UNIT_ID, HandlingUnitType.PALLET, LPN, "PARENT-001");
-        when(queryService.getHandlingUnits(any(UUID.class), any(AsnUnitSearchCriteria.class), any(Pageable.class)))
+        when(queryService.getHandlingUnits(any(UUID.class), any(AsnUnitSearchCriteria.class), any(Pageable.class), eq(WAREHOUSE_ID)))
                 .thenReturn(new PageImpl<>(List.of(unitProjection)));
 
         var body = assertThat(mockMvcTester.get()
@@ -348,7 +380,7 @@ class AdvancedShippingNoticeControllerTest {
 
     @Test
     void getHandlingUnits_v3_nonExistentAsn_returns404() {
-        when(queryService.getHandlingUnits(any(UUID.class), any(AsnUnitSearchCriteria.class), any(Pageable.class)))
+        when(queryService.getHandlingUnits(any(UUID.class), any(AsnUnitSearchCriteria.class), any(Pageable.class), eq(WAREHOUSE_ID)))
                 .thenThrow(AppException.of(AsnErrorCode.ASN_NOT_FOUND).with("asn_id", NON_EXISTENT_ASN_ID));
 
         mockMvcTester.get()
@@ -359,7 +391,7 @@ class AdvancedShippingNoticeControllerTest {
 
     @Test
     void getHandlingUnitContents_v3_existingUnit_returns200() {
-        when(queryService.getHandlingUnitContents(ASN_ID, UNIT_ID))
+        when(queryService.getHandlingUnitContents(ASN_ID, UNIT_ID, WAREHOUSE_ID))
                 .thenReturn(List.of(new SkuQuantityDto(SKU, QUANTITY)));
 
         var body = assertThat(mockMvcTester.get()
@@ -373,7 +405,7 @@ class AdvancedShippingNoticeControllerTest {
 
     @Test
     void getHandlingUnitContents_v3_nonExistentUnit_returns404() {
-        when(queryService.getHandlingUnitContents(ASN_ID, UNIT_ID))
+        when(queryService.getHandlingUnitContents(ASN_ID, UNIT_ID, WAREHOUSE_ID))
                 .thenThrow(AppException.of(AsnErrorCode.HANDLING_UNIT_NOT_FOUND)
                         .with("asn_id", ASN_ID)
                         .with("unit_id", UNIT_ID));

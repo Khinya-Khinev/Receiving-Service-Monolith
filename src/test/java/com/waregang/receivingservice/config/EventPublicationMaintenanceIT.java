@@ -75,7 +75,8 @@ class EventPublicationMaintenanceIT extends BaseIT {
                 .when(discrepanciesReportPort)
                 .sendReport(any());
 
-        goodsReceiptCommandService.closeReceiving(new CloseReceivingCommand(fixture.receiptId(), fixture.manager().id()));
+        goodsReceiptCommandService.closeReceiving(
+                new CloseReceivingCommand(fixture.receiptId(), fixture.manager().id(), fixture.manager().warehouseId()));
         awaitPublicationStatus(ClosedGoodsReceiptEvent.class, "FAILED");
 
         OffsetDateTime agedPublicationDate = OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(2);
@@ -103,7 +104,8 @@ class EventPublicationMaintenanceIT extends BaseIT {
                 .when(discrepanciesReportPort)
                 .sendReport(any());
 
-        goodsReceiptCommandService.closeReceiving(new CloseReceivingCommand(fixture.receiptId(), fixture.manager().id()));
+        goodsReceiptCommandService.closeReceiving(
+                new CloseReceivingCommand(fixture.receiptId(), fixture.manager().id(), fixture.manager().warehouseId()));
         awaitPublicationStatus(ClosedGoodsReceiptEvent.class, "FAILED");
 
         eventPublicationMaintenance.resubmitFailed();
@@ -125,7 +127,8 @@ class EventPublicationMaintenanceIT extends BaseIT {
         receivingProcessCommandService.completeWorkerSession(fixture.worker());
         awaitPublicationStatus(WorkerSessionClosedEvent.class, "COMPLETED");
 
-        goodsReceiptCommandService.closeReceiving(new CloseReceivingCommand(fixture.receiptId(), fixture.manager().id()));
+        goodsReceiptCommandService.closeReceiving(
+                new CloseReceivingCommand(fixture.receiptId(), fixture.manager().id(), fixture.manager().warehouseId()));
         awaitPublicationStatus(ClosedGoodsReceiptEvent.class, "COMPLETED");
 
         OffsetDateTime eightDaysAgo = OffsetDateTime.now(ZoneOffset.UTC).minusDays(8);
@@ -162,7 +165,7 @@ class EventPublicationMaintenanceIT extends BaseIT {
                 Instant.now().plus(1, ChronoUnit.DAYS),
                 List.of(new CreateUnitRequest("PALLET", lpn, null)),
                 List.of(new CreateContentRequest(lpn, sku, expectedQty))
-        ).toCommand());
+        ).toCommand(), WAREHOUSE_ID);
 
         UUID receiptId = goodsReceiptCommandService.startReceiving(
                 new StartReceivingCommand(asnNumber, GATE_NUMBER, ReceivingMode.ASN_MATCHING, manager.id(), WAREHOUSE_ID)

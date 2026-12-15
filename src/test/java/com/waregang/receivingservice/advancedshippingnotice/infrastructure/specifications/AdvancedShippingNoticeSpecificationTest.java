@@ -118,4 +118,24 @@ class AdvancedShippingNoticeSpecificationTest {
         assertThat(result).isSameAs(predicate);
         verify(criteriaBuilder).like(loweredPath, "acme\\%%", LikePatternUtils.ESCAPE_CHAR);
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void hasWarehouseId_nullBlankAndValid_buildsEqualPredicateOnlyWhenPresent() {
+        when(criteriaBuilder.conjunction()).thenReturn(predicate);
+        assertThat(AdvancedShippingNoticeSpecification.hasWarehouseId(null)
+                .toPredicate(root, query, criteriaBuilder)).isSameAs(predicate);
+        assertThat(AdvancedShippingNoticeSpecification.hasWarehouseId("   ")
+                .toPredicate(root, query, criteriaBuilder)).isSameAs(predicate);
+
+        Path<Object> warehousePath = mock(Path.class);
+        when(root.get("warehouseId")).thenReturn(warehousePath);
+        when(criteriaBuilder.equal(warehousePath, "WH-001")).thenReturn(predicate);
+
+        Predicate result = AdvancedShippingNoticeSpecification.hasWarehouseId("WH-001")
+                .toPredicate(root, query, criteriaBuilder);
+
+        assertThat(result).isSameAs(predicate);
+        verify(criteriaBuilder).equal(warehousePath, "WH-001");
+    }
 }

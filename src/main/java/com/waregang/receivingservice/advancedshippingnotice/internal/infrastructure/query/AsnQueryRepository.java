@@ -19,6 +19,9 @@ public interface AsnQueryRepository extends Repository<AdvancedShippingNoticeJpa
 
     boolean existsById(UUID asnId);
 
+    @Query("SELECT a.warehouseId FROM AdvancedShippingNoticeJpa a WHERE a.id = :asnId")
+    Optional<String> findWarehouseIdById(@Param("asnId") UUID asnId);
+
     @Query("""
             SELECT
                 a.id,
@@ -87,9 +90,10 @@ public interface AsnQueryRepository extends Repository<AdvancedShippingNoticeJpa
             FROM ContentJpa c
             WHERE c.containerUnit.id = :unitId
               AND c.containerUnit.asn.id = :asnId
+              AND c.containerUnit.asn.warehouseId = :warehouseId
             ORDER BY c.sku
             """)
-    List<SkuQuantityDto> findUnitContents(@Param("asnId") UUID asnId, @Param("unitId") UUID unitId);
+    List<SkuQuantityDto> findUnitContents(@Param("asnId") UUID asnId, @Param("unitId") UUID unitId, @Param("warehouseId") String warehouseId);
 
     @Query("""
             SELECT

@@ -54,6 +54,8 @@ public class GoodsReceiptCommandService {
                 .orElseThrow(() -> AppException.of(ReceivingErrorCode.RECEIPT_NOT_FOUND)
                         .with(RECEIPT_ID, command.receiptId()));
 
+        receipt.ensureOwnedByWarehouse(command.managerWarehouseId());
+
         if (receipt.getStatus() != GoodsReceiptStatus.OPEN) {
             throw AppException.of(ReceivingErrorCode.RECEIPT_INVALID_STATE)
                     .with("expected_status", GoodsReceiptStatus.OPEN)

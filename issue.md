@@ -10,16 +10,14 @@ This document tracks architectural, performance, correctness, and API items iden
    - **Status**: Resolved (all Liquibase changesets under `src/main/resources/db/changelog/` now consistently use `author: khinya-khinev`).
    - **Note**: Safe for fresh/non-production databases where schemas can be dropped and recreated. For future production environments, never change `id`/`author` on already-applied changesets—append new changesets instead.
 
-2. **Missing `@PreAuthorize` on `v2` `GoodsReceiptController.getReceiptDetails`**
-   - **Status**: Fixed. Added `@PreAuthorize("hasAuthority('MANAGER')")` on `GET /api/receiving-service/goods-receipts/v2/{receipt-id}/received-units` (`GoodsReceiptController.getReceiptDetails`).
-   - **Follow-up**: Decide later whether detail endpoints (`/asns/{asn_id}`, `/goods-receipts/{receipt-id}/...`) should also enforce `user.warehouseId()` resource ownership.
+2. **Missing `@PreAuthorize` & Warehouse Ownership Checks (`AdvancedShippingNoticeController` & `GoodsReceiptController`)**
+   - **Status**: Resolved. Added `@PreAuthorize("hasAuthority('MANAGER')")` on `GET /api/receiving-service/goods-receipts/v2/{receipt-id}/received-units` (`GoodsReceiptController.getReceiptDetails`) and enforced `user.warehouseId()` resource ownership (`409 receiving.warehouse-mismatch` / warehouse-scoped search) across all `AdvancedShippingNoticeController` endpoints and the remaining `GoodsReceiptController` write/detail/unit/content endpoints.
 
 3. **3 Sequential Queries on `/{unit_id}/contents` Endpoints**
    - **Status**: Fixed in `AsnQueryService.getHandlingUnitContents` and `GoodsReceiptQueryService.getReceivedUnitContents`. Both now execute `findUnitContents` first (1 DB round-trip when contents exist) and only run parent/unit existence checks when the returned list is empty (to distinguish empty units from `404` missing ASN/receipt/unit).
 
 4. **Force-Scan Endpoints (`v3 /scans/{lpn}/force`, `v3 /scans/contents/{sku}/force`)**
-   - **Status**: Temporarily commented out in `ReceivingProcessController`, `ReceivingProcessCommandService`, and their unit/slice tests.
-   - **Current Plan**: See Deferred Item #5 below before re-enabling.
+   - **Status**: Removed (`ReceivingProcessController`, `ReceivingProcessCommandService`, and unit/slice tests); force-scan is not planned for now.
 
 ---
 
@@ -50,11 +48,10 @@ This document tracks architectural, performance, correctness, and API items iden
   - `ContentRepositoryJpa.existsBySkuAndAsn_Id` has no index covering `contents(sku)` / `(container_unit_id, sku)` (`001-asn.yaml` only indexes `container_unit_id`).
 - **Current Plan**: Combine received count + sum into one query or maintain incremental counters / materialized summary; convert `GoodsReceiptQueryRepository.findProjectedAll` to Criteria projection; add index support on `contents` if SKU validation volume requires it.
 
-### 5. Scanning Validation & Force-Scan Semantics (`receivingprocess`)
-- **Problems**:
-  - Disabled `forceScanHandlingUnit` / `forceScanContent` had identical behavior to `v2 scan*` with no override flag/audit trail, and `forceScanHandlingUnit` still fails on duplicate LPN within a receipt (`uq_receipt_lpn`).
+### 5. Scanning Validation (`receivingprocess`)
+- **Problem**:
   - `scanAndValidateContent` only validates `existsBySkuAndAsn_Id` (SKU anywhere in the ASN, not scoped to `currentUnitId` or expected quantities).
-- **Current Plan**: Define domain rules for force-scans (audit events/flags, whether duplicate LPNs are merged/re-navigated or blocked) and decide whether SKU validation should verify container LPN membership and/or quantity limits before restoring `/force`.
+- **Current Plan**: Decide later whether SKU validation should verify container LPN membership and/or quantity limits (force-scan endpoints were removed).
 
 ### 6. Consistent API Versioning & Endpoint Contracts
 - **Problem**: Unversioned endpoints (`/search`, `POST` commands, `/worker-sessions`, `/daily-statistics`) sit under class-level `/{version}` without method `version` attributes (accepting any version string while breaking callers omitting the segment). Also `v2 /validations/lpn/{lpn}` and `/validations/sku/{sku}` declare response DTO types while returning empty `200 OK` bodies.
