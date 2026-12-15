@@ -61,10 +61,10 @@ class QueryAndPaginationIT extends BaseIT {
         UserPrincipal manager = UserPrincipalMother.manager(WAREHOUSE_ID);
         Instant sameExpectedArrival = Instant.now().plus(2, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
 
-        asnCommandService.createAsn(asnRequest("1", "Acme_Alpha", sameExpectedArrival).toCommand());
-        asnCommandService.createAsn(asnRequest("2", "acme_Beta", sameExpectedArrival).toCommand());
-        asnCommandService.createAsn(asnRequest("3", "AcmeXGamma", sameExpectedArrival).toCommand());
-        asnCommandService.createAsn(asnRequest("4", "Super Acme_Delta", sameExpectedArrival).toCommand());
+        asnCommandService.createAsn(asnRequest("1", "Acme_Alpha", sameExpectedArrival).toCommand(), WAREHOUSE_ID);
+        asnCommandService.createAsn(asnRequest("2", "acme_Beta", sameExpectedArrival).toCommand(), WAREHOUSE_ID);
+        asnCommandService.createAsn(asnRequest("3", "AcmeXGamma", sameExpectedArrival).toCommand(), WAREHOUSE_ID);
+        asnCommandService.createAsn(asnRequest("4", "Super Acme_Delta", sameExpectedArrival).toCommand(), WAREHOUSE_ID);
 
         // Prefix "acme_" must match Acme_Alpha and acme_Beta, NOT AcmeXGamma (escaped _) or Super Acme_Delta (prefix only)
         var filtered = mockMvcTester.get()
@@ -117,7 +117,7 @@ class QueryAndPaginationIT extends BaseIT {
                         new CreateUnitRequest("BOX", c3, p2)
                 ),
                 List.of(new CreateContentRequest(c1, "SKU-1", 5L))
-        ).toCommand());
+        ).toCommand(), WAREHOUSE_ID);
 
         // Case-insensitive prefix "pal_a" matches only children of PAL_A-..., not X-PAL_A-...
         var filtered = mockMvcTester.get()
@@ -172,7 +172,7 @@ class QueryAndPaginationIT extends BaseIT {
                         new CreateContentRequest(child1, sku1, 10L),
                         new CreateContentRequest(child1, sku2, 5L)
                 )
-        ).toCommand());
+        ).toCommand(), WAREHOUSE_ID);
 
         // EXISTS query check
         assertThat(contentRepositoryJpa.existsBySkuAndAsn_Id(sku1, asnId)).isTrue();

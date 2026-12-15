@@ -16,6 +16,7 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.query.serac
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.serachcriteria.AsnUnitSearchCriteria;
 import com.waregang.receivingservice.common.SkuQuantityDto;
 import com.waregang.receivingservice.common.errorcode.AsnErrorCode;
+import com.waregang.receivingservice.common.errorcode.ReceivingErrorCode;
 import com.waregang.receivingservice.receivingprocess.ReceivingTotalsApi;
 import com.waregang.receivingservice.receivingprocess.dto.AsnInfo;
 import com.waregang.receivingservice.receivingprocess.dto.ReceivedTotalsDto;
@@ -26,6 +27,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @RequiredArgsConstructor
@@ -43,7 +45,8 @@ public class AsnQueryService {
     private final ReceivingTotalsApi receivingTotalsApi;
 
     @Transactional(readOnly = true)
-    public AsnSummaryProjection getById(UUID asnId) {
+    public AsnSummaryProjection getById(UUID asnId, String warehouseId) {
+        ensureAsnOwned(asnId, warehouseId);
         return asnQueryRepository.findSummaryById(asnId)
                 .orElseThrow(() -> AppException.of(AsnErrorCode.ASN_NOT_FOUND)
                         .with(ASN_ID, asnId));
@@ -51,7 +54,8 @@ public class AsnQueryService {
 
     // TODO: Optimize summary read (scalar subqueries + cross-module aggregation on every request).
     @Transactional(readOnly = true)
-    public AsnExtendedSummaryProjection getSummaryById(UUID asnId) {
+    public AsnExtendedSummaryProjection getSummaryById(UUID asnId, String warehouseId) {
+        ensureAsnOwned(asnId, warehouseId);
         AsnExpectedSummaryProjection expected = asnQueryRepository.findExpectedSummaryById(asnId)
                 .orElseThrow(() -> AppException.of(AsnErrorCode.ASN_NOT_FOUND)
                         .with(ASN_ID, asnId));
@@ -77,8 +81,8 @@ public class AsnQueryService {
     }
 
     @Transactional(readOnly = true)
-    public AsnDetailsProjection getAsnDetails(UUID asnId) {
-        ensureAsnExists(asnId);
+    public AsnDetailsProjection getAsnDetails(UUID asnId, String warehouseId) {
+        ensureAsnOwned(asnId, warehouseId);
 
         List<AsnUnitProjection> units = asnQueryRepository.findUnitProjectionsByAsnId(asnId);
         List<AsnContentProjection> contents = asnQueryRepository.findContentProjectionsByAsnId(asnId);
@@ -90,20 +94,21 @@ public class AsnQueryService {
     public Page<AsnUnitProjection> getHandlingUnits(
             UUID asnId,
             AsnUnitSearchCriteria criteria,
-            Pageable pageable
+            Pageable pageable,
+            String warehouseId
     ) {
-        ensureAsnExists(asnId);
+        ensureAsnOwned(asnId, warehouseId);
         return handlingUnitSearchQueryRepository.searchUnits(asnId, criteria, pageable);
     }
 
     @Transactional(readOnly = true)
-    public List<SkuQuantityDto> getHandlingUnitContents(UUID asnId, UUID unitId) {
-        List<SkuQuantityDto> contents = asnQueryRepository.findUnitContents(asnId, unitId);
+    public List<SkuQuantityDto> getHandlingUnitContents(UUID asnId, UUID unitId, String warehouseId) {
+        List<SkuQuantityDto> contents = asnQueryRepository.findUnitContents(asnId, unitId, warehouseId);
         if (!contents.isEmpty()) {
             return contents;
         }
 
-        ensureAsnExists(asnId);
+        ensureAsnOwned(asnId, warehouseId);
 
         if (!huRepositoryJpa.existsByIdAndAsn_Id(unitId, asnId)) {
             throw AppException.of(AsnErrorCode.HANDLING_UNIT_NOT_FOUND)
@@ -114,10 +119,15 @@ public class AsnQueryService {
         return contents;
     }
 
-    private void ensureAsnExists(UUID asnId) {
-        if (!asnQueryRepository.existsById(asnId)) {
-            throw AppException.of(AsnErrorCode.ASN_NOT_FOUND)
-                    .with(ASN_ID, asnId);
+    private void ensureAsnOwned(UUID asnId, String warehouseId) {
+        String asnWarehouseId = asnQueryRepository.findWarehouseIdById(asnId)
+                .orElseThrow(() -> AppException.of(AsnErrorCode.ASN_NOT_FOUND)
+                        .with(ASN_ID, asnId));
+
+        if (!Objects.equals(warehouseId, asnWarehouseId)) {
+            throw AppException.of(ReceivingErrorCode.WAREHOUSE_MISMATCH)
+                    .with("actual_wh", warehouseId)
+                    .with("expected_wh", asnWarehouseId);
         }
     }
 

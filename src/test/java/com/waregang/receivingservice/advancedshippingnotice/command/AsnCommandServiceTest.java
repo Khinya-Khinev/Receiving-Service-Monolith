@@ -10,6 +10,7 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.domain.Adva
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AdvancedShippingNoticeStatus;
 import com.waregang.receivingservice.advancedshippingnotice.internal.infrastructure.persistance.AdvancedShippingNoticeRepositoryJpa;
 import com.waregang.receivingservice.common.errorcode.AsnErrorCode;
+import com.waregang.receivingservice.common.errorcode.ReceivingErrorCode;
 import com.waregang.receivingservice.receivingprocess.dto.AsnInfo;
 import com.waregang.receivingservice.testutils.mothers.AdvancedShippingNoticeJpaMother;
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -50,10 +52,21 @@ class AsnCommandServiceTest {
         when(commandMapper.toEntity(command)).thenReturn(entity);
         when(asnRepository.save(entity)).thenReturn(entity);
 
-        UUID asnId = commandService.createAsn(command);
+        UUID asnId = commandService.createAsn(command, VALID_WH);
 
         assertThat(asnId).isEqualTo(entity.getId());
         verify(asnRepository).save(entity);
+    }
+
+    @Test
+    void createAsn_mismatchedWarehouse_throwsWarehouseMismatchAndNeverSaves() {
+        CreateAsnCommand command = givenCreateAsnCommand();
+
+        assertThatThrownBy(() -> commandService.createAsn(command, "WH-999"))
+                .isInstanceOf(AppException.class)
+                .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.WAREHOUSE_MISMATCH);
+
+        verifyNoInteractions(commandMapper, asnRepository);
     }
 
     @Test

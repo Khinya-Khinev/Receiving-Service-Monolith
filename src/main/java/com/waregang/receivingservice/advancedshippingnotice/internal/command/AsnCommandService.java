@@ -6,11 +6,13 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.command.map
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AdvancedShippingNoticeJpa;
 import com.waregang.receivingservice.advancedshippingnotice.internal.infrastructure.persistance.AdvancedShippingNoticeRepositoryJpa;
 import com.waregang.receivingservice.common.errorcode.AsnErrorCode;
+import com.waregang.receivingservice.common.errorcode.ReceivingErrorCode;
 import com.waregang.receivingservice.receivingprocess.dto.AsnInfo;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Objects;
 import java.util.UUID;
 
 @RequiredArgsConstructor
@@ -22,7 +24,12 @@ public class AsnCommandService {
     private final AsnCommandMapper commandMapper;
 
     @Transactional
-    public UUID createAsn(CreateAsnCommand command) {
+    public UUID createAsn(CreateAsnCommand command, String managerWarehouseId) {
+        if (!Objects.equals(managerWarehouseId, command.warehouseId())) {
+            throw AppException.of(ReceivingErrorCode.WAREHOUSE_MISMATCH)
+                    .with("actual_wh", managerWarehouseId)
+                    .with("expected_wh", command.warehouseId());
+        }
         AdvancedShippingNoticeJpa asn = asnRepository.save(commandMapper.toEntity(command));
         return asn.getId();
     }

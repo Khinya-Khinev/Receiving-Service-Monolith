@@ -49,4 +49,13 @@ public class AdvancedShippingNoticeSpecification {
             );
         };
     }
+
+    public static Specification<AdvancedShippingNoticeJpa> hasWarehouseId(String warehouseId) {
+        return (root, _, criteriaBuilder) -> {
+            if (warehouseId == null || warehouseId.isBlank()) {
+                return criteriaBuilder.conjunction();
+            }
+            return criteriaBuilder.equal(root.get("warehouseId"), warehouseId);
+        };
+    }
 }

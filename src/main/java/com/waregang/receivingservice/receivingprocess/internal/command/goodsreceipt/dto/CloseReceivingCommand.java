@@ -4,6 +4,7 @@ import java.util.UUID;
 
 public record CloseReceivingCommand(
         UUID receiptId,
-        UUID managerId
+        UUID managerId,
+        String managerWarehouseId
 ) {
 }

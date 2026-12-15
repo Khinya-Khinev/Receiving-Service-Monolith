@@ -15,6 +15,7 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.query.serac
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.serachcriteria.AsnUnitSearchCriteria;
 import com.waregang.receivingservice.common.SkuQuantityDto;
 import com.waregang.receivingservice.common.errorcode.ValidationErrorCode;
+import com.waregang.receivingservice.security.UserPrincipal;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Size;
@@ -27,6 +28,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -52,9 +54,10 @@ public class AdvancedShippingNoticeController {
     @PreAuthorize("hasAuthority('MANAGER')")
     @PostMapping(version = "2")
     public ResponseEntity<CreateAsnResponse> createAsn(
-            @Valid @RequestBody CreateAsnRequest request
+            @Valid @RequestBody CreateAsnRequest request,
+            @AuthenticationPrincipal UserPrincipal manager
     ) {
-        UUID asnId = commandService.createAsn(request.toCommand());
+        UUID asnId = commandService.createAsn(request.toCommand(), manager.warehouseId());
         return ResponseEntity.status(HttpStatus.CREATED).body(new CreateAsnResponse(asnId));
     }
 
@@ -80,12 +83,14 @@ public class AdvancedShippingNoticeController {
 
             @Size(max = 50, message = "vendor must not exceed 50 characters")
             @RequestParam(name = "vendor", required = false)
-            String vendorName
+            String vendorName,
+
+            @AuthenticationPrincipal UserPrincipal manager
     ) {
         validateSort(pageable.getSort(), ALLOWED_SORT_PROPERTIES);
         validateDateRange(fromDate, toDate);
 
-        AsnSearchCriteria criteria = new AsnSearchCriteria(fromDate, toDate, status, vendorName);
+        AsnSearchCriteria criteria = new AsnSearchCriteria(fromDate, toDate, status, vendorName, manager.warehouseId());
         Page<AsnInfoResponse> page = queryService
                 .search(pageable, criteria)
                 .map(AsnInfoResponse::from);
@@ -96,28 +101,31 @@ public class AdvancedShippingNoticeController {
     @PreAuthorize("hasAuthority('MANAGER')")
     @GetMapping(path = "/{asn_id}", version = "2")
     public ResponseEntity<AsnInfoResponse> getAsn(
-            @PathVariable("asn_id") UUID asnId
+            @PathVariable("asn_id") UUID asnId,
+            @AuthenticationPrincipal UserPrincipal manager
     ) {
         return ResponseEntity
-                .ok(AsnInfoResponse.from(queryService.getById(asnId)));
+                .ok(AsnInfoResponse.from(queryService.getById(asnId, manager.warehouseId())));
     }
 
     @PreAuthorize("hasAuthority('MANAGER')")
     @GetMapping(path = "/{asn_id}/summary", version = "3")
     public ResponseEntity<AsnSummaryResponse> getAsnSummary(
-            @PathVariable("asn_id") UUID asnId
+            @PathVariable("asn_id") UUID asnId,
+            @AuthenticationPrincipal UserPrincipal manager
     ) {
         return ResponseEntity
-                .ok(AsnSummaryResponse.from(queryService.getSummaryById(asnId)));
+                .ok(AsnSummaryResponse.from(queryService.getSummaryById(asnId, manager.warehouseId())));
     }
 
     @PreAuthorize("hasAuthority('MANAGER')")
     @GetMapping(path = "/{asn_id}/handling-units", version = "2")
     public ResponseEntity<AsnDetailsResponse> getAsnDetails(
-            @PathVariable("asn_id") UUID asnId
+            @PathVariable("asn_id") UUID asnId,
+            @AuthenticationPrincipal UserPrincipal manager
     ) {
         return ResponseEntity
-                .ok(AsnDetailsResponse.from(queryService.getAsnDetails(asnId)));
+                .ok(AsnDetailsResponse.from(queryService.getAsnDetails(asnId, manager.warehouseId())));
     }
 
     @PreAuthorize("hasAuthority('MANAGER')")
@@ -137,13 +145,15 @@ public class AdvancedShippingNoticeController {
 
             @Size(max = 50, message = "parentLpn must not exceed 50 characters")
             @RequestParam(name = "parent_lpn", required = false)
-            String parentLpn
+            String parentLpn,
+
+            @AuthenticationPrincipal UserPrincipal manager
     ) {
         validateSort(pageable.getSort(), ALLOWED_UNIT_SORT_PROPERTIES);
 
         AsnUnitSearchCriteria criteria = new AsnUnitSearchCriteria(type, parentLpn);
         Page<AsnUnitResponse> page = queryService
-                .getHandlingUnits(asnId, criteria, pageable)
+                .getHandlingUnits(asnId, criteria, pageable, manager.warehouseId())
                 .map(AsnUnitResponse::from);
 
         return ResponseEntity.ok(page);
@@ -153,9 +163,10 @@ public class AdvancedShippingNoticeController {
     @GetMapping(path = "/{asn_id}/handling-units/{unit_id}/contents", version = "3")
     public ResponseEntity<List<SkuQuantityDto>> getHandlingUnitContents(
             @PathVariable("asn_id") UUID asnId,
-            @PathVariable("unit_id") UUID unitId
+            @PathVariable("unit_id") UUID unitId,
+            @AuthenticationPrincipal UserPrincipal manager
     ) {
-        return ResponseEntity.ok(queryService.getHandlingUnitContents(asnId, unitId));
+        return ResponseEntity.ok(queryService.getHandlingUnitContents(asnId, unitId, manager.warehouseId()));
     }
 
     private void validateSort(Sort sort, Set<String> allowedProperties) {

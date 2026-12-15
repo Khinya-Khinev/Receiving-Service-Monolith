@@ -15,14 +15,15 @@ import com.waregang.receivingservice.receivingprocess.internal.command.scanning.
 import com.waregang.receivingservice.receivingprocess.internal.command.scanning.dto.JoinReceivingCommand;
 import com.waregang.receivingservice.receivingprocess.internal.command.scanning.dto.ScanContentCommand;
 import com.waregang.receivingservice.receivingprocess.internal.command.scanning.dto.ScanHandlingUnitCommand;
+import com.waregang.receivingservice.security.Authority;
 import com.waregang.receivingservice.security.UserPrincipal;
 import com.waregang.receivingservice.testutils.BaseIT;
 import com.waregang.receivingservice.testutils.mothers.UserPrincipalMother;
+import com.waregang.receivingservice.testutils.security.WithMockUserPrincipal;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -33,7 +34,7 @@ import java.util.List;
 import java.util.UUID;
 
 @AutoConfigureMockMvc
-@WithMockUser(authorities = "MANAGER")
+@WithMockUserPrincipal(authorities = {Authority.MANAGER})
 class AsnQueryIT extends BaseIT {
 
     private static final String BASE_URL = "/api/receiving-service/asns";
@@ -72,7 +73,7 @@ class AsnQueryIT extends BaseIT {
                         new CreateContentRequest(rootLpn, sku1, 10L),
                         new CreateContentRequest(childLpn, sku2, 5L)
                 )
-        ).toCommand());
+        ).toCommand(), WAREHOUSE_ID);
 
         var beforeBody = mockMvcTester.get()
                 .uri(BASE_URL + "/v3/{asn_id}/summary", asnId)
@@ -129,7 +130,7 @@ class AsnQueryIT extends BaseIT {
                         new CreateContentRequest(rootLpn, sku1, 4L),
                         new CreateContentRequest(childLpn, sku2, 9L)
                 )
-        ).toCommand());
+        ).toCommand(), WAREHOUSE_ID);
 
         UUID boxUnitId = asnRepositoryJpa.findByIdWithHandlingUnits(asnId).orElseThrow()
                 .getHandlingUnits().stream()

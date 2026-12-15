@@ -26,6 +26,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,6 +37,8 @@ import static org.mockito.Mockito.*;
 class GoodsReceiptQueryServiceTest {
 
     private static final UUID RECEIPT_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    private static final String WAREHOUSE_ID = "WH-001";
+    private static final String OTHER_WAREHOUSE_ID = "WH-999";
 
     @Mock
     private GoodsReceiptQueryRepository goodsReceiptQueryRepository;
@@ -71,11 +74,11 @@ class GoodsReceiptQueryServiceTest {
         List<ReceivedContentDetailsProjection> contents = List.of(
                 new ReceivedContentDetailsProjection("LPN-002", "SKU-001", 10L)
         );
-        when(goodsReceiptQueryRepository.existsById(RECEIPT_ID)).thenReturn(true);
+        when(goodsReceiptQueryRepository.findWarehouseIdById(RECEIPT_ID)).thenReturn(Optional.of(WAREHOUSE_ID));
         when(goodsReceiptQueryRepository.findUnitDetailsByReceiptId(RECEIPT_ID)).thenReturn(units);
         when(goodsReceiptQueryRepository.findContentDetailsByReceiptId(RECEIPT_ID)).thenReturn(contents);
 
-        GoodsReceiptDetailsProjection result = queryService.getReceiptDetails(RECEIPT_ID);
+        GoodsReceiptDetailsProjection result = queryService.getReceiptDetails(RECEIPT_ID, WAREHOUSE_ID);
 
         assertThat(result.units()).containsExactlyElementsOf(units);
         assertThat(result.contents()).containsExactlyElementsOf(contents);
@@ -83,13 +86,25 @@ class GoodsReceiptQueryServiceTest {
 
     @Test
     void getReceiptDetails_nonExistentReceipt_throwsAppException() {
-        when(goodsReceiptQueryRepository.existsById(RECEIPT_ID)).thenReturn(false);
+        when(goodsReceiptQueryRepository.findWarehouseIdById(RECEIPT_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> queryService.getReceiptDetails(RECEIPT_ID))
+        assertThatThrownBy(() -> queryService.getReceiptDetails(RECEIPT_ID, WAREHOUSE_ID))
                 .isInstanceOf(AppException.class)
                 .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.RECEIPT_NOT_FOUND);
 
-        verify(goodsReceiptQueryRepository).existsById(RECEIPT_ID);
+        verify(goodsReceiptQueryRepository).findWarehouseIdById(RECEIPT_ID);
+        verifyNoMoreInteractions(goodsReceiptQueryRepository);
+    }
+
+    @Test
+    void getReceiptDetails_differentWarehouse_throwsWarehouseMismatch() {
+        when(goodsReceiptQueryRepository.findWarehouseIdById(RECEIPT_ID)).thenReturn(Optional.of(OTHER_WAREHOUSE_ID));
+
+        assertThatThrownBy(() -> queryService.getReceiptDetails(RECEIPT_ID, WAREHOUSE_ID))
+                .isInstanceOf(AppException.class)
+                .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.WAREHOUSE_MISMATCH);
+
+        verify(goodsReceiptQueryRepository).findWarehouseIdById(RECEIPT_ID);
         verifyNoMoreInteractions(goodsReceiptQueryRepository);
     }
 
@@ -109,11 +124,11 @@ class GoodsReceiptQueryServiceTest {
         Pageable pageable = PageRequest.of(0, 10);
         Pageable expectedPageable = PageRequest.of(0, 10, Sort.by(Sort.Order.asc("lpn"), Sort.Order.asc("id")));
         ReceivedUnitDetailsProjection unit = new ReceivedUnitDetailsProjection(UUID.randomUUID(), "LPN-001", null);
-        when(goodsReceiptQueryRepository.existsById(RECEIPT_ID)).thenReturn(true);
+        when(goodsReceiptQueryRepository.findWarehouseIdById(RECEIPT_ID)).thenReturn(Optional.of(WAREHOUSE_ID));
         when(goodsReceiptQueryRepository.findUnitDetailsPageByReceiptId(RECEIPT_ID, expectedPageable))
                 .thenReturn(new PageImpl<>(List.of(unit)));
 
-        Page<ReceivedUnitDetailsProjection> result = queryService.getReceivedUnits(RECEIPT_ID, null, pageable);
+        Page<ReceivedUnitDetailsProjection> result = queryService.getReceivedUnits(RECEIPT_ID, null, pageable, WAREHOUSE_ID);
 
         assertThat(result.getContent()).containsExactly(unit);
         verify(goodsReceiptQueryRepository).findUnitDetailsPageByReceiptId(RECEIPT_ID, expectedPageable);
@@ -124,12 +139,12 @@ class GoodsReceiptQueryServiceTest {
         Pageable pageable = PageRequest.of(0, 10, Sort.by(Sort.Order.desc("lpn")));
         Pageable expectedPageable = PageRequest.of(0, 10, Sort.by(Sort.Order.desc("lpn"), Sort.Order.asc("id")));
         ReceivedUnitDetailsProjection unit = new ReceivedUnitDetailsProjection(UUID.randomUUID(), "LPN-002", "LPN-001");
-        when(goodsReceiptQueryRepository.existsById(RECEIPT_ID)).thenReturn(true);
+        when(goodsReceiptQueryRepository.findWarehouseIdById(RECEIPT_ID)).thenReturn(Optional.of(WAREHOUSE_ID));
         when(goodsReceiptQueryRepository.findUnitDetailsPageByReceiptIdAndParentLpn(
                 RECEIPT_ID, "lpn-001%", expectedPageable))
                 .thenReturn(new PageImpl<>(List.of(unit)));
 
-        Page<ReceivedUnitDetailsProjection> result = queryService.getReceivedUnits(RECEIPT_ID, "LPN-001", pageable);
+        Page<ReceivedUnitDetailsProjection> result = queryService.getReceivedUnits(RECEIPT_ID, "LPN-001", pageable, WAREHOUSE_ID);
 
         assertThat(result.getContent()).containsExactly(unit);
         verify(goodsReceiptQueryRepository).findUnitDetailsPageByReceiptIdAndParentLpn(
@@ -137,26 +152,38 @@ class GoodsReceiptQueryServiceTest {
     }
 
     @Test
+    void getReceivedUnits_differentWarehouse_throwsWarehouseMismatch() {
+        Pageable pageable = PageRequest.of(0, 10);
+        when(goodsReceiptQueryRepository.findWarehouseIdById(RECEIPT_ID)).thenReturn(Optional.of(OTHER_WAREHOUSE_ID));
+
+        assertThatThrownBy(() -> queryService.getReceivedUnits(RECEIPT_ID, null, pageable, WAREHOUSE_ID))
+                .isInstanceOf(AppException.class)
+                .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.WAREHOUSE_MISMATCH);
+
+        verifyNoMoreInteractions(goodsReceiptQueryRepository);
+    }
+
+    @Test
     void getReceivedUnitContents_existingUnit_returnsSkuQuantitiesInSingleQuery() {
         UUID unitId = UUID.randomUUID();
         List<SkuQuantityDto> expected = List.of(new SkuQuantityDto("SKU-001", 5L));
-        when(goodsReceiptQueryRepository.findUnitContents(RECEIPT_ID, unitId)).thenReturn(expected);
+        when(goodsReceiptQueryRepository.findUnitContents(RECEIPT_ID, unitId, WAREHOUSE_ID)).thenReturn(expected);
 
-        List<SkuQuantityDto> result = queryService.getReceivedUnitContents(RECEIPT_ID, unitId);
+        List<SkuQuantityDto> result = queryService.getReceivedUnitContents(RECEIPT_ID, unitId, WAREHOUSE_ID);
 
         assertThat(result).containsExactlyElementsOf(expected);
-        verify(goodsReceiptQueryRepository, never()).existsById(RECEIPT_ID);
+        verify(goodsReceiptQueryRepository, never()).findWarehouseIdById(RECEIPT_ID);
         verify(goodsReceiptQueryRepository, never()).existsUnitByIdAndReceiptId(unitId, RECEIPT_ID);
     }
 
     @Test
     void getReceivedUnitContents_existingEmptyUnit_returnsEmptyList() {
         UUID unitId = UUID.randomUUID();
-        when(goodsReceiptQueryRepository.findUnitContents(RECEIPT_ID, unitId)).thenReturn(List.of());
-        when(goodsReceiptQueryRepository.existsById(RECEIPT_ID)).thenReturn(true);
+        when(goodsReceiptQueryRepository.findUnitContents(RECEIPT_ID, unitId, WAREHOUSE_ID)).thenReturn(List.of());
+        when(goodsReceiptQueryRepository.findWarehouseIdById(RECEIPT_ID)).thenReturn(Optional.of(WAREHOUSE_ID));
         when(goodsReceiptQueryRepository.existsUnitByIdAndReceiptId(unitId, RECEIPT_ID)).thenReturn(true);
 
-        List<SkuQuantityDto> result = queryService.getReceivedUnitContents(RECEIPT_ID, unitId);
+        List<SkuQuantityDto> result = queryService.getReceivedUnitContents(RECEIPT_ID, unitId, WAREHOUSE_ID);
 
         assertThat(result).isEmpty();
     }
@@ -164,10 +191,10 @@ class GoodsReceiptQueryServiceTest {
     @Test
     void getReceivedUnitContents_missingReceipt_throwsReceiptNotFound() {
         UUID unitId = UUID.randomUUID();
-        when(goodsReceiptQueryRepository.findUnitContents(RECEIPT_ID, unitId)).thenReturn(List.of());
-        when(goodsReceiptQueryRepository.existsById(RECEIPT_ID)).thenReturn(false);
+        when(goodsReceiptQueryRepository.findUnitContents(RECEIPT_ID, unitId, WAREHOUSE_ID)).thenReturn(List.of());
+        when(goodsReceiptQueryRepository.findWarehouseIdById(RECEIPT_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> queryService.getReceivedUnitContents(RECEIPT_ID, unitId))
+        assertThatThrownBy(() -> queryService.getReceivedUnitContents(RECEIPT_ID, unitId, WAREHOUSE_ID))
                 .isInstanceOf(AppException.class)
                 .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.RECEIPT_NOT_FOUND);
 
@@ -175,13 +202,26 @@ class GoodsReceiptQueryServiceTest {
     }
 
     @Test
+    void getReceivedUnitContents_differentWarehouse_throwsWarehouseMismatch() {
+        UUID unitId = UUID.randomUUID();
+        when(goodsReceiptQueryRepository.findUnitContents(RECEIPT_ID, unitId, WAREHOUSE_ID)).thenReturn(List.of());
+        when(goodsReceiptQueryRepository.findWarehouseIdById(RECEIPT_ID)).thenReturn(Optional.of(OTHER_WAREHOUSE_ID));
+
+        assertThatThrownBy(() -> queryService.getReceivedUnitContents(RECEIPT_ID, unitId, WAREHOUSE_ID))
+                .isInstanceOf(AppException.class)
+                .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.WAREHOUSE_MISMATCH);
+
+        verify(goodsReceiptQueryRepository, never()).existsUnitByIdAndReceiptId(unitId, RECEIPT_ID);
+    }
+
+    @Test
     void getReceivedUnitContents_missingUnit_throwsReceivedUnitNotFound() {
         UUID unitId = UUID.randomUUID();
-        when(goodsReceiptQueryRepository.findUnitContents(RECEIPT_ID, unitId)).thenReturn(List.of());
-        when(goodsReceiptQueryRepository.existsById(RECEIPT_ID)).thenReturn(true);
+        when(goodsReceiptQueryRepository.findUnitContents(RECEIPT_ID, unitId, WAREHOUSE_ID)).thenReturn(List.of());
+        when(goodsReceiptQueryRepository.findWarehouseIdById(RECEIPT_ID)).thenReturn(Optional.of(WAREHOUSE_ID));
         when(goodsReceiptQueryRepository.existsUnitByIdAndReceiptId(unitId, RECEIPT_ID)).thenReturn(false);
 
-        assertThatThrownBy(() -> queryService.getReceivedUnitContents(RECEIPT_ID, unitId))
+        assertThatThrownBy(() -> queryService.getReceivedUnitContents(RECEIPT_ID, unitId, WAREHOUSE_ID))
                 .isInstanceOf(AppException.class)
                 .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.RECEIVED_UNIT_NOT_FOUND);
     }

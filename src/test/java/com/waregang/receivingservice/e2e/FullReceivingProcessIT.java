@@ -84,7 +84,7 @@ class FullReceivingProcessIT extends BaseIT {
                 List.of(new CreateContentRequest(lpn, sku, expectedQty))
         );
 
-        UUID asnId = asnCommandService.createAsn(createRequest.toCommand());
+        UUID asnId = asnCommandService.createAsn(createRequest.toCommand(), manager.warehouseId());
 
         // 3. Открытие документа приемки
         StartReceivingCommand startCommand = new StartReceivingCommand(
@@ -106,7 +106,8 @@ class FullReceivingProcessIT extends BaseIT {
         receivingProcessCommandService.completeWorkerSession(worker);
 
         // 8. Закрытие документа
-        goodsReceiptCommandService.closeReceiving(new CloseReceivingCommand(receiptId, manager.id()));
+        goodsReceiptCommandService.closeReceiving(
+                new CloseReceivingCommand(receiptId, manager.id(), manager.warehouseId()));
 
         // 9. Проверки статусов
         AdvancedShippingNoticeJpa updatedAsn = asnRepositoryJpa.findByIdWithHandlingUnits(asnId).orElseThrow();
@@ -169,7 +170,7 @@ class FullReceivingProcessIT extends BaseIT {
                 List.of(new CreateContentRequest(lpn, sku, expectedQty))
         );
 
-        UUID asnId = asnCommandService.createAsn(createRequest.toCommand());
+        UUID asnId = asnCommandService.createAsn(createRequest.toCommand(), manager.warehouseId());
 
         // 3. Открытие документа приемки
         StartReceivingCommand startCommand = new StartReceivingCommand(
@@ -191,7 +192,8 @@ class FullReceivingProcessIT extends BaseIT {
         receivingProcessCommandService.completeWorkerSession(worker);
 
         // 8. Закрытие документа
-        goodsReceiptCommandService.closeReceiving(new CloseReceivingCommand(receiptId, manager.id()));
+        goodsReceiptCommandService.closeReceiving(
+                new CloseReceivingCommand(receiptId, manager.id(), manager.warehouseId()));
 
         // 9. Проверки статусов
         AdvancedShippingNoticeJpa updatedAsn = asnRepositoryJpa.findByIdWithHandlingUnits(asnId).orElseThrow();

@@ -82,7 +82,7 @@ public class GoodsReceiptController {
             @PathVariable(value = "receipt-id") UUID receiptId,
             @AuthenticationPrincipal UserPrincipal manager
     ) {
-        commandService.closeReceiving(new CloseReceivingCommand(receiptId, manager.id()));
+        commandService.closeReceiving(new CloseReceivingCommand(receiptId, manager.id(), manager.warehouseId()));
 
         return ResponseEntity.ok().build();
     }
@@ -112,9 +112,10 @@ public class GoodsReceiptController {
     @PreAuthorize("hasAuthority('MANAGER')")
     @GetMapping(path = "/{receipt-id}/received-units", version = "2")
     public ResponseEntity<GoodsReceiptDetailsResponse> getReceiptDetails(
-            @PathVariable(value = "receipt-id") UUID receiptId
+            @PathVariable(value = "receipt-id") UUID receiptId,
+            @AuthenticationPrincipal UserPrincipal manager
     ) {
-        GoodsReceiptDetailsProjection details = queryService.getReceiptDetails(receiptId);
+        GoodsReceiptDetailsProjection details = queryService.getReceiptDetails(receiptId, manager.warehouseId());
 
         List<ReceivedUnitDto> unitDtos = details.units().stream()
                 .map(ReceivedUnitDto::from)
@@ -140,12 +141,14 @@ public class GoodsReceiptController {
 
             @Size(max = 50, message = "too long parent LPN")
             @RequestParam(name = "parent_lpn", required = false)
-            String parentLpn
+            String parentLpn,
+
+            @AuthenticationPrincipal UserPrincipal user
     ) {
         validateSort(pageable.getSort(), ALLOWED_UNIT_SORT_PROPERTIES);
 
         Page<ReceivedUnitDto> page = queryService
-                .getReceivedUnits(receiptId, parentLpn, pageable)
+                .getReceivedUnits(receiptId, parentLpn, pageable, user.warehouseId())
                 .map(ReceivedUnitDto::from);
 
         return ResponseEntity.ok(page);
@@ -155,9 +158,10 @@ public class GoodsReceiptController {
     @GetMapping(path = "/{receipt-id}/received-units/{unit_id}/contents", version = "3")
     public ResponseEntity<List<SkuQuantityDto>> getReceivedUnitContents(
             @PathVariable(value = "receipt-id") UUID receiptId,
-            @PathVariable(value = "unit_id") UUID unitId
+            @PathVariable(value = "unit_id") UUID unitId,
+            @AuthenticationPrincipal UserPrincipal user
     ) {
-        return ResponseEntity.ok(queryService.getReceivedUnitContents(receiptId, unitId));
+        return ResponseEntity.ok(queryService.getReceivedUnitContents(receiptId, unitId, user.warehouseId()));
     }
 
     private void validateSort(Sort sort, Set<String> allowedProperties) {

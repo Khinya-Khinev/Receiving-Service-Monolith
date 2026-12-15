@@ -58,8 +58,8 @@ class GoodsReceiptControllerIT extends BaseIT {
         String boxLpn = "BOX-" + suffix;
         String sku = "SKU-" + suffix;
 
-        asnCommandService.createAsn(asnRequest(asnNumber, WAREHOUSE_ID, palletLpn, boxLpn, sku).toCommand());
-        asnCommandService.createAsn(asnRequest(otherAsnNumber, "WH-999", "PAL-OTHER-" + suffix, "BOX-OTHER-" + suffix, sku).toCommand());
+        asnCommandService.createAsn(asnRequest(asnNumber, WAREHOUSE_ID, palletLpn, boxLpn, sku).toCommand(), WAREHOUSE_ID);
+        asnCommandService.createAsn(asnRequest(otherAsnNumber, "WH-999", "PAL-OTHER-" + suffix, "BOX-OTHER-" + suffix, sku).toCommand(), "WH-999");
 
         UserPrincipal manager = UserPrincipalMother.manager(WAREHOUSE_ID);
         UserPrincipal otherManager = UserPrincipalMother.manager("WH-999");
@@ -196,6 +196,31 @@ class GoodsReceiptControllerIT extends BaseIT {
                 .bodyJson()
                 .extractingPath("$.error_code").isEqualTo("receiving.unit-not-found");
 
+        // Wrong warehouse manager denied 409 WAREHOUSE_MISMATCH on receipt details, units, contents
+        mockMvcTester.get()
+                .uri(V2_URL + "/{receiptId}/received-units", receiptId)
+                .with(HttpTestUtils.asUser(otherManager))
+                .assertThat()
+                .hasStatus(HttpStatus.CONFLICT)
+                .bodyJson()
+                .extractingPath("$.error_code").isEqualTo("receiving.warehouse-mismatch");
+
+        mockMvcTester.get()
+                .uri(V3_URL + "/{receiptId}/received-units", receiptId)
+                .with(HttpTestUtils.asUser(otherManager))
+                .assertThat()
+                .hasStatus(HttpStatus.CONFLICT)
+                .bodyJson()
+                .extractingPath("$.error_code").isEqualTo("receiving.warehouse-mismatch");
+
+        mockMvcTester.get()
+                .uri(V3_URL + "/{receiptId}/received-units/{unitId}/contents", receiptId, boxUnitId)
+                .with(HttpTestUtils.asUser(otherManager))
+                .assertThat()
+                .hasStatus(HttpStatus.CONFLICT)
+                .bodyJson()
+                .extractingPath("$.error_code").isEqualTo("receiving.warehouse-mismatch");
+
         // Closing while worker session is IN_PROCESS fails with 409
         mockMvcTester.post()
                 .uri(V2_URL + "/{receiptId}/closure", receiptId)
@@ -207,7 +232,7 @@ class GoodsReceiptControllerIT extends BaseIT {
                 .bodyJson()
                 .extractingPath("$.error_code").isEqualTo("goods-receipt.invalid-state");
 
-        // Worker cannot close receipt (403)
+        // Worker cannot close receipt (403); wrong-warehouse manager gets 409 WAREHOUSE_MISMATCH
         receivingProcessCommandService.completeWorkerSession(worker);
         mockMvcTester.post()
                 .uri(V2_URL + "/{receiptId}/closure", receiptId)
@@ -216,6 +241,16 @@ class GoodsReceiptControllerIT extends BaseIT {
                 .header(HttpTestUtils.IDEMPOTENCY_HEADER, HttpTestUtils.newIdempotencyKey())
                 .assertThat()
                 .hasStatus(HttpStatus.FORBIDDEN);
+
+        mockMvcTester.post()
+                .uri(V2_URL + "/{receiptId}/closure", receiptId)
+                .with(HttpTestUtils.asUser(otherManager))
+                .with(csrf())
+                .header(HttpTestUtils.IDEMPOTENCY_HEADER, HttpTestUtils.newIdempotencyKey())
+                .assertThat()
+                .hasStatus(HttpStatus.CONFLICT)
+                .bodyJson()
+                .extractingPath("$.error_code").isEqualTo("receiving.warehouse-mismatch");
 
         // Manager closes receipt (200), then closing again fails 409
         mockMvcTester.post()

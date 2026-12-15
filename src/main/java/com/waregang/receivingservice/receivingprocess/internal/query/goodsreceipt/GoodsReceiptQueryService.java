@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @RequiredArgsConstructor
@@ -48,8 +49,8 @@ public class GoodsReceiptQueryService implements ReceivingTotalsApi {
     }
 
     @Transactional(readOnly = true)
-    public GoodsReceiptDetailsProjection getReceiptDetails(UUID receiptId) {
-        ensureReceiptExists(receiptId);
+    public GoodsReceiptDetailsProjection getReceiptDetails(UUID receiptId, String warehouseId) {
+        ensureReceiptOwned(receiptId, warehouseId);
 
         List<ReceivedUnitDetailsProjection> units = goodsReceiptQueryRepository.findUnitDetailsByReceiptId(receiptId);
         List<ReceivedContentDetailsProjection> contents = goodsReceiptQueryRepository.findContentDetailsByReceiptId(receiptId);
@@ -61,9 +62,10 @@ public class GoodsReceiptQueryService implements ReceivingTotalsApi {
     public Page<ReceivedUnitDetailsProjection> getReceivedUnits(
             UUID receiptId,
             @Nullable String parentLpn,
-            Pageable pageable
+            Pageable pageable,
+            String warehouseId
     ) {
-        ensureReceiptExists(receiptId);
+        ensureReceiptOwned(receiptId, warehouseId);
         Pageable effectivePageable = PaginationUtils.withDeterministicSort(pageable, DEFAULT_UNIT_SORT);
 
         if (parentLpn == null || parentLpn.isBlank()) {
@@ -78,13 +80,13 @@ public class GoodsReceiptQueryService implements ReceivingTotalsApi {
     }
 
     @Transactional(readOnly = true)
-    public List<SkuQuantityDto> getReceivedUnitContents(UUID receiptId, UUID unitId) {
-        List<SkuQuantityDto> contents = goodsReceiptQueryRepository.findUnitContents(receiptId, unitId);
+    public List<SkuQuantityDto> getReceivedUnitContents(UUID receiptId, UUID unitId, String warehouseId) {
+        List<SkuQuantityDto> contents = goodsReceiptQueryRepository.findUnitContents(receiptId, unitId, warehouseId);
         if (!contents.isEmpty()) {
             return contents;
         }
 
-        ensureReceiptExists(receiptId);
+        ensureReceiptOwned(receiptId, warehouseId);
 
         if (!goodsReceiptQueryRepository.existsUnitByIdAndReceiptId(unitId, receiptId)) {
             throw AppException.of(ReceivingErrorCode.RECEIVED_UNIT_NOT_FOUND)
@@ -102,10 +104,15 @@ public class GoodsReceiptQueryService implements ReceivingTotalsApi {
         return new ReceivedTotalsDto(totals.receivedHandlingUnits(), totals.receivedQty());
     }
 
-    private void ensureReceiptExists(UUID receiptId) {
-        if (!goodsReceiptQueryRepository.existsById(receiptId)) {
-            throw AppException.of(ReceivingErrorCode.RECEIPT_NOT_FOUND)
-                    .with(RECEIPT_ID, receiptId);
+    private void ensureReceiptOwned(UUID receiptId, String warehouseId) {
+        String receiptWarehouseId = goodsReceiptQueryRepository.findWarehouseIdById(receiptId)
+                .orElseThrow(() -> AppException.of(ReceivingErrorCode.RECEIPT_NOT_FOUND)
+                        .with(RECEIPT_ID, receiptId));
+
+        if (!Objects.equals(warehouseId, receiptWarehouseId)) {
+            throw AppException.of(ReceivingErrorCode.WAREHOUSE_MISMATCH)
+                    .with("actual_wh", warehouseId)
+                    .with("expected_wh", receiptWarehouseId);
         }
     }
 }

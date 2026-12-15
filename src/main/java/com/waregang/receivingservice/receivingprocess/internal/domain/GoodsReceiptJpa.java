@@ -115,8 +115,14 @@ public class GoodsReceiptJpa extends AggregateRoot implements Persistable<UUID> 
                     .with("actual_status", this.status)
                     .with("expected_status", GoodsReceiptStatus.OPEN);
 
-        if (!Objects.equals(worker.warehouseId(), this.getWarehouseId())) {
-            throw AppException.of(ReceivingErrorCode.WAREHOUSE_MISMATCH);
+        ensureOwnedByWarehouse(worker.warehouseId());
+    }
+
+    public void ensureOwnedByWarehouse(String warehouseId) {
+        if (!Objects.equals(warehouseId, this.warehouseId)) {
+            throw AppException.of(ReceivingErrorCode.WAREHOUSE_MISMATCH)
+                    .with("actual_wh", warehouseId)
+                    .with("expected_wh", this.warehouseId);
         }
     }
 

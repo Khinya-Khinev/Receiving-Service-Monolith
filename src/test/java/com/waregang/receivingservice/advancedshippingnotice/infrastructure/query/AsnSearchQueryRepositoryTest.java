@@ -109,7 +109,7 @@ class AsnSearchQueryRepositoryTest {
         when(countTypedQuery.getSingleResult()).thenReturn(7L);
 
         Pageable pageable = PageRequest.of(1, 2, Sort.by("vendorName").ascending());
-        AsnSearchCriteria criteria = new AsnSearchCriteria(null, null, AdvancedShippingNoticeStatus.EXPECTED, null);
+        AsnSearchCriteria criteria = new AsnSearchCriteria(null, null, AdvancedShippingNoticeStatus.EXPECTED, null, "WH-001");
 
         Page<AsnSummaryProjection> page = repository.searchSummaries(criteria, pageable);
 
@@ -158,7 +158,7 @@ class AsnSearchQueryRepositoryTest {
         when(entityManager.createQuery(query)).thenReturn(typedQuery);
         when(typedQuery.getResultList()).thenReturn(List.of());
 
-        AsnSearchCriteria criteria = new AsnSearchCriteria(null, null, null, null);
+        AsnSearchCriteria criteria = new AsnSearchCriteria(null, null, null, null, null);
         Page<AsnSummaryProjection> page = repository.searchSummaries(criteria, Pageable.unpaged());
 
         assertThat(page.getContent()).isEmpty();
