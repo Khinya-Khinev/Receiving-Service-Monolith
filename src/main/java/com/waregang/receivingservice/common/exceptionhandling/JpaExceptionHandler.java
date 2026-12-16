@@ -5,6 +5,7 @@ import com.khinya.exceptionhandling.application.ErrorCode;
 import com.khinya.exceptionhandling.helpers.ProblemDetailResponse;
 import com.waregang.receivingservice.common.dataintegrityexceptions.DatabaseErrorCode;
 import com.waregang.receivingservice.common.dataintegrityexceptions.DatabaseExceptionTranslator;
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.MessageSource;
@@ -27,7 +28,7 @@ public class JpaExceptionHandler implements MessageSourceAware {
     }
 
     @Override
-    public void setMessageSource(MessageSource messageSource) {
+    public void setMessageSource(@NonNull MessageSource messageSource) {
         this.messageSource = messageSource;
     }
 

@@ -1,11 +1,8 @@
 package com.waregang.receivingservice.user.application;
 
-import com.khinya.exceptionhandling.application.AppException;
-import com.waregang.receivingservice.common.dataintegrityexceptions.DatabaseExceptionTranslator;
 import com.waregang.receivingservice.security.Authority;
 import com.waregang.receivingservice.security.SecurityServiceAdapter;
 import com.waregang.receivingservice.testutils.builders.UserBuilder;
-import com.waregang.receivingservice.user.internal.domain.UserErrorCode;
 import com.waregang.receivingservice.user.internal.api.dto.RegisterUserRequest;
 import com.waregang.receivingservice.user.internal.application.UserService;
 import com.waregang.receivingservice.user.internal.domain.User;
@@ -36,7 +33,6 @@ class UserServiceTest {
 
     @Mock private UserRepository userRepository;
     @Mock private SecurityServiceAdapter securityServiceAdapter;
-    @Mock private DatabaseExceptionTranslator databaseExceptionTranslator;
 
     @InjectMocks private UserService userService;
 
@@ -53,7 +49,6 @@ class UserServiceTest {
                 .returns(NICKNAME, User::getNickname)
                 .returns(EMAIL, User::getEmail);
         verify(securityServiceAdapter).registerCredentials(EMAIL, PASSWORD, WAREHOUSE_ID, List.of(Authority.WORKER));
-        verifyNoInteractions(databaseExceptionTranslator);
     }
 
     @Test
@@ -69,21 +64,17 @@ class UserServiceTest {
                 WAREHOUSE_ID,
                 List.of(Authority.MANAGER, Authority.WORKER)
         );
-        verifyNoInteractions(databaseExceptionTranslator);
     }
 
     @Test
-    void registerWorker_duplicateEmail_translatesExceptionAndDoesNotRegisterCredentials() {
+    void registerWorker_duplicateEmail_propagatesDataIntegrityViolationAndDoesNotRegisterCredentials() {
         RegisterUserRequest request = new RegisterUserRequest(NICKNAME, WAREHOUSE_ID, EMAIL, PASSWORD);
         DataIntegrityViolationException dbException = new DataIntegrityViolationException("duplicate email");
-        AppException translated = AppException.of(UserErrorCode.USER_ALREADY_EXISTS);
         when(userRepository.saveAndFlush(any(User.class))).thenThrow(dbException);
-        when(databaseExceptionTranslator.translate(dbException)).thenReturn(translated);
 
         assertThatThrownBy(() -> userService.registerWorker(request))
-                .isSameAs(translated);
+                .isSameAs(dbException);
 
-        verify(databaseExceptionTranslator).translate(dbException);
         verifyNoInteractions(securityServiceAdapter);
     }
 
@@ -113,6 +104,5 @@ class UserServiceTest {
         assertThat(created).isFalse();
         verify(userRepository, never()).saveAndFlush(any());
         verifyNoInteractions(securityServiceAdapter);
-        verifyNoInteractions(databaseExceptionTranslator);
     }
 }

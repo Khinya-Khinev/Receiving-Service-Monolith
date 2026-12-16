@@ -6,10 +6,8 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.command.dto
 import com.waregang.receivingservice.advancedshippingnotice.internal.command.mapper.AsnCommandMapper;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AdvancedShippingNoticeJpa;
 import com.waregang.receivingservice.advancedshippingnotice.internal.infrastructure.persistance.AdvancedShippingNoticeRepositoryJpa;
-import com.waregang.receivingservice.common.dataintegrityexceptions.DatabaseExceptionTranslator;
 import com.waregang.receivingservice.receivingprocess.dto.AsnInfo;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,7 +21,6 @@ public class AsnCommandService {
 
     private final AdvancedShippingNoticeRepositoryJpa asnRepository;
     private final AsnCommandMapper commandMapper;
-    private final DatabaseExceptionTranslator databaseExceptionTranslator;
 
     @Transactional
     public UUID createAsn(CreateAsnCommand command, String managerWarehouseId) {
@@ -32,12 +29,8 @@ public class AsnCommandService {
                     .with("actual_wh", managerWarehouseId)
                     .with("expected_wh", command.warehouseId());
         }
-        try {
-            AdvancedShippingNoticeJpa asn = asnRepository.saveAndFlush(commandMapper.toEntity(command));
-            return asn.getId();
-        } catch (DataIntegrityViolationException e) {
-            throw databaseExceptionTranslator.translate(e);
-        }
+        AdvancedShippingNoticeJpa asn = asnRepository.save(commandMapper.toEntity(command));
+        return asn.getId();
     }
 
     @Transactional

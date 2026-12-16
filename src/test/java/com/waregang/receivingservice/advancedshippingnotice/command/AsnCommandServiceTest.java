@@ -10,7 +10,6 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.command.map
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AdvancedShippingNoticeJpa;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AdvancedShippingNoticeStatus;
 import com.waregang.receivingservice.advancedshippingnotice.internal.infrastructure.persistance.AdvancedShippingNoticeRepositoryJpa;
-import com.waregang.receivingservice.common.dataintegrityexceptions.DatabaseExceptionTranslator;
 import com.waregang.receivingservice.receivingprocess.dto.AsnInfo;
 import com.waregang.receivingservice.testutils.mothers.AdvancedShippingNoticeJpaMother;
 import org.junit.jupiter.api.Test;
@@ -18,7 +17,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.dao.DataIntegrityViolationException;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -43,7 +41,6 @@ class AsnCommandServiceTest {
 
     @Mock private AdvancedShippingNoticeRepositoryJpa asnRepository;
     @Mock private AsnCommandMapper commandMapper;
-    @Mock private DatabaseExceptionTranslator databaseExceptionTranslator;
 
     @InjectMocks private AsnCommandService commandService;
 
@@ -52,28 +49,12 @@ class AsnCommandServiceTest {
         CreateAsnCommand command = givenCreateAsnCommand();
         AdvancedShippingNoticeJpa entity = AdvancedShippingNoticeJpaMother.expectedAsn(VALID_WH);
         when(commandMapper.toEntity(command)).thenReturn(entity);
-        when(asnRepository.saveAndFlush(entity)).thenReturn(entity);
+        when(asnRepository.save(entity)).thenReturn(entity);
 
         UUID asnId = commandService.createAsn(command, VALID_WH);
 
         assertThat(asnId).isEqualTo(entity.getId());
-        verify(asnRepository).saveAndFlush(entity);
-    }
-
-    @Test
-    void createAsn_duplicateConstraint_translatesDataIntegrityViolation() {
-        CreateAsnCommand command = givenCreateAsnCommand();
-        AdvancedShippingNoticeJpa entity = AdvancedShippingNoticeJpaMother.expectedAsn(VALID_WH);
-        DataIntegrityViolationException dbException = new DataIntegrityViolationException("duplicate");
-        AppException translated = AppException.of(AsnErrorCode.ASN_NUMBER_ALREADY_EXISTS);
-        when(commandMapper.toEntity(command)).thenReturn(entity);
-        when(asnRepository.saveAndFlush(entity)).thenThrow(dbException);
-        when(databaseExceptionTranslator.translate(dbException)).thenReturn(translated);
-
-        assertThatThrownBy(() -> commandService.createAsn(command, VALID_WH))
-                .isSameAs(translated);
-
-        verify(databaseExceptionTranslator).translate(dbException);
+        verify(asnRepository).save(entity);
     }
 
     @Test
@@ -84,7 +65,7 @@ class AsnCommandServiceTest {
                 .isInstanceOf(AppException.class)
                 .matches(ex -> ((AppException) ex).getErrorCode() == AsnErrorCode.WAREHOUSE_MISMATCH);
 
-        verifyNoInteractions(commandMapper, asnRepository, databaseExceptionTranslator);
+        verifyNoInteractions(commandMapper, asnRepository);
     }
 
     @Test
