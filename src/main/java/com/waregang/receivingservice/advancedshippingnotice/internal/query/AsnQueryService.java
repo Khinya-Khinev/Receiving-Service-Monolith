@@ -15,13 +15,16 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.query.proje
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnUnitProjection;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.serachcriteria.AsnSearchCriteria;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.serachcriteria.AsnUnitSearchCriteria;
+import com.waregang.receivingservice.common.model.CursorPageResponse;
 import com.waregang.receivingservice.common.model.SkuQuantityDto;
 import com.waregang.receivingservice.receivingprocess.ReceivingTotalsApi;
 import com.waregang.receivingservice.receivingprocess.dto.AsnInfo;
 import com.waregang.receivingservice.receivingprocess.dto.ReceivedTotalsDto;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -79,6 +82,16 @@ public class AsnQueryService {
     }
 
     @Transactional(readOnly = true)
+    public CursorPageResponse<AsnSummaryProjection> searchCursor(
+            AsnSearchCriteria criteria,
+            Sort sort,
+            int limit,
+            @Nullable String cursor
+    ) {
+        return asnSearchQueryRepository.searchSummariesCursor(criteria, sort, limit, cursor);
+    }
+
+    @Transactional(readOnly = true)
     public AsnDetailsProjection getAsnDetails(UUID asnId, String warehouseId) {
         ensureAsnOwned(asnId, warehouseId);
 
@@ -89,14 +102,16 @@ public class AsnQueryService {
     }
 
     @Transactional(readOnly = true)
-    public Page<AsnUnitProjection> getHandlingUnits(
+    public CursorPageResponse<AsnUnitProjection> getHandlingUnits(
             UUID asnId,
             AsnUnitSearchCriteria criteria,
-            Pageable pageable,
+            Sort sort,
+            int limit,
+            @Nullable String cursor,
             String warehouseId
     ) {
         ensureAsnOwned(asnId, warehouseId);
-        return handlingUnitSearchQueryRepository.searchUnits(asnId, criteria, pageable);
+        return handlingUnitSearchQueryRepository.searchUnitsCursor(asnId, criteria, sort, limit, cursor);
     }
 
     @Transactional(readOnly = true)

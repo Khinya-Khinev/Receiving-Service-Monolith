@@ -13,10 +13,13 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.domain.Hand
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.AsnQueryService;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.serachcriteria.AsnSearchCriteria;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.serachcriteria.AsnUnitSearchCriteria;
+import com.waregang.receivingservice.common.model.CursorPageResponse;
 import com.waregang.receivingservice.common.model.SkuQuantityDto;
 import com.waregang.receivingservice.common.ValidationErrorCode;
 import com.waregang.receivingservice.security.UserPrincipal;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -46,8 +49,13 @@ public class AdvancedShippingNoticeController {
     private final AsnCommandService commandService;
     private final AsnQueryService queryService;
 
+    private static final String PROP_EXPECTED_ARRIVAL = "arrivalTimeline.expected";
+    private static final String PROP_STATUS = "status";
+
     private static final Set<String> ALLOWED_SORT_PROPERTIES =
-            Set.of("id", "arrivalTimeline.expected", "arrivalTimeline.actual", "status", "vendorName", "receivingMode");
+            Set.of("id", PROP_EXPECTED_ARRIVAL, "arrivalTimeline.actual", PROP_STATUS, "vendorName", "receivingMode");
+    private static final Set<String> ALLOWED_CURSOR_SORT_PROPERTIES =
+            Set.of("id", PROP_EXPECTED_ARRIVAL, PROP_STATUS, "vendorName", "receivingMode");
     private static final Set<String> ALLOWED_UNIT_SORT_PROPERTIES =
             Set.of("id", "lpn", "type");
 
@@ -68,7 +76,7 @@ public class AdvancedShippingNoticeController {
                     size = 10,
                     page = 0,
                     direction = Sort.Direction.DESC,
-                    sort = "arrivalTimeline.expected")
+                    sort = PROP_EXPECTED_ARRIVAL)
             Pageable pageable,
 
             @Past(message = "fromDate expected to be in the past")
@@ -78,7 +86,7 @@ public class AdvancedShippingNoticeController {
             @RequestParam(name = "to_date", required = false)
             Instant toDate,
 
-            @RequestParam(name = "status", required = false)
+            @RequestParam(name = PROP_STATUS, required = false)
             AdvancedShippingNoticeStatus status,
 
             @Size(max = 50, message = "vendor must not exceed 50 characters")
@@ -93,6 +101,47 @@ public class AdvancedShippingNoticeController {
         AsnSearchCriteria criteria = new AsnSearchCriteria(fromDate, toDate, status, vendorName, manager.warehouseId());
         Page<AsnInfoResponse> page = queryService
                 .search(pageable, criteria)
+                .map(AsnInfoResponse::from);
+
+        return ResponseEntity.ok(page);
+    }
+
+    @PreAuthorize("hasAuthority('MANAGER')")
+    @GetMapping(path = "/search", version = "3")
+    public ResponseEntity<CursorPageResponse<AsnInfoResponse>> searchAsnsCursor(
+            @RequestParam(name = "cursor", required = false)
+            String cursor,
+
+            @Min(value = 1, message = "size must be at least 1")
+            @Max(value = 100, message = "size must not exceed 100")
+            @RequestParam(name = "size", defaultValue = "10")
+            int size,
+
+            @ParameterObject
+            Sort sort,
+
+            @Past(message = "fromDate expected to be in the past")
+            @RequestParam(name = "from_date", required = false)
+            Instant fromDate,
+
+            @RequestParam(name = "to_date", required = false)
+            Instant toDate,
+
+            @RequestParam(name = PROP_STATUS, required = false)
+            AdvancedShippingNoticeStatus status,
+
+            @Size(max = 50, message = "vendor must not exceed 50 characters")
+            @RequestParam(name = "vendor", required = false)
+            String vendorName,
+
+            @AuthenticationPrincipal UserPrincipal manager
+    ) {
+        validateSort(sort, ALLOWED_CURSOR_SORT_PROPERTIES);
+        validateDateRange(fromDate, toDate);
+
+        AsnSearchCriteria criteria = new AsnSearchCriteria(fromDate, toDate, status, vendorName, manager.warehouseId());
+        CursorPageResponse<AsnInfoResponse> page = queryService
+                .searchCursor(criteria, sort, size, cursor)
                 .map(AsnInfoResponse::from);
 
         return ResponseEntity.ok(page);
@@ -130,15 +179,19 @@ public class AdvancedShippingNoticeController {
 
     @PreAuthorize("hasAuthority('MANAGER')")
     @GetMapping(path = "/{asn_id}/handling-units", version = "3")
-    public ResponseEntity<Page<AsnUnitResponse>> getHandlingUnits(
+    public ResponseEntity<CursorPageResponse<AsnUnitResponse>> getHandlingUnits(
             @PathVariable("asn_id") UUID asnId,
 
-            @ParameterObject @PageableDefault(
-                    size = 10,
-                    page = 0,
-                    direction = Sort.Direction.ASC,
-                    sort = "lpn")
-            Pageable pageable,
+            @RequestParam(name = "cursor", required = false)
+            String cursor,
+
+            @Min(value = 1, message = "size must be at least 1")
+            @Max(value = 100, message = "size must not exceed 100")
+            @RequestParam(name = "size", defaultValue = "10")
+            int size,
+
+            @ParameterObject
+            Sort sort,
 
             @RequestParam(name = "type", required = false)
             HandlingUnitType type,
@@ -149,11 +202,11 @@ public class AdvancedShippingNoticeController {
 
             @AuthenticationPrincipal UserPrincipal manager
     ) {
-        validateSort(pageable.getSort(), ALLOWED_UNIT_SORT_PROPERTIES);
+        validateSort(sort, ALLOWED_UNIT_SORT_PROPERTIES);
 
         AsnUnitSearchCriteria criteria = new AsnUnitSearchCriteria(type, parentLpn);
-        Page<AsnUnitResponse> page = queryService
-                .getHandlingUnits(asnId, criteria, pageable, manager.warehouseId())
+        CursorPageResponse<AsnUnitResponse> page = queryService
+                .getHandlingUnits(asnId, criteria, sort, size, cursor, manager.warehouseId())
                 .map(AsnUnitResponse::from);
 
         return ResponseEntity.ok(page);

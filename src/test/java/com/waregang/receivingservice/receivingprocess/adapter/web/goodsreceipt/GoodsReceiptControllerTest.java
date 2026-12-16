@@ -1,6 +1,9 @@
 package com.waregang.receivingservice.receivingprocess.adapter.web.goodsreceipt;
 
 import com.khinya.exceptionhandling.ExceptionHandlingAutoConfiguration;
+import com.khinya.exceptionhandling.application.AppException;
+import com.waregang.receivingservice.common.ValidationErrorCode;
+import com.waregang.receivingservice.common.model.CursorPageResponse;
 import com.waregang.receivingservice.common.model.SkuQuantityDto;
 import com.waregang.receivingservice.idempotency.internal.IdempotencyInterceptor;
 import com.waregang.receivingservice.idempotency.internal.WebMvcConfig;
@@ -31,6 +34,7 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -175,6 +179,61 @@ class GoodsReceiptControllerTest {
     }
 
     @Test
+    void getGoodsReceiptsCursor_v3_validParams_returns200() {
+        GoodsReceiptSummaryProjection projection = new GoodsReceiptSummaryProjection(
+                RECEIPT_ID,
+                GoodsReceiptStatus.OPEN,
+                WAREHOUSE_ID,
+                GATE_NUMBER,
+                UUID.randomUUID(),
+                ReceivingMode.ASN_MATCHING,
+                null);
+        when(queryService.findGoodsReceiptsCursor(
+                new GoodsReceiptSearchCriteria(WAREHOUSE_ID, GoodsReceiptStatus.OPEN),
+                Sort.by(Sort.Order.asc("gateNumber")),
+                5,
+                "cur-1"))
+                .thenReturn(new CursorPageResponse<>(List.of(projection), "cur-2", true, 5));
+
+        var bodyJson = mockMvcTester.get()
+                .uri(V3_BASE_URL + "?cursor=cur-1&size=5&sort=gateNumber,asc&status=OPEN")
+                .assertThat()
+                .hasStatus(HttpStatus.OK)
+                .bodyJson();
+
+        bodyJson.extractingPath("$.content[0].id").isEqualTo(RECEIPT_ID.toString());
+        bodyJson.extractingPath("$.nextCursor").isEqualTo("cur-2");
+        bodyJson.extractingPath("$.hasNext").isEqualTo(true);
+        bodyJson.extractingPath("$.size").isEqualTo(5);
+    }
+
+    @Test
+    void getGoodsReceiptsCursor_v3_invalidSortOrSize_returns400() {
+        mockMvcTester.get().uri(V3_BASE_URL + "?sort=invalidProperty,asc").assertThat().hasStatus(HttpStatus.BAD_REQUEST);
+        mockMvcTester.get().uri(V3_BASE_URL + "?size=0").assertThat().hasStatus(HttpStatus.BAD_REQUEST);
+        mockMvcTester.get().uri(V3_BASE_URL + "?size=101").assertThat().hasStatus(HttpStatus.BAD_REQUEST);
+
+        verifyNoInteractions(commandService, queryService);
+    }
+
+    @Test
+    void getGoodsReceiptsCursor_v3_invalidCursor_returns400() {
+        when(queryService.findGoodsReceiptsCursor(
+                eq(new GoodsReceiptSearchCriteria(WAREHOUSE_ID, null)),
+                any(Sort.class),
+                eq(10),
+                eq("bad")))
+                .thenThrow(AppException.of(ValidationErrorCode.INVALID_CURSOR));
+
+        mockMvcTester.get()
+                .uri(V3_BASE_URL + "?cursor=bad")
+                .assertThat()
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .extractingPath("$.error_code").isEqualTo("validation.invalid_cursor");
+    }
+
+    @Test
     void getReceiptDetails_existingReceiptId_returns200() {
         GoodsReceiptDetailsProjection projection = new GoodsReceiptDetailsProjection(
                 List.of(new ReceivedUnitDetailsProjection(UNIT_ID, "LPN-001", null)),
@@ -198,11 +257,11 @@ class GoodsReceiptControllerTest {
     @Test
     void getReceivedUnits_v3_validParams_returns200() {
         ReceivedUnitDetailsProjection unit = new ReceivedUnitDetailsProjection(UNIT_ID, "LPN-002", "LPN-001");
-        when(queryService.getReceivedUnits(eq(RECEIPT_ID), eq("LPN-001"), any(Pageable.class), eq(WAREHOUSE_ID)))
-                .thenReturn(new PageImpl<>(List.of(unit)));
+        when(queryService.getReceivedUnits(eq(RECEIPT_ID), eq("LPN-001"), any(Sort.class), eq(10), eq("cur-1"), eq(WAREHOUSE_ID)))
+                .thenReturn(new CursorPageResponse<>(List.of(unit), "cur-2", true, 10));
 
         var bodyJson = mockMvcTester.get()
-                .uri(V3_BASE_URL + "/{receipt-id}/received-units?parent_lpn=LPN-001&sort=lpn,asc", RECEIPT_ID)
+                .uri(V3_BASE_URL + "/{receipt-id}/received-units?cursor=cur-1&size=10&parent_lpn=LPN-001&sort=lpn,asc", RECEIPT_ID)
                 .assertThat()
                 .hasStatus(HttpStatus.OK)
                 .bodyJson();
@@ -210,6 +269,23 @@ class GoodsReceiptControllerTest {
         bodyJson.extractingPath("$.content[0].id").isEqualTo(UNIT_ID.toString());
         bodyJson.extractingPath("$.content[0].lpn").isEqualTo("LPN-002");
         bodyJson.extractingPath("$.content[0].parentLpn").isEqualTo("LPN-001");
+        bodyJson.extractingPath("$.nextCursor").isEqualTo("cur-2");
+        bodyJson.extractingPath("$.hasNext").isEqualTo(true);
+        bodyJson.extractingPath("$.size").isEqualTo(10);
+    }
+
+    @Test
+    void getReceivedUnits_v3_sizeOutOfBounds_returns400() {
+        mockMvcTester.get()
+                .uri(V3_BASE_URL + "/{receipt-id}/received-units?size=0", RECEIPT_ID)
+                .assertThat()
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        mockMvcTester.get()
+                .uri(V3_BASE_URL + "/{receipt-id}/received-units?size=101", RECEIPT_ID)
+                .assertThat()
+                .hasStatus(HttpStatus.BAD_REQUEST);
+
+        verifyNoInteractions(commandService, queryService);
     }
 
     @Test

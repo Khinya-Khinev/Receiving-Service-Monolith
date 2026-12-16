@@ -1,0 +1,26 @@
+databaseChangeLog:
+  - changeSet:
+      id: receiving-006-cursor-indexes
+      author: khinya-khinev
+      changes:
+        - dropIndex:
+            indexName: idx_goods_receipts_warehouse_status
+            tableName: goods_receipts
+        - createIndex:
+            indexName: idx_goods_receipts_warehouse_status_id
+            tableName: goods_receipts
+            columns:
+              - column:
+                  name: warehouse_id
+              - column:
+                  name: receiving_status
+              - column:
+                  name: id
+        - createIndex:
+            indexName: idx_goods_receipts_warehouse_id
+            tableName: goods_receipts
+            columns:
+              - column:
+                  name: warehouse_id
+              - column:
+                  name: id

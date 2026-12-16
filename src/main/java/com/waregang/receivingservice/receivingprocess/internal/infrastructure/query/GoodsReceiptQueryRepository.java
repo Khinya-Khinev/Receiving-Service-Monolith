@@ -5,8 +5,6 @@ import com.waregang.receivingservice.receivingprocess.internal.domain.GoodsRecei
 import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.projection.ReceivedContentDetailsProjection;
 import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.projection.ReceivedTotalsProjection;
 import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.projection.ReceivedUnitDetailsProjection;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -33,52 +31,6 @@ public interface GoodsReceiptQueryRepository extends Repository<GoodsReceiptJpa,
             WHERE u.receiptId = :receiptId
             """)
     List<ReceivedUnitDetailsProjection> findUnitDetailsByReceiptId(@Param("receiptId") UUID receiptId);
-
-    @Query(
-            value = """
-                    SELECT
-                        u.id,
-                        u.lpn,
-                        p.lpn
-                    FROM ReceivedUnitJpa u
-                    LEFT JOIN u.parentUnit p
-                    WHERE u.receiptId = :receiptId
-                    """,
-            countQuery = """
-                    SELECT COUNT(u)
-                    FROM ReceivedUnitJpa u
-                    WHERE u.receiptId = :receiptId
-                    """
-    )
-    Page<ReceivedUnitDetailsProjection> findUnitDetailsPageByReceiptId(
-            @Param("receiptId") UUID receiptId,
-            Pageable pageable
-    );
-
-    @Query(
-            value = """
-                    SELECT
-                        u.id,
-                        u.lpn,
-                        p.lpn
-                    FROM ReceivedUnitJpa u
-                    JOIN u.parentUnit p
-                    WHERE u.receiptId = :receiptId
-                      AND LOWER(p.lpn) LIKE :parentLpnPrefix ESCAPE '\\'
-                    """,
-            countQuery = """
-                    SELECT COUNT(u)
-                    FROM ReceivedUnitJpa u
-                    JOIN u.parentUnit p
-                    WHERE u.receiptId = :receiptId
-                      AND LOWER(p.lpn) LIKE :parentLpnPrefix ESCAPE '\\'
-                    """
-    )
-    Page<ReceivedUnitDetailsProjection> findUnitDetailsPageByReceiptIdAndParentLpn(
-            @Param("receiptId") UUID receiptId,
-            @Param("parentLpnPrefix") String parentLpnPrefix,
-            Pageable pageable
-    );
 
     @Query("SELECT COUNT(u) > 0 FROM ReceivedUnitJpa u WHERE u.id = :unitId AND u.receiptId = :receiptId")
     boolean existsUnitByIdAndReceiptId(@Param("unitId") UUID unitId, @Param("receiptId") UUID receiptId);

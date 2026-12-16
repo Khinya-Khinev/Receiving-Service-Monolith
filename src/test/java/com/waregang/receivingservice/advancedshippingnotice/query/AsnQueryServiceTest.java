@@ -14,8 +14,11 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.query.proje
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnDetailsProjection;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnExpectedSummaryProjection;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnExtendedSummaryProjection;
+import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnSummaryProjection;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnUnitProjection;
+import com.waregang.receivingservice.advancedshippingnotice.internal.query.serachcriteria.AsnSearchCriteria;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.serachcriteria.AsnUnitSearchCriteria;
+import com.waregang.receivingservice.common.model.CursorPageResponse;
 import com.waregang.receivingservice.common.model.SkuQuantityDto;
 import com.waregang.receivingservice.receivingprocess.ReceivingTotalsApi;
 import com.waregang.receivingservice.receivingprocess.dto.ReceivedTotalsDto;
@@ -24,10 +27,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import java.time.Instant;
 import java.util.List;
@@ -64,6 +64,17 @@ class AsnQueryServiceTest {
     void getById_nonExistentId_throwsAppException() {
         UUID asnId = UUID.randomUUID();
         when(asnQueryRepository.findWarehouseIdById(asnId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> queryService.getById(asnId, WAREHOUSE_ID))
+                .isInstanceOf(AppException.class)
+                .matches(ex -> ((AppException) ex).getErrorCode() == AsnErrorCode.ASN_NOT_FOUND);
+    }
+
+    @Test
+    void getById_missingProjectionAfterWarehouseCheck_throwsAsnNotFound() {
+        UUID asnId = UUID.randomUUID();
+        when(asnQueryRepository.findWarehouseIdById(asnId)).thenReturn(Optional.of(WAREHOUSE_ID));
+        when(asnQueryRepository.findSummaryById(asnId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> queryService.getById(asnId, WAREHOUSE_ID))
                 .isInstanceOf(AppException.class)
@@ -114,6 +125,19 @@ class AsnQueryServiceTest {
     }
 
     @Test
+    void getSummaryById_missingExpectedProjection_throwsAsnNotFound() {
+        UUID asnId = UUID.randomUUID();
+        when(asnQueryRepository.findWarehouseIdById(asnId)).thenReturn(Optional.of(WAREHOUSE_ID));
+        when(asnQueryRepository.findExpectedSummaryById(asnId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> queryService.getSummaryById(asnId, WAREHOUSE_ID))
+                .isInstanceOf(AppException.class)
+                .matches(ex -> ((AppException) ex).getErrorCode() == AsnErrorCode.ASN_NOT_FOUND);
+
+        verifyNoInteractions(receivingTotalsApi);
+    }
+
+    @Test
     void getSummaryById_differentWarehouse_throwsWarehouseMismatchAndNeverCallsReceivingApi() {
         UUID asnId = UUID.randomUUID();
         when(asnQueryRepository.findWarehouseIdById(asnId)).thenReturn(Optional.of(OTHER_WAREHOUSE_ID));
@@ -141,30 +165,47 @@ class AsnQueryServiceTest {
     }
 
     @Test
-    void getHandlingUnits_existingAsn_returnsPagedUnits() {
+    void searchCursor_validParams_delegatesToRepository() {
+        AsnSearchCriteria criteria = new AsnSearchCriteria(null, null, AdvancedShippingNoticeStatus.EXPECTED, "Acme", WAREHOUSE_ID);
+        Sort sort = Sort.by(Sort.Order.desc("arrivalTimeline.expected"));
+        AsnSummaryProjection summary = new AsnSummaryProjection(
+                UUID.randomUUID(), "ASN-001", "Acme", AdvancedShippingNoticeStatus.EXPECTED, Instant.now(), null
+        );
+        CursorPageResponse<AsnSummaryProjection> expectedPage = new CursorPageResponse<>(List.of(summary), "cur-1", true, 10);
+        when(asnSearchQueryRepository.searchSummariesCursor(criteria, sort, 10, null)).thenReturn(expectedPage);
+
+        CursorPageResponse<AsnSummaryProjection> result = queryService.searchCursor(criteria, sort, 10, null);
+
+        assertThat(result).isSameAs(expectedPage);
+        verify(asnSearchQueryRepository).searchSummariesCursor(criteria, sort, 10, null);
+    }
+
+    @Test
+    void getHandlingUnits_existingAsn_returnsCursorPagedUnits() {
         UUID asnId = UUID.randomUUID();
         AsnUnitSearchCriteria criteria = new AsnUnitSearchCriteria(HandlingUnitType.PALLET, null);
-        Pageable pageable = PageRequest.of(0, 10);
+        Sort sort = Sort.by(Sort.Order.asc("lpn"));
         AsnUnitProjection unit = new AsnUnitProjection(UUID.randomUUID(), HandlingUnitType.PALLET, LPN, null);
-        Page<AsnUnitProjection> expectedPage = new PageImpl<>(List.of(unit), pageable, 1);
+        CursorPageResponse<AsnUnitProjection> expectedPage = new CursorPageResponse<>(List.of(unit), null, false, 10);
 
         when(asnQueryRepository.findWarehouseIdById(asnId)).thenReturn(Optional.of(WAREHOUSE_ID));
-        when(handlingUnitSearchQueryRepository.searchUnits(asnId, criteria, pageable)).thenReturn(expectedPage);
+        when(handlingUnitSearchQueryRepository.searchUnitsCursor(asnId, criteria, sort, 10, null)).thenReturn(expectedPage);
 
-        Page<AsnUnitProjection> result = queryService.getHandlingUnits(asnId, criteria, pageable, WAREHOUSE_ID);
+        CursorPageResponse<AsnUnitProjection> result =
+                queryService.getHandlingUnits(asnId, criteria, sort, 10, null, WAREHOUSE_ID);
 
-        assertThat(result.getContent()).containsExactly(unit);
-        verify(handlingUnitSearchQueryRepository).searchUnits(asnId, criteria, pageable);
+        assertThat(result.content()).containsExactly(unit);
+        verify(handlingUnitSearchQueryRepository).searchUnitsCursor(asnId, criteria, sort, 10, null);
     }
 
     @Test
     void getHandlingUnits_nonExistentAsn_throwsAppException() {
         UUID asnId = UUID.randomUUID();
         AsnUnitSearchCriteria criteria = new AsnUnitSearchCriteria(null, null);
-        Pageable pageable = PageRequest.of(0, 10);
+        Sort unsorted = Sort.unsorted();
         when(asnQueryRepository.findWarehouseIdById(asnId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> queryService.getHandlingUnits(asnId, criteria, pageable, WAREHOUSE_ID))
+        assertThatThrownBy(() -> queryService.getHandlingUnits(asnId, criteria, unsorted, 10, null, WAREHOUSE_ID))
                 .isInstanceOf(AppException.class)
                 .matches(ex -> ((AppException) ex).getErrorCode() == AsnErrorCode.ASN_NOT_FOUND);
 
@@ -175,10 +216,10 @@ class AsnQueryServiceTest {
     void getHandlingUnits_differentWarehouse_throwsWarehouseMismatch() {
         UUID asnId = UUID.randomUUID();
         AsnUnitSearchCriteria criteria = new AsnUnitSearchCriteria(null, null);
-        Pageable pageable = PageRequest.of(0, 10);
+        Sort unsorted = Sort.unsorted();
         when(asnQueryRepository.findWarehouseIdById(asnId)).thenReturn(Optional.of(OTHER_WAREHOUSE_ID));
 
-        assertThatThrownBy(() -> queryService.getHandlingUnits(asnId, criteria, pageable, WAREHOUSE_ID))
+        assertThatThrownBy(() -> queryService.getHandlingUnits(asnId, criteria, unsorted, 10, null, WAREHOUSE_ID))
                 .isInstanceOf(AppException.class)
                 .matches(ex -> ((AppException) ex).getErrorCode() == AsnErrorCode.WAREHOUSE_MISMATCH);
 

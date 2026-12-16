@@ -1,0 +1,28 @@
+databaseChangeLog:
+  - changeSet:
+      id: asn-005-cursor-indexes
+      author: khinya-khinev
+      changes:
+        - createIndex:
+            indexName: idx_asn_warehouse_expected_id
+            tableName: asn
+            columns:
+              - column:
+                  name: warehouse_id
+              - column:
+                  name: expected_arrival_date
+              - column:
+                  name: id
+        - dropIndex:
+            indexName: idx_handling_units_asn_id
+            tableName: handling_units
+        - createIndex:
+            indexName: idx_handling_units_asn_lpn_id
+            tableName: handling_units
+            columns:
+              - column:
+                  name: asn_id
+              - column:
+                  name: lpn
+              - column:
+                  name: id
