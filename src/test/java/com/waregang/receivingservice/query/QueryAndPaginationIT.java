@@ -126,21 +126,31 @@ class QueryAndPaginationIT extends BaseIT {
                 .assertThat()
                 .hasStatus(HttpStatus.OK)
                 .bodyJson();
-        filtered.extractingPath("$.totalElements").isEqualTo(2);
+        filtered.extractingPath("$.content.length()").isEqualTo(2);
+        filtered.extractingPath("$.hasNext").isEqualTo(false);
 
-        // Sort on non-unique field "type" across 5 units (size=2 -> 3 pages) yields 5 distinct IDs
+        // Sort on non-unique field "type" across 5 units (size=2 -> 3 cursor pages) yields 5 distinct IDs
         Set<String> unitIds = new HashSet<>();
-        for (int page = 0; page < 3; page++) {
+        String cursor = null;
+        int pages = 0;
+        do {
+            String uri = "/api/receiving-service/asns/v3/{asnId}/handling-units?sort=type,asc&size=2"
+                    + (cursor != null ? "&cursor=" + cursor : "");
             MvcTestResult result = mockMvcTester.get()
-                    .uri("/api/receiving-service/asns/v3/{asnId}/handling-units?sort=type,asc&page=" + page + "&size=2", asnId)
+                    .uri(uri, asnId)
                     .with(SecurityMockMvcRequestPostProcessors.authentication(auth(manager)))
                     .exchange();
             assertThat(result).hasStatus(HttpStatus.OK);
-            JsonNode content = jsonMapper.readTree(result.getResponse().getContentAsString()).get("content");
-            for (JsonNode item : content) {
+            JsonNode tree = jsonMapper.readTree(result.getResponse().getContentAsString());
+            for (JsonNode item : tree.get("content")) {
                 unitIds.add(item.get("id").asString());
             }
-        }
+            boolean hasNext = tree.get("hasNext").asBoolean();
+            cursor = hasNext ? tree.get("nextCursor").asString() : null;
+            pages++;
+        } while (cursor != null);
+
+        assertThat(pages).isEqualTo(3);
         assertThat(unitIds).hasSize(5);
     }
 
@@ -217,14 +227,15 @@ class QueryAndPaginationIT extends BaseIT {
                 .bodyJson()
                 .extractingPath("$.content[0].id").isEqualTo(receiptId.toString());
 
-        // Unfiltered received units (countQuery without LEFT JOIN) -> 4 units
-        mockMvcTester.get()
+        // Unfiltered received units (cursor page) -> 4 units
+        var allUnits = mockMvcTester.get()
                 .uri("/api/receiving-service/goods-receipts/v3/{receiptId}/received-units", receiptId)
                 .with(SecurityMockMvcRequestPostProcessors.authentication(auth(manager)))
                 .assertThat()
                 .hasStatus(HttpStatus.OK)
-                .bodyJson()
-                .extractingPath("$.totalElements").isEqualTo(4);
+                .bodyJson();
+        allUnits.extractingPath("$.content.length()").isEqualTo(4);
+        allUnits.extractingPath("$.hasNext").isEqualTo(false);
 
         // Prefix ILIKE parent_lpn="pal_1" matches child1 (parent PAL_1-...), NOT child2 (OTHER_PAL_1-...)
         var filteredUnits = mockMvcTester.get()
@@ -233,7 +244,8 @@ class QueryAndPaginationIT extends BaseIT {
                 .assertThat()
                 .hasStatus(HttpStatus.OK)
                 .bodyJson();
-        filteredUnits.extractingPath("$.totalElements").isEqualTo(1);
+        filteredUnits.extractingPath("$.content.length()").isEqualTo(1);
+        filteredUnits.extractingPath("$.hasNext").isEqualTo(false);
         filteredUnits.extractingPath("$.content[0].lpn").isEqualTo(child1);
     }
 

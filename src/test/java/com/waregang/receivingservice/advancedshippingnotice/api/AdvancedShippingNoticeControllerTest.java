@@ -19,6 +19,8 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.query.proje
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnExtendedSummaryProjection;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnSummaryProjection;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnUnitProjection;
+import com.waregang.receivingservice.common.ValidationErrorCode;
+import com.waregang.receivingservice.common.model.CursorPageResponse;
 import com.waregang.receivingservice.common.model.SkuQuantityDto;
 import com.waregang.receivingservice.idempotency.internal.IdempotencyInterceptor;
 import com.waregang.receivingservice.idempotency.internal.WebMvcConfig;
@@ -35,6 +37,7 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -252,6 +255,52 @@ class AdvancedShippingNoticeControllerTest {
     }
 
     @Test
+    void searchAsnsCursor_v3_validParams_returns200() {
+        AsnSummaryProjection projection = givenAsnSummaryProjection();
+        when(queryService.searchCursor(any(AsnSearchCriteria.class), any(Sort.class), eq(5), eq("cur-1")))
+                .thenReturn(new CursorPageResponse<>(List.of(projection), "cur-2", true, 5));
+
+        var body = mockMvcTester.get()
+                .uri(V3_BASE_URL + "/search?cursor=cur-1&size=5&sort=vendorName,asc&status=EXPECTED&vendor=" + VENDOR_NAME)
+                .assertThat()
+                .hasStatus(HttpStatus.OK)
+                .bodyJson();
+
+        verify(queryService).searchCursor(
+                new AsnSearchCriteria(null, null, AdvancedShippingNoticeStatus.EXPECTED, VENDOR_NAME, WAREHOUSE_ID),
+                Sort.by(Sort.Order.asc("vendorName")),
+                5,
+                "cur-1"
+        );
+        body.extractingPath("$.content[0].id").isEqualTo(ASN_ID.toString());
+        body.extractingPath("$.nextCursor").isEqualTo("cur-2");
+        body.extractingPath("$.hasNext").isEqualTo(true);
+        body.extractingPath("$.size").isEqualTo(5);
+    }
+
+    @Test
+    void searchAsnsCursor_v3_sizeOutOfBoundsOrActualSort_returns400() {
+        mockMvcTester.get().uri(V3_BASE_URL + "/search?size=0").assertThat().hasStatus(HttpStatus.BAD_REQUEST);
+        mockMvcTester.get().uri(V3_BASE_URL + "/search?size=101").assertThat().hasStatus(HttpStatus.BAD_REQUEST);
+        mockMvcTester.get().uri(V3_BASE_URL + "/search?sort=arrivalTimeline.actual,desc").assertThat().hasStatus(HttpStatus.BAD_REQUEST);
+
+        verifyNoInteractions(queryService);
+    }
+
+    @Test
+    void searchAsnsCursor_v3_invalidCursor_returns400() {
+        when(queryService.searchCursor(any(AsnSearchCriteria.class), any(Sort.class), eq(10), eq("bad")))
+                .thenThrow(AppException.of(ValidationErrorCode.INVALID_CURSOR));
+
+        mockMvcTester.get()
+                .uri(V3_BASE_URL + "/search?cursor=bad")
+                .assertThat()
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .extractingPath("$.error_code").isEqualTo("validation.invalid_cursor");
+    }
+
+    @Test
     void getAsn_v2_existingId_returns200() {
         AsnSummaryProjection projection = givenAsnSummaryProjection();
         when(queryService.getById(ASN_ID, WAREHOUSE_ID)).thenReturn(projection);
@@ -341,11 +390,11 @@ class AdvancedShippingNoticeControllerTest {
     @Test
     void getHandlingUnits_v3_validParams_returns200() {
         AsnUnitProjection unitProjection = new AsnUnitProjection(UNIT_ID, HandlingUnitType.PALLET, LPN, "PARENT-001");
-        when(queryService.getHandlingUnits(any(UUID.class), any(AsnUnitSearchCriteria.class), any(Pageable.class), eq(WAREHOUSE_ID)))
-                .thenReturn(new PageImpl<>(List.of(unitProjection)));
+        when(queryService.getHandlingUnits(any(UUID.class), any(AsnUnitSearchCriteria.class), any(Sort.class), eq(10), eq("cur-0"), eq(WAREHOUSE_ID)))
+                .thenReturn(new CursorPageResponse<>(List.of(unitProjection), "cur-1", true, 10));
 
         var body = assertThat(mockMvcTester.get()
-                .uri(V3_BASE_URL + "/{asn_id}/handling-units?page=0&size=10&type=PALLET&parent_lpn=PARENT-001&sort=lpn,asc", ASN_ID))
+                .uri(V3_BASE_URL + "/{asn_id}/handling-units?cursor=cur-0&size=10&type=PALLET&parent_lpn=PARENT-001&sort=lpn,asc", ASN_ID))
                 .hasStatus(HttpStatus.OK)
                 .bodyJson();
 
@@ -353,12 +402,29 @@ class AdvancedShippingNoticeControllerTest {
         body.extractingPath("$.content[0].type").isEqualTo("PALLET");
         body.extractingPath("$.content[0].lpn").isEqualTo(LPN);
         body.extractingPath("$.content[0].parentLpn").isEqualTo("PARENT-001");
+        body.extractingPath("$.nextCursor").isEqualTo("cur-1");
+        body.extractingPath("$.hasNext").isEqualTo(true);
+        body.extractingPath("$.size").isEqualTo(10);
     }
 
     @Test
     void getHandlingUnits_v3_invalidSortProperty_returns400() {
         mockMvcTester.get()
                 .uri(V3_BASE_URL + "/{asn_id}/handling-units?sort=forbidden,asc", ASN_ID)
+                .assertThat()
+                .hasStatus(HttpStatus.BAD_REQUEST);
+
+        verifyNoInteractions(queryService);
+    }
+
+    @Test
+    void getHandlingUnits_v3_sizeExceedsMaxOrZero_returns400() {
+        mockMvcTester.get()
+                .uri(V3_BASE_URL + "/{asn_id}/handling-units?size=0", ASN_ID)
+                .assertThat()
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        mockMvcTester.get()
+                .uri(V3_BASE_URL + "/{asn_id}/handling-units?size=101", ASN_ID)
                 .assertThat()
                 .hasStatus(HttpStatus.BAD_REQUEST);
 
@@ -379,7 +445,7 @@ class AdvancedShippingNoticeControllerTest {
 
     @Test
     void getHandlingUnits_v3_nonExistentAsn_returns404() {
-        when(queryService.getHandlingUnits(any(UUID.class), any(AsnUnitSearchCriteria.class), any(Pageable.class), eq(WAREHOUSE_ID)))
+        when(queryService.getHandlingUnits(any(UUID.class), any(AsnUnitSearchCriteria.class), any(Sort.class), eq(10), eq(null), eq(WAREHOUSE_ID)))
                 .thenThrow(AppException.of(AsnErrorCode.ASN_NOT_FOUND).with("asn_id", NON_EXISTENT_ASN_ID));
 
         mockMvcTester.get()

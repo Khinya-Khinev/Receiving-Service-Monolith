@@ -36,9 +36,11 @@ This document tracks architectural, performance, correctness, and API items iden
 - **Problem**: `IdempotencyInterceptor.preHandle` stores `"LOCKED"` in Redis (TTL 1 minute), while `afterCompletion` only stores a cached response when `!responseBody.isEmpty()`. Any `POST` endpoint returning `ResponseEntity<Void>` (`v2`/`v3 POST /scans/contents/{sku}`, `/completion`, `/{receipt-id}/closure`) leaves `"LOCKED"` in Redis, causing idempotent client retries within 60 seconds to fail with `409 Conflict` (`IdempotencyKeyConflictException`) instead of replaying `200`/`204`. Additionally, cached replays currently hardcode `200 OK` rather than preserving original status codes (`201`/`204`).
 - **Current Plan**: Cache a structured status + body payload (or explicit empty-response marker with HTTP status) in Redis on successful completion regardless of empty body, replay the original status code, and release/delete the Redis lock on unhandled exceptions so failed requests don't lock the key for 60s.
 
-### 2. Non-Deterministic Pagination & Missing Tie-Breakers
-- **Problem**: `HandlingUnitSearchQueryRepository.searchUnits`, `AsnSearchQueryRepository.searchSummaries`, `GoodsReceiptQueryRepository.findUnitDetailsPageByReceiptId*`, and `GoodsReceiptController.getGoodsReceipts` (`@PageableDefault` specifies `direction = DESC` with no `sort` field) omit `ORDER BY` when unsorted and lack a unique tie-breaker (`id`) when sorted on non-unique fields (e.g., `type`, `status`). PostgreSQL `OFFSET/FETCH` can return duplicate/skipped rows across pages.
-- **Current Plan**: Apply deterministic default sort + append `id` as a final tie-breaker in repository/Criteria queries; consider keyset (cursor) pagination if deep paging over large ASNs becomes hot.
+### 2. Non-Deterministic Pagination & Missing Tie-Breakers / Cursor Pagination (`v3`)
+- **Problem**: `HandlingUnitSearchQueryRepository`, `AsnSearchQueryRepository`, `GoodsReceiptSearchQueryRepository`, and `GoodsReceiptQueryRepository` initially used `OFFSET`/`FETCH` without default sorting or unique `id` tie-breakers.
+- **Current Plan**:
+  - Deterministic sorting (`PaginationUtils.withDeterministicSort`) is active on `v2` offset endpoints (`/asns/2/search`, `/goods-receipts/2`).
+  - Keyset/cursor pagination (`CursorPageResponse`) is implemented on **`v3`** (`/asns/3/search`, `/asns/3/{asn_id}/handling-units`, `/goods-receipts/3`, `/goods-receipts/3/{receipt-id}/received-units`) backed by composite indexes in `003-asn-cursor-indexes.yaml` and `003-receiving-process-cursor-indexes.yaml`.
 
 ### 3. Leading-Wildcard `LIKE '%...%'` on `parent_lpn` Filters
 - **Problem**: `HandlingUnitSpecification.hasParentLpn` and `GoodsReceiptQueryRepository.findUnitDetailsPageByReceiptIdAndParentLpn` use `%parentLpn%`, which disables standard B-tree index lookups on `lpn` and leaves `LIKE` metacharacters (`%`, `_`, `\`) unescaped.

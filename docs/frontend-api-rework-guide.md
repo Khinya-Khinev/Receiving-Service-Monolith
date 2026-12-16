@@ -21,18 +21,18 @@ Every domain route under `/api/receiving-service/` now has **`/2/`** or **`/3/`*
 
 ### Quick Map: Which Endpoints Have `v2` vs `v3`
 
-| Endpoint | `v2` (still works) | `v3` (new) |
+| Endpoint | `v2` (still works) | `v3` (rework target) |
 | --- | --- | --- |
 | `POST /asns/{v}` | `/2` | — |
-| `GET /asns/{v}/search` | `/2/search` | — |
+| `GET /asns/{v}/search` | `/2/search` (`Page`) | `/3/search` (`CursorPageResponse`) |
 | `GET /asns/{v}/{asn_id}` | `/2/{asn_id}` | — |
 | `GET /asns/{v}/{asn_id}/summary` | — | `/3/{asn_id}/summary` |
-| `GET /asns/{v}/{asn_id}/handling-units` | `/2/.../handling-units` (all at once) | `/3/.../handling-units` (paginated) |
+| `GET /asns/{v}/{asn_id}/handling-units` | `/2/.../handling-units` (all at once) | `/3/.../handling-units` (`CursorPageResponse`) |
 | `GET /asns/{v}/{asn_id}/handling-units/{unit_id}/contents` | — | `/3/.../contents` |
 | `POST /goods-receipts/{v}` | `/2` | — |
 | `POST /goods-receipts/{v}/{receipt-id}/closure` | `/2/{receipt-id}/closure` | — |
-| `GET /goods-receipts/{v}` | `/2` | — |
-| `GET /goods-receipts/{v}/{receipt-id}/received-units` | `/2/.../received-units` (all at once, **MANAGER only**) | `/3/.../received-units` (paginated, **MANAGER or WORKER**) |
+| `GET /goods-receipts/{v}` | `/2` (`Page`) | `/3` (`CursorPageResponse`) |
+| `GET /goods-receipts/{v}/{receipt-id}/received-units` | `/2/.../received-units` (all at once, **MANAGER only**) | `/3/.../received-units` (`CursorPageResponse`, **MANAGER or WORKER**) |
 | `GET /goods-receipts/{v}/{receipt-id}/received-units/{unit_id}/contents` | — | `/3/.../contents` |
 | `POST /receiving-sessions/{v}/{receiptId}/joins` | `/2/{receiptId}/joins` | — |
 | `POST /receiving-sessions/{v}/scans/{lpn}` | `/2/scans/{lpn}` (blind) | `/3/scans/{lpn}` (checks ASN) |
@@ -73,21 +73,20 @@ Previously, opening an ASN or Goods Receipt fetched **every unit and every SKU c
 - **Old (`v2`):** `GET /api/receiving-service/asns/2/{asn_id}/handling-units`
   - Returns everything at once: `{ units: [...], contents: [...] }`.
 - **New (`v3`):**
-  1. **Get a page of units:**
-     `GET /api/receiving-service/asns/3/{asn_id}/handling-units?page=0&size=10&sort=lpn,asc`
+  1. **Get a cursor page of units:**
+     `GET /api/receiving-service/asns/3/{asn_id}/handling-units?size=10&sort=lpn,asc` *(pass `&cursor=<nextCursor>` for subsequent pages)*
      - Optional filters:
        - `type`: `DEFAULT` | `PALLET` | `BOX`
        - `parent_lpn`: prefix filter (case-insensitive, max 50 chars — e.g. `PLT-001` matches `PLT-001%`, **not** middle-of-string substring)
      - Allowed `sort` fields: `id`, `lpn`, `type`
-     - Returns a Spring `Page`:
+     - Returns `CursorPageResponse`:
        ```json
        {
          "content": [
            { "id": "uuid", "type": "PALLET", "lpn": "PLT-001", "parentLpn": null }
          ],
-         "totalElements": 500,
-         "totalPages": 50,
-         "number": 0,
+         "nextCursor": "opaque-base64-cursor-or-null",
+         "hasNext": true,
          "size": 10
        }
        ```
@@ -105,14 +104,26 @@ Previously, opening an ASN or Goods Receipt fetched **every unit and every SKU c
        - Before: `{ "type": "...", "lpn": "...", "parentLpn": "..." }`
        - Now: `{ "id": "uuid", "lpn": "...", "parentLpn": "..." }`
 - **New (`v3`):** *(works for both `MANAGER` and `WORKER`)*
-  1. **Get a page of received units:**
-     `GET /api/receiving-service/goods-receipts/3/{receipt-id}/received-units?page=0&size=10&sort=lpn,asc`
+  1. **Get a cursor page of received units:**
+     `GET /api/receiving-service/goods-receipts/3/{receipt-id}/received-units?size=10&sort=lpn,asc` *(pass `&cursor=<nextCursor>` for subsequent pages)*
      - Optional filter: `parent_lpn` (case-insensitive **prefix** match, max 50 chars)
      - Allowed `sort` fields: `id`, `lpn`
-     - Returns `Page` of `{ "id": "uuid", "lpn": "...", "parentLpn": "..." }`.
+     - Returns `CursorPageResponse` of `{ "id": "uuid", "lpn": "...", "parentLpn": "..." }`.
   2. **Get contents for one received unit:**
      `GET /api/receiving-service/goods-receipts/3/{receipt-id}/received-units/{unit_id}/contents`
      - Returns `[{ "sku": "SKU-1", "quantity": 10 }]`.
+
+### C. `v3` Cursor Pagination Overview (Still on `/3/`, No `v4`)
+
+Keyset/cursor pagination stays under **`/3/`** while **`v2`** offset/unpaginated endpoints remain unchanged:
+
+- **Cursor-paginated `v3` endpoints:**
+  - `GET /api/receiving-service/asns/3/search` *(offset `/2/search` stays `Page`)*
+  - `GET /api/receiving-service/goods-receipts/3` *(offset `/2` stays `Page`)*
+  - `GET /api/receiving-service/asns/3/{asn_id}/handling-units` *(unpaginated `/2` stays `AsnDetailsResponse`)*
+  - `GET /api/receiving-service/goods-receipts/3/{receipt-id}/received-units` *(unpaginated `/2` stays `GoodsReceiptDetailsResponse`)*
+- **Query params:** `cursor` (omit on page 1; pass `nextCursor` afterwards), `size` (default `10`, min `1`, max `100`), `sort` (`arrivalTimeline.actual` is excluded on `/asns/3/search` because it can be `null`), plus existing filters.
+- **Error rule:** passing a blank/malformed `cursor` or changing `sort` / filters (`status`, `vendor`, `parent_lpn`, etc.) while keeping an old `cursor` returns **`400 Bad Request`** (`"code": "validation.invalid_cursor"`).
 
 ---
 
@@ -166,11 +177,16 @@ Use this on the ASN detail header so you can show progress totals without loadin
 3. **Strict `sort` Field Whitelist**
    - Sending an unsupported `sort` property on paginated endpoints returns **`400 Bad Request`** (`validation.invalid_sort_field`):
      - `/asns/2/search`: `id`, `arrivalTimeline.expected`, `arrivalTimeline.actual`, `status`, `vendorName`, `receivingMode`
+     - `/asns/3/search`: `id`, `arrivalTimeline.expected`, `status`, `vendorName`, `receivingMode`
      - `/asns/3/{asn_id}/handling-units`: `id`, `lpn`, `type`
-     - `/goods-receipts/2`: `id`, `status`, `warehouseId`, `gateNumber`, `receivingMode`
+     - `/goods-receipts/2` & `/goods-receipts/3`: `id`, `status`, `warehouseId`, `gateNumber`, `receivingMode`
      - `/goods-receipts/3/{receipt-id}/received-units`: `id`, `lpn`
 
-4. **Cookies & Headers Reminder**
+4. **Warehouse Isolation Enforced (`409 Conflict`)**
+   - `GET /asns/2/search` and `GET /goods-receipts/2` automatically scope results to the signed-in user's warehouse.
+   - Creating an ASN for a different warehouse, or accessing/modifying another warehouse's ASN or Goods Receipt (including `v2` & `v3` unit/content/summary routes), returns **`409 Conflict`** with `"code": "asn.warehouse-mismatch"` or `"code": "receiving.warehouse-mismatch"`.
+
+5. **Cookies & Headers Reminder**
    - Send `credentials: "include"` on all requests (`APP_SESSION` cookie).
    - Send `X-XSRF-TOKEN` (from `XSRF-TOKEN` cookie) on mutating requests (except `/api/auth/login`).
    - Send `X-Idempotency-Key: <uuid>` on every `POST`.

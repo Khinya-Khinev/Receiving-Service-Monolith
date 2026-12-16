@@ -1,14 +1,14 @@
 package com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt;
 
 import com.khinya.exceptionhandling.application.AppException;
-import com.waregang.receivingservice.common.utils.LikePatternUtils;
-import com.waregang.receivingservice.common.utils.PaginationUtils;
+import com.waregang.receivingservice.common.model.CursorPageResponse;
 import com.waregang.receivingservice.common.model.SkuQuantityDto;
 import com.waregang.receivingservice.receivingprocess.internal.domain.ReceivingErrorCode;
 import com.waregang.receivingservice.receivingprocess.ReceivingTotalsApi;
 import com.waregang.receivingservice.receivingprocess.dto.ReceivedTotalsDto;
 import com.waregang.receivingservice.receivingprocess.internal.infrastructure.query.GoodsReceiptQueryRepository;
 import com.waregang.receivingservice.receivingprocess.internal.infrastructure.query.GoodsReceiptSearchQueryRepository;
+import com.waregang.receivingservice.receivingprocess.internal.infrastructure.query.ReceivedUnitSearchQueryRepository;
 import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.criteria.GoodsReceiptSearchCriteria;
 import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.projection.GoodsReceiptDetailsProjection;
 import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.projection.GoodsReceiptSummaryProjection;
@@ -32,13 +32,10 @@ import java.util.UUID;
 public class GoodsReceiptQueryService implements ReceivingTotalsApi {
 
     private static final String RECEIPT_ID = "receipt_id";
-    private static final Sort DEFAULT_UNIT_SORT = Sort.by(
-            Sort.Order.asc("lpn"),
-            Sort.Order.asc(PaginationUtils.ID_PROPERTY)
-    );
 
     private final GoodsReceiptQueryRepository goodsReceiptQueryRepository;
     private final GoodsReceiptSearchQueryRepository goodsReceiptSearchQueryRepository;
+    private final ReceivedUnitSearchQueryRepository receivedUnitSearchQueryRepository;
 
     @Transactional(readOnly = true)
     public Page<GoodsReceiptSummaryProjection> findGoodsReceipts(
@@ -46,6 +43,16 @@ public class GoodsReceiptQueryService implements ReceivingTotalsApi {
             Pageable pageable
     ) {
         return goodsReceiptSearchQueryRepository.searchSummaries(criteria, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public CursorPageResponse<GoodsReceiptSummaryProjection> findGoodsReceiptsCursor(
+            GoodsReceiptSearchCriteria criteria,
+            Sort sort,
+            int limit,
+            @Nullable String cursor
+    ) {
+        return goodsReceiptSearchQueryRepository.searchSummariesCursor(criteria, sort, limit, cursor);
     }
 
     @Transactional(readOnly = true)
@@ -59,24 +66,16 @@ public class GoodsReceiptQueryService implements ReceivingTotalsApi {
     }
 
     @Transactional(readOnly = true)
-    public Page<ReceivedUnitDetailsProjection> getReceivedUnits(
+    public CursorPageResponse<ReceivedUnitDetailsProjection> getReceivedUnits(
             UUID receiptId,
             @Nullable String parentLpn,
-            Pageable pageable,
+            Sort sort,
+            int limit,
+            @Nullable String cursor,
             String warehouseId
     ) {
         ensureReceiptOwned(receiptId, warehouseId);
-        Pageable effectivePageable = PaginationUtils.withDeterministicSort(pageable, DEFAULT_UNIT_SORT);
-
-        if (parentLpn == null || parentLpn.isBlank()) {
-            return goodsReceiptQueryRepository.findUnitDetailsPageByReceiptId(receiptId, effectivePageable);
-        }
-        String parentLpnPrefix = LikePatternUtils.toLowerPrefixPattern(parentLpn);
-        return goodsReceiptQueryRepository.findUnitDetailsPageByReceiptIdAndParentLpn(
-                receiptId,
-                parentLpnPrefix,
-                effectivePageable
-        );
+        return receivedUnitSearchQueryRepository.searchUnitsCursor(receiptId, parentLpn, sort, limit, cursor);
     }
 
     @Transactional(readOnly = true)

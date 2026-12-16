@@ -44,12 +44,14 @@ v2 is the initial version of the domain APIs under `/api/receiving-service/`. It
 v3 introduces paginated, detailed sub-resource endpoints and enhanced validation flows. It was added alongside v2 with no breaking changes to existing v2 endpoints.
 
 - **ASN management** (`/api/receiving-service/asns/3`)
+  - `GET /search` — Keyset/cursor-paginated ASN search (`CursorPageResponse`)
   - `GET /{asn_id}/summary` — Lightweight summary projection (expected units & items)
-  - `GET /{asn_id}/handling-units` — Paginated handling units with type/parent LPN filters
+  - `GET /{asn_id}/handling-units` — Keyset/cursor-paginated handling units (`CursorPageResponse`) with type/parent LPN filters
   - `GET /{asn_id}/handling-units/{unit_id}/contents` — Contents of a specific handling unit
 
 - **Goods Receipts** (`/api/receiving-service/goods-receipts/3`)
-  - `GET /{receipt-id}/received-units` — Paginated received units with parent LPN filter
+  - `GET /` — Keyset/cursor-paginated goods receipts (`CursorPageResponse`, warehouse-scoped)
+  - `GET /{receipt-id}/received-units` — Keyset/cursor-paginated received units (`CursorPageResponse`) with parent LPN filter
   - `GET /{receipt-id}/received-units/{unit_id}/contents` — Contents of a specific received unit
 
 - **Receiving Sessions** (`/api/receiving-service/receiving-sessions/3`)

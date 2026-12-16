@@ -2,21 +2,27 @@ package com.waregang.receivingservice.advancedshippingnotice.infrastructure.quer
 
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AdvancedShippingNoticeJpa;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AdvancedShippingNoticeStatus;
+import com.waregang.receivingservice.advancedshippingnotice.internal.domain.ArrivalTimeline;
 import com.waregang.receivingservice.advancedshippingnotice.internal.infrastructure.query.AsnSearchQueryRepository;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnSummaryProjection;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.serachcriteria.AsnSearchCriteria;
+import com.waregang.receivingservice.common.model.CursorPageResponse;
+import com.waregang.receivingservice.common.model.ReceivingMode;
+import com.waregang.receivingservice.common.utils.CursorCodec;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CompoundSelection;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;
-import jakarta.persistence.criteria.From;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.metamodel.Attribute;
+import jakarta.persistence.metamodel.EmbeddableType;
 import jakarta.persistence.metamodel.EntityType;
 import jakarta.persistence.metamodel.SingularAttribute;
 import jakarta.persistence.criteria.Nulls;
@@ -33,6 +39,7 @@ import org.springframework.data.domain.Sort;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -167,5 +174,81 @@ class AsnSearchQueryRepositoryTest {
         verify(query).orderBy(any(List.class));
         verify(typedQuery, never()).setFirstResult(any(Integer.class));
         verify(typedQuery, never()).setMaxResults(any(Integer.class));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void searchSummariesCursor_descSortWithOverflow_encodesNextCursorAndMapsProjection() {
+        CriteriaBuilder cb = mock(CriteriaBuilder.class);
+        CriteriaQuery<AsnSearchQueryRepository.AsnCursorRow> query = mock(CriteriaQuery.class);
+        Root<AdvancedShippingNoticeJpa> root = mock(Root.class);
+        Join<AdvancedShippingNoticeJpa, ArrivalTimeline> timelineJoin = mock(Join.class);
+        TypedQuery<AsnSearchQueryRepository.AsnCursorRow> typedQuery = mock(TypedQuery.class);
+        Path<Object> path = mock(Path.class);
+        Path<Object> childPath = mock(Path.class);
+        CompoundSelection<AsnSearchQueryRepository.AsnCursorRow> selection = mock(CompoundSelection.class);
+        Order order = mock(Order.class);
+        Predicate predicate = mock(Predicate.class);
+
+        when(entityManager.getCriteriaBuilder()).thenReturn(cb);
+        when(cb.createQuery(AsnSearchQueryRepository.AsnCursorRow.class)).thenReturn(query);
+        when(query.from(AdvancedShippingNoticeJpa.class)).thenReturn(root);
+
+        doReturn(AdvancedShippingNoticeJpa.class).when(root).getJavaType();
+        EntityType<AdvancedShippingNoticeJpa> entityType = mock(EntityType.class);
+        SingularAttribute<AdvancedShippingNoticeJpa, ArrivalTimeline> timelineAttr = mock(SingularAttribute.class);
+        EmbeddableType<ArrivalTimeline> timelineType = mock(EmbeddableType.class);
+        SingularAttribute<ArrivalTimeline, Instant> expectedDateAttr = mock(SingularAttribute.class);
+        SingularAttribute<AdvancedShippingNoticeJpa, UUID> idAttr = mock(SingularAttribute.class);
+        when(timelineAttr.getPersistentAttributeType()).thenReturn(Attribute.PersistentAttributeType.EMBEDDED);
+        doReturn(timelineType).when(timelineAttr).getType();
+        when(expectedDateAttr.getPersistentAttributeType()).thenReturn(Attribute.PersistentAttributeType.BASIC);
+        doReturn(expectedDateAttr).when(timelineType).getAttribute("expected");
+        when(idAttr.getPersistentAttributeType()).thenReturn(Attribute.PersistentAttributeType.BASIC);
+        doReturn(entityType).when(root).getModel();
+        doReturn(timelineAttr).when(entityType).getAttribute("arrivalTimeline");
+        doReturn(idAttr).when(entityType).getAttribute("id");
+        doReturn(timelineJoin).when(root).join("arrivalTimeline", JoinType.INNER);
+        doReturn(timelineAttr).when(timelineJoin).getModel();
+        when(timelineJoin.get(anyString())).thenReturn(childPath);
+        when(root.get(anyString())).thenReturn(path);
+        when(path.get(anyString())).thenReturn(childPath);
+        when(cb.construct(
+                eq(AsnSearchQueryRepository.AsnCursorRow.class),
+                any(), any(), any(), any(), any(), any(), any()
+        )).thenReturn(selection);
+        when(cb.equal(any(), eq("WH-001"))).thenReturn(predicate);
+        when(cb.desc(any(Expression.class), eq(Nulls.NONE))).thenReturn(order);
+        when(entityManager.createQuery(query)).thenReturn(typedQuery);
+        when(typedQuery.setMaxResults(2)).thenReturn(typedQuery);
+
+        Instant now = Instant.parse("2030-01-15T10:00:00Z");
+        UUID id1 = UUID.fromString("01948000-0000-7000-8000-000000000001");
+        UUID id2 = UUID.fromString("01948000-0000-7000-8000-000000000002");
+        AsnSearchQueryRepository.AsnCursorRow row1 = new AsnSearchQueryRepository.AsnCursorRow(
+                id1, "ASN-1", "Acme", AdvancedShippingNoticeStatus.EXPECTED, now, null, ReceivingMode.ASN_MATCHING
+        );
+        AsnSearchQueryRepository.AsnCursorRow row2 = new AsnSearchQueryRepository.AsnCursorRow(
+                id2, "ASN-2", "Acme", AdvancedShippingNoticeStatus.EXPECTED, now, null, ReceivingMode.ASN_MATCHING
+        );
+        when(typedQuery.getResultList()).thenReturn(List.of(row1, row2));
+
+        AsnSearchCriteria criteria = new AsnSearchCriteria(null, null, null, null, "WH-001");
+        CursorPageResponse<AsnSummaryProjection> page = repository.searchSummariesCursor(criteria, Sort.unsorted(), 1, null);
+
+        assertThat(page.content()).hasSize(1);
+        assertThat(page.content().getFirst().id()).isEqualTo(id1);
+        assertThat(page.hasNext()).isTrue();
+        assertThat(page.nextCursor()).isNotBlank();
+        String expectedHash = CursorCodec.filterHash("asn-search", "WH-001", null, null, null, null);
+        Sort expectedSort = Sort.by(Sort.Order.desc("arrivalTimeline.expected"), Sort.Order.desc("id"));
+        CursorCodec.DecodedCursor decoded = CursorCodec.decode(
+                page.nextCursor(),
+                expectedSort,
+                expectedHash,
+                Map.of("arrivalTimeline.expected", Instant::parse, "id", UUID::fromString)
+        );
+        assertThat(decoded).isNotNull();
+        assertThat(decoded.id()).isEqualTo(id1);
     }
 }

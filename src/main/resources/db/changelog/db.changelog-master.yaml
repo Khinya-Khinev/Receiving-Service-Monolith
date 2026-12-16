@@ -8,9 +8,13 @@ databaseChangeLog:
   - include:
       file: db/changelog/modules/asn/002-asn-query-indexes.yaml
   - include:
+      file: db/changelog/modules/asn/003-asn-cursor-indexes.yaml
+  - include:
       file: db/changelog/modules/receiving-process/001-receiving-process.yaml
   - include:
       file: db/changelog/modules/receiving-process/002-receiving-process-query-indexes.yaml
+  - include:
+      file: db/changelog/modules/receiving-process/003-receiving-process-cursor-indexes.yaml
   - include:
       file: db/changelog/modules/modulith-events/001-outbox.yaml
   - include:

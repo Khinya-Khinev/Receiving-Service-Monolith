@@ -29,6 +29,7 @@
         <!-- Build plugins -->
         <maven-failsafe-plugin.version>3.2.5</maven-failsafe-plugin.version>
         <jacoco-maven-plugin.version>0.8.14</jacoco-maven-plugin.version>
+        <sonar.coverage.exclusions>**/seed/**,**/dto/**,**/*Dto.java,**/*Config.java,**/*Configuration.java,**/*Request.java,**/*Response.java,**/*Command.java,**/*Projection.java</sonar.coverage.exclusions>
     </properties>
 
     <dependencyManagement>
@@ -272,6 +273,7 @@
                 <configuration>
                     <excludes>
                         <exclude>**/dto/**</exclude>
+                        <exclude>**/seed/**</exclude>
                         <exclude>**/*Dto.class</exclude>
                         <exclude>**/*Config.class</exclude>
                         <exclude>**/*Configuration.class</exclude>

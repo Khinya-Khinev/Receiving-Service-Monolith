@@ -1,6 +1,7 @@
 package com.waregang.receivingservice.receivingprocess.internal.adapter.web.goodsreceipt;
 
 import com.khinya.exceptionhandling.application.AppException;
+import com.waregang.receivingservice.common.model.CursorPageResponse;
 import com.waregang.receivingservice.common.model.SkuQuantityDto;
 import com.waregang.receivingservice.common.ValidationErrorCode;
 import com.waregang.receivingservice.receivingprocess.internal.adapter.web.goodsreceipt.dto.GoodsReceiptDetailsResponse;
@@ -19,6 +20,8 @@ import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceip
 import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.projection.GoodsReceiptSummaryProjection;
 import com.waregang.receivingservice.security.UserPrincipal;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -52,8 +55,10 @@ public class GoodsReceiptController {
     private final GoodsReceiptCommandService commandService;
     private final GoodsReceiptQueryService queryService;
 
+    private static final String PROP_STATUS = "status";
+
     private static final Set<String> ALLOWED_SORT_PROPERTIES =
-            Set.of("id", "status", "warehouseId", "gateNumber", "receivingMode");
+            Set.of("id", PROP_STATUS, "warehouseId", "gateNumber", "receivingMode");
     private static final Set<String> ALLOWED_UNIT_SORT_PROPERTIES =
             Set.of("id", "lpn");
 
@@ -97,7 +102,7 @@ public class GoodsReceiptController {
                     sort = "id"
             ) Pageable pageable,
 
-            @RequestParam(name = "status", required = false)
+            @RequestParam(name = PROP_STATUS, required = false)
             GoodsReceiptStatus receiptStatus,
 
             @AuthenticationPrincipal
@@ -107,6 +112,32 @@ public class GoodsReceiptController {
 
         GoodsReceiptSearchCriteria criteria = new GoodsReceiptSearchCriteria(user.warehouseId(), receiptStatus);
         return ResponseEntity.ok(queryService.findGoodsReceipts(criteria, pageable));
+    }
+
+    @PreAuthorize("hasAuthority('MANAGER') or hasAuthority('WORKER')")
+    @GetMapping(version = "3")
+    public ResponseEntity<CursorPageResponse<GoodsReceiptSummaryProjection>> getGoodsReceiptsCursor(
+            @RequestParam(name = "cursor", required = false)
+            String cursor,
+
+            @Min(value = 1, message = "size must be at least 1")
+            @Max(value = 100, message = "size must not exceed 100")
+            @RequestParam(name = "size", defaultValue = "10")
+            int size,
+
+            @ParameterObject
+            Sort sort,
+
+            @RequestParam(name = PROP_STATUS, required = false)
+            GoodsReceiptStatus receiptStatus,
+
+            @AuthenticationPrincipal
+            UserPrincipal user
+    ) {
+        validateSort(sort, ALLOWED_SORT_PROPERTIES);
+
+        GoodsReceiptSearchCriteria criteria = new GoodsReceiptSearchCriteria(user.warehouseId(), receiptStatus);
+        return ResponseEntity.ok(queryService.findGoodsReceiptsCursor(criteria, sort, size, cursor));
     }
 
     @PreAuthorize("hasAuthority('MANAGER')")
@@ -129,15 +160,19 @@ public class GoodsReceiptController {
 
     @PreAuthorize("hasAuthority('MANAGER') or hasAuthority('WORKER')")
     @GetMapping(path = "/{receipt-id}/received-units", version = "3")
-    public ResponseEntity<Page<ReceivedUnitDto>> getReceivedUnits(
+    public ResponseEntity<CursorPageResponse<ReceivedUnitDto>> getReceivedUnits(
             @PathVariable(value = "receipt-id") UUID receiptId,
 
-            @ParameterObject @PageableDefault(
-                    size = 10,
-                    page = 0,
-                    direction = Sort.Direction.ASC,
-                    sort = "lpn"
-            ) Pageable pageable,
+            @RequestParam(name = "cursor", required = false)
+            String cursor,
+
+            @Min(value = 1, message = "size must be at least 1")
+            @Max(value = 100, message = "size must not exceed 100")
+            @RequestParam(name = "size", defaultValue = "10")
+            int size,
+
+            @ParameterObject
+            Sort sort,
 
             @Size(max = 50, message = "too long parent LPN")
             @RequestParam(name = "parent_lpn", required = false)
@@ -145,10 +180,10 @@ public class GoodsReceiptController {
 
             @AuthenticationPrincipal UserPrincipal user
     ) {
-        validateSort(pageable.getSort(), ALLOWED_UNIT_SORT_PROPERTIES);
+        validateSort(sort, ALLOWED_UNIT_SORT_PROPERTIES);
 
-        Page<ReceivedUnitDto> page = queryService
-                .getReceivedUnits(receiptId, parentLpn, pageable, user.warehouseId())
+        CursorPageResponse<ReceivedUnitDto> page = queryService
+                .getReceivedUnits(receiptId, parentLpn, sort, size, cursor, user.warehouseId())
                 .map(ReceivedUnitDto::from);
 
         return ResponseEntity.ok(page);

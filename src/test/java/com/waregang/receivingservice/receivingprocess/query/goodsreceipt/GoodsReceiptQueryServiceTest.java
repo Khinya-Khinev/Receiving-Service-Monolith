@@ -1,12 +1,14 @@
 package com.waregang.receivingservice.receivingprocess.query.goodsreceipt;
 
 import com.khinya.exceptionhandling.application.AppException;
+import com.waregang.receivingservice.common.model.CursorPageResponse;
 import com.waregang.receivingservice.common.model.SkuQuantityDto;
 import com.waregang.receivingservice.receivingprocess.internal.domain.ReceivingErrorCode;
 import com.waregang.receivingservice.receivingprocess.dto.ReceivedTotalsDto;
 import com.waregang.receivingservice.receivingprocess.internal.domain.GoodsReceiptStatus;
 import com.waregang.receivingservice.receivingprocess.internal.infrastructure.query.GoodsReceiptQueryRepository;
 import com.waregang.receivingservice.receivingprocess.internal.infrastructure.query.GoodsReceiptSearchQueryRepository;
+import com.waregang.receivingservice.receivingprocess.internal.infrastructure.query.ReceivedUnitSearchQueryRepository;
 import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.GoodsReceiptQueryService;
 import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.criteria.GoodsReceiptSearchCriteria;
 import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.projection.GoodsReceiptDetailsProjection;
@@ -46,6 +48,9 @@ class GoodsReceiptQueryServiceTest {
     @Mock
     private GoodsReceiptSearchQueryRepository goodsReceiptSearchQueryRepository;
 
+    @Mock
+    private ReceivedUnitSearchQueryRepository receivedUnitSearchQueryRepository;
+
     @InjectMocks
     private GoodsReceiptQueryService queryService;
 
@@ -63,6 +68,24 @@ class GoodsReceiptQueryServiceTest {
 
         assertThat(result).isSameAs(expected);
         verify(goodsReceiptSearchQueryRepository).searchSummaries(criteria, pageable);
+    }
+
+    @Test
+    void findGoodsReceiptsCursor_withCriteriaSortAndCursor_delegatesToSearchQueryRepository() {
+        GoodsReceiptSearchCriteria criteria = new GoodsReceiptSearchCriteria(WAREHOUSE_ID, GoodsReceiptStatus.OPEN);
+        Sort sort = Sort.by(Sort.Order.desc("id"));
+        GoodsReceiptSummaryProjection summary = new GoodsReceiptSummaryProjection(
+                RECEIPT_ID, GoodsReceiptStatus.OPEN, WAREHOUSE_ID, "GATE-1", UUID.randomUUID(), null, UUID.randomUUID()
+        );
+        CursorPageResponse<GoodsReceiptSummaryProjection> expected =
+                new CursorPageResponse<>(List.of(summary), "cur-1", true, 10);
+        when(goodsReceiptSearchQueryRepository.searchSummariesCursor(criteria, sort, 10, null)).thenReturn(expected);
+
+        CursorPageResponse<GoodsReceiptSummaryProjection> result =
+                queryService.findGoodsReceiptsCursor(criteria, sort, 10, null);
+
+        assertThat(result).isSameAs(expected);
+        verify(goodsReceiptSearchQueryRepository).searchSummariesCursor(criteria, sort, 10, null);
     }
 
     @Test
@@ -120,47 +143,50 @@ class GoodsReceiptQueryServiceTest {
     }
 
     @Test
-    void getReceivedUnits_withoutParentLpn_queriesUnfilteredPageWithDeterministicSort() {
-        Pageable pageable = PageRequest.of(0, 10);
-        Pageable expectedPageable = PageRequest.of(0, 10, Sort.by(Sort.Order.asc("lpn"), Sort.Order.asc("id")));
+    void getReceivedUnits_withoutParentLpn_delegatesToReceivedUnitSearchQueryRepository() {
+        Sort sort = Sort.unsorted();
         ReceivedUnitDetailsProjection unit = new ReceivedUnitDetailsProjection(UUID.randomUUID(), "LPN-001", null);
+        CursorPageResponse<ReceivedUnitDetailsProjection> expected =
+                new CursorPageResponse<>(List.of(unit), null, false, 10);
         when(goodsReceiptQueryRepository.findWarehouseIdById(RECEIPT_ID)).thenReturn(Optional.of(WAREHOUSE_ID));
-        when(goodsReceiptQueryRepository.findUnitDetailsPageByReceiptId(RECEIPT_ID, expectedPageable))
-                .thenReturn(new PageImpl<>(List.of(unit)));
+        when(receivedUnitSearchQueryRepository.searchUnitsCursor(RECEIPT_ID, null, sort, 10, null))
+                .thenReturn(expected);
 
-        Page<ReceivedUnitDetailsProjection> result = queryService.getReceivedUnits(RECEIPT_ID, null, pageable, WAREHOUSE_ID);
+        CursorPageResponse<ReceivedUnitDetailsProjection> result =
+                queryService.getReceivedUnits(RECEIPT_ID, null, sort, 10, null, WAREHOUSE_ID);
 
-        assertThat(result.getContent()).containsExactly(unit);
-        verify(goodsReceiptQueryRepository).findUnitDetailsPageByReceiptId(RECEIPT_ID, expectedPageable);
+        assertThat(result.content()).containsExactly(unit);
+        verify(receivedUnitSearchQueryRepository).searchUnitsCursor(RECEIPT_ID, null, sort, 10, null);
     }
 
     @Test
-    void getReceivedUnits_withParentLpn_queriesFilteredPageWithLowerPrefixAndDeterministicSort() {
-        Pageable pageable = PageRequest.of(0, 10, Sort.by(Sort.Order.desc("lpn")));
-        Pageable expectedPageable = PageRequest.of(0, 10, Sort.by(Sort.Order.desc("lpn"), Sort.Order.asc("id")));
+    void getReceivedUnits_withParentLpnAndCursor_delegatesToReceivedUnitSearchQueryRepository() {
+        Sort sort = Sort.by(Sort.Order.desc("lpn"));
         ReceivedUnitDetailsProjection unit = new ReceivedUnitDetailsProjection(UUID.randomUUID(), "LPN-002", "LPN-001");
+        CursorPageResponse<ReceivedUnitDetailsProjection> expected =
+                new CursorPageResponse<>(List.of(unit), "next-cur", true, 5);
         when(goodsReceiptQueryRepository.findWarehouseIdById(RECEIPT_ID)).thenReturn(Optional.of(WAREHOUSE_ID));
-        when(goodsReceiptQueryRepository.findUnitDetailsPageByReceiptIdAndParentLpn(
-                RECEIPT_ID, "lpn-001%", expectedPageable))
-                .thenReturn(new PageImpl<>(List.of(unit)));
+        when(receivedUnitSearchQueryRepository.searchUnitsCursor(RECEIPT_ID, "LPN-001", sort, 5, "cur-1"))
+                .thenReturn(expected);
 
-        Page<ReceivedUnitDetailsProjection> result = queryService.getReceivedUnits(RECEIPT_ID, "LPN-001", pageable, WAREHOUSE_ID);
+        CursorPageResponse<ReceivedUnitDetailsProjection> result =
+                queryService.getReceivedUnits(RECEIPT_ID, "LPN-001", sort, 5, "cur-1", WAREHOUSE_ID);
 
-        assertThat(result.getContent()).containsExactly(unit);
-        verify(goodsReceiptQueryRepository).findUnitDetailsPageByReceiptIdAndParentLpn(
-                RECEIPT_ID, "lpn-001%", expectedPageable);
+        assertThat(result).isSameAs(expected);
+        verify(receivedUnitSearchQueryRepository).searchUnitsCursor(RECEIPT_ID, "LPN-001", sort, 5, "cur-1");
     }
 
     @Test
     void getReceivedUnits_differentWarehouse_throwsWarehouseMismatch() {
-        Pageable pageable = PageRequest.of(0, 10);
+        Sort unsorted = Sort.unsorted();
         when(goodsReceiptQueryRepository.findWarehouseIdById(RECEIPT_ID)).thenReturn(Optional.of(OTHER_WAREHOUSE_ID));
 
-        assertThatThrownBy(() -> queryService.getReceivedUnits(RECEIPT_ID, null, pageable, WAREHOUSE_ID))
+        assertThatThrownBy(() -> queryService.getReceivedUnits(RECEIPT_ID, null, unsorted, 10, null, WAREHOUSE_ID))
                 .isInstanceOf(AppException.class)
                 .matches(ex -> ((AppException) ex).getErrorCode() == ReceivingErrorCode.WAREHOUSE_MISMATCH);
 
         verifyNoMoreInteractions(goodsReceiptQueryRepository);
+        verifyNoInteractions(receivedUnitSearchQueryRepository);
     }
 
     @Test
