@@ -1,6 +1,5 @@
 package com.waregang.receivingservice.user.internal.application;
 
-import com.waregang.receivingservice.common.dataintegrityexceptions.DatabaseExceptionTranslator;
 import com.waregang.receivingservice.security.Authority;
 import com.waregang.receivingservice.security.SecurityServiceAdapter;
 import com.waregang.receivingservice.user.internal.infrastructure.UserRepository;
@@ -8,7 +7,6 @@ import com.waregang.receivingservice.user.internal.api.dto.RegisterUserRequest;
 import com.waregang.receivingservice.user.internal.domain.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,7 +23,6 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final SecurityServiceAdapter securityServiceAdapter;
-    private final DatabaseExceptionTranslator databaseExceptionTranslator;
 
     @Transactional
     public void registerWorker(RegisterUserRequest request) {
@@ -51,18 +48,18 @@ public class UserService {
         return true;
     }
 
+    /**
+     * Persists the {@link User} profile and delegates credential creation to {@link SecurityServiceAdapter}.
+     * Uses {@code saveAndFlush} so duplicate emails fail immediately on {@code uq_users_email} before BCrypt
+     * hashing runs; the resulting {@code DataIntegrityViolationException} is translated by {@code JpaExceptionHandler}.
+     */
     private void registerUser(RegisterUserRequest request, Collection<Authority> authorities) {
         User user = User.create(
                 request.nickname(),
                 request.email()
         );
 
-        try {
-            userRepository.saveAndFlush(user);
-        } catch (DataIntegrityViolationException e) {
-            log.debug("Failed to register user with authorities {}: {}. Data integrity violation.", authorities, request.email());
-            throw databaseExceptionTranslator.translate(e);
-        }
+        userRepository.saveAndFlush(user);
 
         securityServiceAdapter.registerCredentials(request.email(), request.password(), request.warehouseId(), authorities);
         log.debug("User with authorities {} registered successfully: {}", authorities, user.getEmail());
