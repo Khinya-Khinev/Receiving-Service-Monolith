@@ -48,6 +48,52 @@ spring:
         processing: 5m
         published: 5m
 
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 8MB
+
+  ai:
+    model:
+      audio:
+        speech: none
+        transcription: none
+      image: none
+      moderation: none
+      decision: none
+    openai:
+      # Базовый URL платформы без /v1 (Spring AI сам добавит /v1/chat/completions и /v1/embeddings)
+      base-url: https://aiai.by
+
+      chat:
+        api-key: ${CHAT_API_KEY}
+        model: deepseek/deepseek-v4-flash # Сверьте точный ID модели в каталоге aiai.by
+        temperature: 0.2
+
+      embedding:
+        api-key: ${EMBEDDING_API_KEY}
+        model: BAAI/bge-base-en-v1.5
+
+    # Настройки векторного хранилища PostgreSQL (схема управляется через Liquibase)
+    vectorstore:
+      pgvector:
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+        dimensions: 768 # Под размерность bge-base-en-v1.5
+        initialize-schema: false
+        schema-validation: true
+
+app:
+  ai-chat:
+    chunking:
+      chunk-size: 450 # Безопасный лимит под 512 токенов BAAI/bge-base-en-v1.5 (с учётом [CLS]/[SEP] и разницы BPE/WordPiece)
+      overlap-ratio: 0.15
+      min-chunk-size-chars: 100
+      min-chunk-length-to-embed: 10
+      batch-size: 25
+    upload:
+      max-file-size-bytes: 8388608
+
 server:
   servlet:
     session:
