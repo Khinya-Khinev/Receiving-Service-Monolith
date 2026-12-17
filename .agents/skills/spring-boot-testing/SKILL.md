@@ -19,7 +19,7 @@ description: Writes unit and slice tests (@WebMvcTest, @DataJpaTest) for Spring 
 
 ### Linter & Sonar rules
 - **`java:S5778` (single throwing invocation in lambda):** Inside `assertThatThrownBy(() -> ...)`, keep only the single method call under test; construct request DTOs and read getters (e.g. `worker.id()`, `new ScanRequest(...)`) into local variables before the lambda.
-- **`java:S5838` (AssertJ dedicated assertions):** Prefer `assertThat(actual).hasToString(expected)` over `assertThat(actual.toString()).isEqualTo(expected)` (and similarly prefer built-in AssertJ assertions like `isEmpty()`, `hasSize()`, `contains(...)` over manual `.size()`/`.toString()` checks).
+- **`java:S5838` (AssertJ dedicated assertions):** Prefer `assertThat(actual).hasToString(expected)` over `assertThat(actual.toString()).isEqualTo(expected)`, prefer `assertThat(map).containsEntry(key, value)` over `assertThat(map.get(key)).isEqualTo(value)`, and similarly prefer built-in AssertJ assertions (`isEmpty()`, `hasSize(...)`, `contains(...)`, `containsKey(...)`) over manual `.size()`/`.get(...)`/`.toString()` checks.
 - **`java:S9016` (extract mock creation):** Never create mocks inline inside stubbing calls like `when(...).thenReturn(mock(Foo.class))`; extract every `mock(...)` into a local variable first.
 
 ## Step 3: Verify
