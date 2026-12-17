@@ -8,7 +8,6 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.springframework.data.domain.AbstractAggregateRoot;
 import org.springframework.data.domain.Persistable;
 
 import java.time.Instant;
@@ -19,7 +18,7 @@ import java.util.*;
 
 @Entity
 @Table(name = "asn")
-public class AdvancedShippingNoticeJpa extends AbstractAggregateRoot<AdvancedShippingNoticeJpa> implements Persistable<UUID> {
+public class AdvancedShippingNoticeJpa implements Persistable<UUID> {
 
     @Id
     @Column(name = "id", updatable = false, nullable = false, columnDefinition = "uuid")

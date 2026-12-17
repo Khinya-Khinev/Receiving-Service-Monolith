@@ -131,12 +131,12 @@ class FullReceivingProcessIT extends BaseIT {
         assertThat(contentJpa.getQuantity()).isEqualTo(expectedQty);
 
         // 10. Проверка интеграционных вызовов
+        // Запрос на размещение отправлен (@ApplicationModuleListener выполняется асинхронно)
+        ArgumentCaptor<ForwardPutAwayRequest> putAwayCaptor = ArgumentCaptor.forClass(ForwardPutAwayRequest.class);
+        verify(inventoryPutAwayPort, timeout(5000).times(1)).forwardForPutAway(putAwayCaptor.capture());
+
         // Отчёт о расхождениях не отправлен (всё совпало)
         verify(discrepanciesReportPort, never()).sendReport(any());
-
-        // Запрос на размещение отправлен
-        ArgumentCaptor<ForwardPutAwayRequest> putAwayCaptor = ArgumentCaptor.forClass(ForwardPutAwayRequest.class);
-        verify(inventoryPutAwayPort, times(1)).forwardForPutAway(putAwayCaptor.capture());
         ForwardPutAwayRequest putAwayRequest = putAwayCaptor.getValue();
         assertThat(putAwayRequest.workerSessionId()).isEqualTo(sessionId);
         assertThat(putAwayRequest.receivedUnits()).hasSize(1);
@@ -203,9 +203,9 @@ class FullReceivingProcessIT extends BaseIT {
         assertThat(receipt.getStatus()).isEqualTo(GoodsReceiptStatus.CLOSED);
 
         // 10. Проверка интеграционных вызовов
-        // Отчёт о расхождениях должен быть отправлен
+        // Отчёт о расхождениях должен быть отправлен (@ApplicationModuleListener выполняется асинхронно)
         ArgumentCaptor<DiscrepanciesReport> reportCaptor = ArgumentCaptor.forClass(DiscrepanciesReport.class);
-        verify(discrepanciesReportPort, times(1)).sendReport(reportCaptor.capture());
+        verify(discrepanciesReportPort, timeout(5000).times(1)).sendReport(reportCaptor.capture());
         DiscrepanciesReport report = reportCaptor.getValue();
         assertThat(report.goodsReceiptId()).isEqualTo(receiptId);
         assertThat(report.discrepancyLines()).hasSize(1);
@@ -216,6 +216,6 @@ class FullReceivingProcessIT extends BaseIT {
         assertThat(discrepancy.type()).isEqualTo(DiscrepancyType.SHORTAGE);
 
         // Запрос на размещение также должен быть отправлен (даже при расхождениях)
-        verify(inventoryPutAwayPort, times(1)).forwardForPutAway(any(ForwardPutAwayRequest.class));
+        verify(inventoryPutAwayPort, timeout(5000).times(1)).forwardForPutAway(any(ForwardPutAwayRequest.class));
     }
 }

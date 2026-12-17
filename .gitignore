@@ -42,6 +42,7 @@ build/
 
 # architectuer diagrams
 /.archify
+/.agents/plans
 /.agents/skills/archify
 /.agents/skills/archify-pr
 skills-lock.json

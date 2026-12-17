@@ -13,13 +13,13 @@ services:
       - receiving-service
 
   postgres:
-    image: postgres:${POSTGRES_VERSION}
+    image: pgvector/pgvector:${POSTGRES_PGVECTOR_VERSION:-pg19}
     environment:
       - POSTGRES_DB=${DB_NAME}
       - POSTGRES_USER=${DB_USER}
       - POSTGRES_PASSWORD=${DB_PASSWORD}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
       interval: 2s
@@ -43,7 +43,7 @@ services:
       start_period: 2s
 
   receiving-service:
-    image: ghcr.io/khinya-khinev/receiving-service-monolith:2.0
+    image: ghcr.io/khinya-khinev/receiving-service-monolith:2.1
     ports:
       - "8080:8080"
     env_file:

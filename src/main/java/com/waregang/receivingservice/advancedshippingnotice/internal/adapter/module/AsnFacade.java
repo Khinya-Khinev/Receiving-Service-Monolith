@@ -25,11 +25,6 @@ public class AsnFacade implements AsnReceivingPort, AsnDiscrepancyPort {
     }
 
     @Override
-    public AsnInfo getAsnInfoById(UUID asnId) {
-        return queryService.getAsnInfoById(asnId);
-    }
-
-    @Override
     public void closeAsn(UUID asnId) {
         commandService.closeAsn(asnId);
     }

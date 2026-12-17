@@ -4,20 +4,20 @@ app:
 
   seed:
     enabled: true
-    reset: true # set back to false after it finishes once
+    reset: false # set back to false after it finishes once
     asns: 50
     units-per-asn: 2000
     contents-per-asn: 20000
     receipts: 12
     users: 50
     skus: 2000
+    docs:
+      enabled: true
+      reset: false
+      directory: docs/regulation
+      recursive: false
 
   security:
-    jwt:
-      secret: ${JWT_SECRET}
-      access-token-expiration: ${JWT_ACCESS_TOKEN_EXPIRATION}
-      refresh-token-expiration: ${JWT_REFRESH_TOKEN_EXPIRATION}
-
     cors:
       allowed-origins: ${CORS_ALLOWED_ORIGINS}
       allowed-methods: ${CORS_ALLOWED_METHODS}
@@ -49,3 +49,16 @@ springdoc:
       header-name: X-XSRF-TOKEN
       use-local-storage: false
       use-session-storage: false
+
+logging:
+  level:
+    # Общие логи Spring AI (ChatClient, Advisors, VectorStore, RAG)
+    org.springframework.ai: DEBUG
+    # Детальный вывод промптов и ответов внутри SimpleLoggerAdvisor
+    org.springframework.ai.chat.client.advisor: DEBUG
+    # Вызов функций / инструментов (Tool Calling)
+    org.springframework.ai.model.tool: DEBUG
+    # Нативный HTTP-клиент (Spring RestClient / WebClient — покажет сырой JSON к OpenAI)
+    org.springframework.web.client.RestClient: DEBUG
+    # Если используешь OpenAI SDK напрямую под капотом (как в твоем pom.xml)
+    com.openai: DEBUG

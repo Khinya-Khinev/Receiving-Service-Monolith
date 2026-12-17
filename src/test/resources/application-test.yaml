@@ -1,11 +1,16 @@
 app:
   adapters:
     worker-receiving-session-repository-adapter: "jpa"
-  security:
-    jwt:
-      secret: "62wOt+JVGFEOFd+o70ssHfHbW1JIy6f1q22bYi2/Ljw="
-      access-token-expiration: 86400000
-      refresh-token-expiration: 86400000
+
+  ai-chat:
+    chunking:
+      chunk-size: 450
+      overlap-ratio: 0.15
+      min-chunk-size-chars: 100
+      min-chunk-length-to-embed: 10
+      batch-size: 25
+    upload:
+      max-file-size-bytes: 8388608
 
 spring:
   application:
@@ -16,6 +21,11 @@ spring:
       # path-segment: 3 is configured with a /api/receiving-service/ predicate in ApiVersionConfig.
       default: "2"
 
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 8MB
+
   jpa:
     hibernate:
       ddl-auto: validate
@@ -23,5 +33,27 @@ spring:
     properties:
       hibernate:
         format_sql: true
+
+  ai:
+    model:
+      audio:
+        speech: none
+        transcription: none
+      image: none
+      moderation: none
+      decision: none
+    openai:
+      chat:
+        api-key: test-chat-key
+      embedding:
+        api-key: test-embedding-key
+        metadata-mode: NONE
+    vectorstore:
+      pgvector:
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+        dimensions: 768
+        initialize-schema: false
+        schema-validation: true
 
 # ... остальное без изменений (logging и т.д.)
