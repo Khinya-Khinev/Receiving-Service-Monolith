@@ -19,3 +19,5 @@ databaseChangeLog:
       file: db/changelog/modules/modulith-events/001-outbox.yaml
   - include:
       file: db/changelog/modules/modulith-events/001-shedlock.yaml
+  - include:
+      file: db/changelog/modules/aichat/001-pgvector-store.yaml
