@@ -4,7 +4,7 @@ import com.khinya.exceptionhandling.ExceptionHandlingAutoConfiguration;
 import com.khinya.exceptionhandling.application.AppException;
 import com.waregang.receivingservice.aichat.internal.application.IngestMarkdownResult;
 import com.waregang.receivingservice.aichat.internal.application.MarkdownIngestionService;
-import com.waregang.receivingservice.aichat.internal.domain.AiChatErrorCode;
+import com.waregang.receivingservice.common.fileutils.FileErrorCode;
 import com.waregang.receivingservice.idempotency.internal.IdempotencyInterceptor;
 import com.waregang.receivingservice.idempotency.internal.WebMvcConfig;
 import com.waregang.receivingservice.security.Authority;
@@ -139,7 +139,7 @@ class KnowledgeBaseControllerTest {
                 "plain".getBytes(StandardCharsets.UTF_8)
         );
         when(markdownIngestionService.ingest(any(), any(UserPrincipal.class)))
-                .thenThrow(AppException.of(AiChatErrorCode.UNSUPPORTED_FILE_TYPE));
+                .thenThrow(AppException.of(FileErrorCode.UNSUPPORTED_FILE_TYPE));
 
         mockMvcTester.post()
                 .uri(DOCUMENTS_URL)
@@ -149,6 +149,6 @@ class KnowledgeBaseControllerTest {
                 .assertThat()
                 .hasStatus(HttpStatus.BAD_REQUEST)
                 .bodyJson()
-                .extractingPath("$.error_code").isEqualTo("ai-chat.unsupported-file-type");
+                .extractingPath("$.error_code").isEqualTo("file.unsupported-type");
     }
 }

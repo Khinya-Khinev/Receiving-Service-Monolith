@@ -1,6 +1,5 @@
-package com.waregang.receivingservice.aichat.internal.application;
+package com.waregang.receivingservice.common.fileutils;
 
-import com.waregang.receivingservice.aichat.internal.application.utils.MarkdownDocumentParser;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.document.Document;
 import org.springframework.core.io.ClassPathResource;
@@ -94,5 +93,31 @@ class MarkdownDocumentParserTest {
         assertThat(parser.parse(null, "empty.md")).isEmpty();
         assertThat(parser.parse("   \n\t ", "empty.md")).isEmpty();
         assertThat(parser.parse(frontmatterOnly, "empty.md")).isEmpty();
+    }
+
+    @Test
+    void parse_headingEdgeCasesAndTildeFence_parsesWithoutRegexCorrectly() {
+        String raw = """
+                # Closing Hashes ##
+
+                ## C# Guide
+
+                ###NoSpaceHeading
+                ####### SevenHashes
+
+                ~~~txt
+                # Not a heading inside tilde fence
+                ~~~
+                """;
+
+        List<Document> sections = parser.parse(raw, "edge.md");
+
+        assertThat(sections).hasSize(1);
+        assertThat(sections.getFirst().getMetadata())
+                .containsEntry("source", "edge.md")
+                .containsEntry("section", "Closing Hashes > C# Guide");
+        assertThat(sections.getFirst().getText()).contains("###NoSpaceHeading");
+        assertThat(sections.getFirst().getText()).contains("####### SevenHashes");
+        assertThat(sections.getFirst().getText()).contains("# Not a heading inside tilde fence");
     }
 }

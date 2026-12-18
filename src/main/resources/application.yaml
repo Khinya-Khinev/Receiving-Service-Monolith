@@ -73,6 +73,7 @@ spring:
       embedding:
         api-key: ${EMBEDDING_API_KEY}
         model: BAAI/bge-base-en-v1.5
+        metadata-mode: NONE # so it does not include metadata in vector?
 
     # Настройки векторного хранилища PostgreSQL (схема управляется через Liquibase)
     vectorstore:
