@@ -25,6 +25,7 @@ public interface WorkerSessionQueryRepository extends JpaRepository<WorkerReceiv
                 s.currentUnitId
             FROM WorkerReceivingSessionJpa s
             WHERE s.workerId = :workerId
+              AND s.status = 'IN_PROCESS'
             """)
     Optional<WorkerSessionProjection> findSessionByWorkerId(@Param("workerId") UUID workerId);
 
@@ -34,6 +35,7 @@ public interface WorkerSessionQueryRepository extends JpaRepository<WorkerReceiv
                 s.status
             FROM WorkerReceivingSessionJpa s
             WHERE s.workerId = :workerId
+              AND s.status = 'IN_PROCESS'
             """)
     Optional<WorkerSessionValidationProjection> findValidationByWorkerId(@Param("workerId") UUID workerId);
 

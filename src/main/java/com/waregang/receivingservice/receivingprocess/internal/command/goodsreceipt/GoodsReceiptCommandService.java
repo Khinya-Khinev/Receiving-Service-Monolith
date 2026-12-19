@@ -45,7 +45,7 @@ public class GoodsReceiptCommandService {
 
         receipt.pullDomainEvents().forEach(eventPublisher::publishEvent);
 
-        return new StartReceivingResult(receipt.getId(), asn.receivingMode());
+        return new StartReceivingResult(receipt.getId(), receipt.getReceivingMode());
     }
 
     @Transactional

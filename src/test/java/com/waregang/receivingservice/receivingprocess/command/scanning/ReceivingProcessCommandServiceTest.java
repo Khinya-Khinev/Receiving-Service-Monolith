@@ -2,9 +2,7 @@ package com.waregang.receivingservice.receivingprocess.command.scanning;
 
 import com.khinya.exceptionhandling.application.AppException;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AsnErrorCode;
-import com.waregang.receivingservice.common.model.ReceivingMode;
 import com.waregang.receivingservice.receivingprocess.internal.domain.ReceivingErrorCode;
-import com.waregang.receivingservice.receivingprocess.dto.AsnInfo;
 import com.waregang.receivingservice.receivingprocess.AsnReceivingPort;
 import com.waregang.receivingservice.receivingprocess.internal.command.scanning.ReceivingProcessCommandService;
 import com.waregang.receivingservice.receivingprocess.internal.command.scanning.dto.JoinReceivingCommand;
@@ -71,12 +69,10 @@ class ReceivingProcessCommandServiceTest {
     @Test
     void joinReceiving_workerNotJoined_joinsSuccessfully() {
         GoodsReceiptJpa receipt = GoodsReceiptMother.openReceipt(UUID.randomUUID(), UUID.randomUUID());
-        AsnInfo asnInfo = new AsnInfo(receipt.getAsnId(), WAREHOUSE_ID, ReceivingMode.ASN_MATCHING, "ASN-123");
 
         when(workerSessionRepository.existsByWorkerIdAndStatus(worker.id(), WorkerReceivingSessionStatus.IN_PROCESS))
                 .thenReturn(false);
         when(goodsReceiptRepository.findWithLockById(receiptId)).thenReturn(Optional.of(receipt));
-        when(asnInfoPort.getAsnInfoById(receipt.getAsnId())).thenReturn(asnInfo);
         when(workerSessionRepository.save(any(WorkerReceivingSessionJpa.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -84,6 +80,7 @@ class ReceivingProcessCommandServiceTest {
 
         assertThat(sessionId).isNotNull();
         verify(workerSessionRepository).save(any(WorkerReceivingSessionJpa.class));
+        verifyNoInteractions(asnInfoPort);
     }
 
     @Test
@@ -116,7 +113,7 @@ class ReceivingProcessCommandServiceTest {
     @Test
     void scanHandlingUnit_activeSession_savesUnitAndNavigatesToIt() {
         WorkerReceivingSessionJpa session = WorkerSessionMother.newWorkerSession(receiptId, UUID.randomUUID(), worker.id());
-        when(workerSessionRepository.findWithLockByWorkerId(worker.id())).thenReturn(Optional.of(session));
+        when(workerSessionRepository.findWithLockByWorkerIdAndStatus(worker.id(), WorkerReceivingSessionStatus.IN_PROCESS)).thenReturn(Optional.of(session));
 
         String path = commandService.scanHandlingUnit(new ScanHandlingUnitCommand(LPN, worker));
 
@@ -132,7 +129,7 @@ class ReceivingProcessCommandServiceTest {
                 receiptId, UUID.randomUUID(), worker.id(), unitId, "/" + LPN
         );
         ReceivedUnitJpa unitRef = ReceivedUnitJpa.reconstitute(unitId, LPN, null, session.getId(), receiptId);
-        when(workerSessionRepository.findWithLockByWorkerId(worker.id())).thenReturn(Optional.of(session));
+        when(workerSessionRepository.findWithLockByWorkerIdAndStatus(worker.id(), WorkerReceivingSessionStatus.IN_PROCESS)).thenReturn(Optional.of(session));
         when(receivedUnitRepository.getReferenceById(unitId)).thenReturn(unitRef);
 
         commandService.scanContent(new ScanContentCommand(SKU, QUANTITY, worker));
@@ -149,7 +146,7 @@ class ReceivingProcessCommandServiceTest {
         );
         ReceivedUnitJpa currentUnit = ReceivedUnitJpa.reconstitute(currentUnitId, LPN, parentUnitId, session.getId(), receiptId);
 
-        when(workerSessionRepository.findWithLockByWorkerId(worker.id())).thenReturn(Optional.of(session));
+        when(workerSessionRepository.findWithLockByWorkerIdAndStatus(worker.id(), WorkerReceivingSessionStatus.IN_PROCESS)).thenReturn(Optional.of(session));
         when(receivedUnitRepository.findById(currentUnitId)).thenReturn(Optional.of(currentUnit));
 
         String path = commandService.getBackToPreviousUnit(worker);
@@ -165,7 +162,7 @@ class ReceivingProcessCommandServiceTest {
                 receiptId, UUID.randomUUID(), worker.id(), parentId, "/PALLET-1"
         );
         ReceivedUnitJpa parentRef = ReceivedUnitJpa.reconstitute(parentId, "PALLET-1", null, session.getId(), receiptId);
-        when(workerSessionRepository.findWithLockByWorkerId(worker.id())).thenReturn(Optional.of(session));
+        when(workerSessionRepository.findWithLockByWorkerIdAndStatus(worker.id(), WorkerReceivingSessionStatus.IN_PROCESS)).thenReturn(Optional.of(session));
         when(receivedUnitRepository.getReferenceById(parentId)).thenReturn(parentRef);
 
         String path = commandService.scanHandlingUnit(new ScanHandlingUnitCommand(LPN, worker));
@@ -177,7 +174,7 @@ class ReceivingProcessCommandServiceTest {
 
     @Test
     void scanHandlingUnit_sessionNotFound_throwsNotFound() {
-        when(workerSessionRepository.findWithLockByWorkerId(worker.id())).thenReturn(Optional.empty());
+        when(workerSessionRepository.findWithLockByWorkerIdAndStatus(worker.id(), WorkerReceivingSessionStatus.IN_PROCESS)).thenReturn(Optional.empty());
         ScanHandlingUnitCommand command = new ScanHandlingUnitCommand(LPN, worker);
 
         assertThatThrownBy(() -> commandService.scanHandlingUnit(command))
@@ -189,7 +186,7 @@ class ReceivingProcessCommandServiceTest {
     void scanHandlingUnit_completedSession_throwsInvalidState() {
         WorkerReceivingSessionJpa completed = WorkerSessionMother.newWorkerSession(receiptId, UUID.randomUUID(), worker.id());
         completed.complete();
-        when(workerSessionRepository.findWithLockByWorkerId(worker.id())).thenReturn(Optional.of(completed));
+        when(workerSessionRepository.findWithLockByWorkerIdAndStatus(worker.id(), WorkerReceivingSessionStatus.IN_PROCESS)).thenReturn(Optional.of(completed));
         ScanHandlingUnitCommand command = new ScanHandlingUnitCommand(LPN, worker);
 
         assertThatThrownBy(() -> commandService.scanHandlingUnit(command))
@@ -202,7 +199,7 @@ class ReceivingProcessCommandServiceTest {
         WorkerReceivingSessionJpa session = WorkerSessionMother.sessionFocusedOnUnit(
                 receiptId, UUID.randomUUID(), worker.id(), UUID.randomUUID(), "/" + LPN
         );
-        when(workerSessionRepository.findWithLockByWorkerId(worker.id())).thenReturn(Optional.of(session));
+        when(workerSessionRepository.findWithLockByWorkerIdAndStatus(worker.id(), WorkerReceivingSessionStatus.IN_PROCESS)).thenReturn(Optional.of(session));
 
         commandService.completeWorkerSession(worker);
 
@@ -214,7 +211,7 @@ class ReceivingProcessCommandServiceTest {
     void scanAndValidateHandlingUnit_validLpnInAsn_validatesAndSavesUnit() {
         UUID asnId = UUID.randomUUID();
         WorkerReceivingSessionJpa session = WorkerSessionMother.newWorkerSession(receiptId, asnId, worker.id());
-        when(workerSessionRepository.findWithLockByWorkerId(worker.id())).thenReturn(Optional.of(session));
+        when(workerSessionRepository.findWithLockByWorkerIdAndStatus(worker.id(), WorkerReceivingSessionStatus.IN_PROCESS)).thenReturn(Optional.of(session));
 
         String path = commandService.scanAndValidateHandlingUnit(new ScanHandlingUnitCommand(LPN, worker));
 
@@ -227,7 +224,7 @@ class ReceivingProcessCommandServiceTest {
     void scanAndValidateHandlingUnit_lpnNotInAsn_throwsAndNeverSavesUnit() {
         UUID asnId = UUID.randomUUID();
         WorkerReceivingSessionJpa session = WorkerSessionMother.newWorkerSession(receiptId, asnId, worker.id());
-        when(workerSessionRepository.findWithLockByWorkerId(worker.id())).thenReturn(Optional.of(session));
+        when(workerSessionRepository.findWithLockByWorkerIdAndStatus(worker.id(), WorkerReceivingSessionStatus.IN_PROCESS)).thenReturn(Optional.of(session));
         doThrow(AppException.of(AsnErrorCode.LPN_NOT_IN_ASN)).when(asnInfoPort).validateLpnAgainstAsn(LPN, asnId);
         ScanHandlingUnitCommand command = new ScanHandlingUnitCommand(LPN, worker);
 
@@ -246,7 +243,7 @@ class ReceivingProcessCommandServiceTest {
                 receiptId, asnId, worker.id(), unitId, "/" + LPN
         );
         ReceivedUnitJpa unitRef = ReceivedUnitJpa.reconstitute(unitId, LPN, null, session.getId(), receiptId);
-        when(workerSessionRepository.findWithLockByWorkerId(worker.id())).thenReturn(Optional.of(session));
+        when(workerSessionRepository.findWithLockByWorkerIdAndStatus(worker.id(), WorkerReceivingSessionStatus.IN_PROCESS)).thenReturn(Optional.of(session));
         when(receivedUnitRepository.getReferenceById(unitId)).thenReturn(unitRef);
 
         commandService.scanAndValidateContent(new ScanContentCommand(SKU, QUANTITY, worker));
@@ -262,7 +259,7 @@ class ReceivingProcessCommandServiceTest {
         WorkerReceivingSessionJpa session = WorkerSessionMother.sessionFocusedOnUnit(
                 receiptId, asnId, worker.id(), unitId, "/" + LPN
         );
-        when(workerSessionRepository.findWithLockByWorkerId(worker.id())).thenReturn(Optional.of(session));
+        when(workerSessionRepository.findWithLockByWorkerIdAndStatus(worker.id(), WorkerReceivingSessionStatus.IN_PROCESS)).thenReturn(Optional.of(session));
         doThrow(AppException.of(AsnErrorCode.SKU_NOT_IN_ASN)).when(asnInfoPort).validateSkuAgainstAsn(SKU, asnId);
         ScanContentCommand command = new ScanContentCommand(SKU, QUANTITY, worker);
 
