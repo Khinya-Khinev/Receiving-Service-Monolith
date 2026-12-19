@@ -58,6 +58,19 @@ public class MarkdownIngestionService {
         );
 
         byte[] bytes = FileUtils.readBytes(file);
+        return ingestBytes(filename, bytes, admin);
+    }
+
+    public IngestMarkdownResult ingestBytes(String filename, byte[] bytes, UserPrincipal admin) {
+        if (bytes == null || bytes.length == 0) {
+            throw AppException.of(FileErrorCode.EMPTY_FILE)
+                    .with(FILENAME, filename);
+        }
+        if (bytes.length > ragProperties.upload().maxFileSizeBytes()) {
+            throw AppException.of(FileErrorCode.FILE_TOO_LARGE)
+                    .with(FILENAME, filename);
+        }
+
         String rawMarkdown = FileUtils.decodeUtf8(bytes);
         if (FileUtils.containsNullByte(rawMarkdown)) {
             throw AppException.of(FileErrorCode.UNSUPPORTED_FILE_TYPE)

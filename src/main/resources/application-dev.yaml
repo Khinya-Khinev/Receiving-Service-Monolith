@@ -11,6 +11,11 @@ app:
     receipts: 12
     users: 50
     skus: 2000
+    docs:
+      enabled: true
+      reset: false
+      directory: docs/regulation
+      recursive: false
 
   security:
     cors:
