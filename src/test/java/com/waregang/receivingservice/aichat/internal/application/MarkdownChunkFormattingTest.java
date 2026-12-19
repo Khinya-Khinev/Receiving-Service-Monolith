@@ -27,7 +27,8 @@ class MarkdownChunkFormattingTest {
     void split_sampleReglamentFixture_formatsCleanOverlappingChunksWithinTokenLimit() throws IOException {
         AiChatProperties properties = new AiChatProperties(
                 new AiChatProperties.Chunking(180, 0.15, 50, 10, 25),
-                AiChatProperties.Upload.defaults()
+                AiChatProperties.Upload.defaults(),
+                AiChatProperties.Retrieval.defaults()
         );
 
         TokenTextSplitter splitter = new AiChatConfiguration().markdownTokenTextSplitter(properties);

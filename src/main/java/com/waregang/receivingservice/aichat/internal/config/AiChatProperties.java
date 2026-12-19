@@ -17,7 +17,8 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties(prefix = "app.ai-chat")
 public record AiChatProperties(
         @Valid @DefaultValue Chunking chunking,
-        @Valid @DefaultValue Upload upload
+        @Valid @DefaultValue Upload upload,
+        @Valid @DefaultValue Retrieval retrieval
 ) {
 
     public record Chunking(
@@ -61,7 +62,21 @@ public record AiChatProperties(
         }
     }
 
+    public record Retrieval(
+            @Min(1) @Max(20)
+            @DefaultValue("5")
+            int topK,
+
+            @DecimalMin("0.0") @DecimalMax("1.0")
+            @DefaultValue("0.5")
+            double similarityThreshold
+    ) {
+        public static Retrieval defaults() {
+            return new Retrieval(5, 0.5);
+        }
+    }
+
     public static AiChatProperties defaults() {
-        return new AiChatProperties(Chunking.defaults(), Upload.defaults());
+        return new AiChatProperties(Chunking.defaults(), Upload.defaults(), Retrieval.defaults());
     }
 }

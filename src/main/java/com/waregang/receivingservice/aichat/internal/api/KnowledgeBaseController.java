@@ -1,7 +1,7 @@
 package com.waregang.receivingservice.aichat.internal.api;
 
 import com.waregang.receivingservice.aichat.internal.api.dto.IngestMarkdownResponse;
-import com.waregang.receivingservice.aichat.internal.application.IngestMarkdownResult;
+import com.waregang.receivingservice.aichat.internal.application.dto.IngestMarkdownResult;
 import com.waregang.receivingservice.aichat.internal.application.MarkdownIngestionService;
 import com.waregang.receivingservice.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;

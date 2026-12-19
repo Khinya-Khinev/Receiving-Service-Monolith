@@ -1,6 +1,7 @@
 package com.waregang.receivingservice.aichat.internal.application;
 
 import com.khinya.exceptionhandling.application.AppException;
+import com.waregang.receivingservice.aichat.internal.application.dto.IngestMarkdownResult;
 import com.waregang.receivingservice.aichat.internal.config.AiChatConfiguration;
 import com.waregang.receivingservice.aichat.internal.config.AiChatProperties;
 import com.waregang.receivingservice.aichat.internal.domain.AiChatErrorCode;
@@ -52,7 +53,8 @@ class MarkdownIngestionServiceTest {
     void setUp() {
         AiChatProperties properties = new AiChatProperties(
                 new AiChatProperties.Chunking(120, 0.15, 100, 10, 2),
-                AiChatProperties.Upload.defaults()
+                AiChatProperties.Upload.defaults(),
+                AiChatProperties.Retrieval.defaults()
         );
 
         splitter = new AiChatConfiguration().markdownTokenTextSplitter(properties);
@@ -145,7 +147,8 @@ class MarkdownIngestionServiceTest {
     void ingest_oversizedFile_throwsAppException() {
         AiChatProperties strictProperties = new AiChatProperties(
                 AiChatProperties.Chunking.defaults(),
-                new AiChatProperties.Upload(10)
+                new AiChatProperties.Upload(10),
+                AiChatProperties.Retrieval.defaults()
         );
         MarkdownIngestionService strictService = new MarkdownIngestionService(
                 new MarkdownDocumentParser(),

@@ -94,6 +94,9 @@ app:
       batch-size: 25
     upload:
       max-file-size-bytes: 8388608
+    retrieval:
+      top-k: 5
+      similarity-threshold: 0.5
 
 server:
   servlet:

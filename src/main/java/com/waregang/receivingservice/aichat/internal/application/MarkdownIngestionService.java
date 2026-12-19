@@ -1,6 +1,7 @@
 package com.waregang.receivingservice.aichat.internal.application;
 
 import com.khinya.exceptionhandling.application.AppException;
+import com.waregang.receivingservice.aichat.internal.application.dto.IngestMarkdownResult;
 import com.waregang.receivingservice.aichat.internal.config.AiChatProperties;
 import com.waregang.receivingservice.aichat.internal.domain.AiChatErrorCode;
 import com.waregang.receivingservice.common.IdGenerator;

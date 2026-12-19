@@ -2,7 +2,7 @@ package com.waregang.receivingservice.aichat.internal.api;
 
 import com.khinya.exceptionhandling.ExceptionHandlingAutoConfiguration;
 import com.khinya.exceptionhandling.application.AppException;
-import com.waregang.receivingservice.aichat.internal.application.IngestMarkdownResult;
+import com.waregang.receivingservice.aichat.internal.application.dto.IngestMarkdownResult;
 import com.waregang.receivingservice.aichat.internal.application.MarkdownIngestionService;
 import com.waregang.receivingservice.common.fileutils.FileErrorCode;
 import com.waregang.receivingservice.idempotency.internal.IdempotencyInterceptor;

@@ -1,6 +1,6 @@
 package com.waregang.receivingservice.aichat.internal.api.dto;
 
-import com.waregang.receivingservice.aichat.internal.application.IngestMarkdownResult;
+import com.waregang.receivingservice.aichat.internal.application.dto.IngestMarkdownResult;
 
 public record IngestMarkdownResponse(
         String filename,
