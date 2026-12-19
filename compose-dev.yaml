@@ -15,7 +15,6 @@ services:
       timeout: 3s
       retries: 10
       start_period: 3s
-
   redis:
     image: redis:${REDIS_VERSION}
     container_name: redis

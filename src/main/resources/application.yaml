@@ -62,17 +62,17 @@ spring:
       moderation: none
       decision: none
     openai:
-      # Базовый URL платформы без /v1 (Spring AI сам добавит /v1/chat/completions и /v1/embeddings)
-      base-url: https://aiai.by
+      # Spring AI 2.x (OpenAI Java SDK) adds /embeddings and /chat/completions directly, so /v1 is required
+      base-url: https://api.aiai.by/v1
 
       chat:
         api-key: ${CHAT_API_KEY}
-        model: deepseek/deepseek-v4-flash # Сверьте точный ID модели в каталоге aiai.by
+        model: deepseek-v4-flash # Сверьте точный ID модели в каталоге aiai.by
         temperature: 0.2
 
       embedding:
         api-key: ${EMBEDDING_API_KEY}
-        model: BAAI/bge-base-en-v1.5
+        model: bge-base-en-v1.5
         metadata-mode: NONE # so it does not include metadata in vector?
 
     # Настройки векторного хранилища PostgreSQL (схема управляется через Liquibase)
@@ -87,7 +87,7 @@ spring:
 app:
   ai-chat:
     chunking:
-      chunk-size: 450 # Безопасный лимит под 512 токенов BAAI/bge-base-en-v1.5 (с учётом [CLS]/[SEP] и разницы BPE/WordPiece)
+      chunk-size: 350 # Безопасный лимит под 512 токенов BAAI/bge-base-en-v1.5 (с учётом [CLS]/[SEP] и разницы BPE/WordPiece)
       overlap-ratio: 0.15
       min-chunk-size-chars: 100
       min-chunk-length-to-embed: 10

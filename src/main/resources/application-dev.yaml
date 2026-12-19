@@ -49,3 +49,16 @@ springdoc:
       header-name: X-XSRF-TOKEN
       use-local-storage: false
       use-session-storage: false
+
+logging:
+  level:
+    # Общие логи Spring AI (ChatClient, Advisors, VectorStore, RAG)
+    org.springframework.ai: DEBUG
+    # Детальный вывод промптов и ответов внутри SimpleLoggerAdvisor
+    org.springframework.ai.chat.client.advisor: DEBUG
+    # Вызов функций / инструментов (Tool Calling)
+    org.springframework.ai.model.tool: DEBUG
+    # Нативный HTTP-клиент (Spring RestClient / WebClient — покажет сырой JSON к OpenAI)
+    org.springframework.web.client.RestClient: DEBUG
+    # Если используешь OpenAI SDK напрямую под капотом (как в твоем pom.xml)
+    com.openai: DEBUG
