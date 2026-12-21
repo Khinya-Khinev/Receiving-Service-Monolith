@@ -5,13 +5,14 @@ import com.waregang.receivingservice.receivingprocess.event.WorkerSessionClosedE
 import lombok.RequiredArgsConstructor;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 
 @RequiredArgsConstructor
 @Component
 public class WorkerSessionEventListener {
     private final InventoryIntegrationService inventoryIntegrationService;
 
-    @ApplicationModuleListener
+    @ApplicationModuleListener(propagation = Propagation.NOT_SUPPORTED)
     public void onWorkerSessionClosedEvent(WorkerSessionClosedEvent event) {
         inventoryIntegrationService.submitForPutAway(event);
     }

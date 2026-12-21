@@ -18,7 +18,6 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.query.serac
 import com.waregang.receivingservice.common.model.CursorPageResponse;
 import com.waregang.receivingservice.common.model.SkuQuantityDto;
 import com.waregang.receivingservice.receivingprocess.ReceivingTotalsApi;
-import com.waregang.receivingservice.receivingprocess.dto.AsnInfo;
 import com.waregang.receivingservice.receivingprocess.dto.ReceivedTotalsDto;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -142,13 +141,6 @@ public class AsnQueryService {
                     .with("actual_wh", warehouseId)
                     .with("expected_wh", asnWarehouseId);
         }
-    }
-
-    @Transactional(readOnly = true)
-    public AsnInfo getAsnInfoById(UUID asnId) {
-        return asnQueryRepository.findAsnInfoById(asnId)
-                .orElseThrow(() -> AppException.of(AsnErrorCode.ASN_NOT_FOUND)
-                        .with(ASN_ID, asnId));
     }
 
     @Transactional(readOnly = true)

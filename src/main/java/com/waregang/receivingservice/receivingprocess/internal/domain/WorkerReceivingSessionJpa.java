@@ -154,7 +154,7 @@ public class WorkerReceivingSessionJpa extends AggregateRoot implements Persista
     public void navigateBack(@Nullable UUID parentUnitId) {
         if (this.currentUnitId == null) {
             throw AppException.of(ReceivingErrorCode.WORKER_SESSION_INVALID_STATE)
-                    .with("reason", "сannot go back, no unit has been scanned yet.");
+                    .with("reason", "cannot go back, no unit has been scanned yet.");
         }
 
         int lastSlash = this.currentUnitLpnPath.lastIndexOf('/');

@@ -6,7 +6,6 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.query.proje
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnSummaryProjection;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.projection.AsnUnitProjection;
 import com.waregang.receivingservice.common.model.SkuQuantityDto;
-import com.waregang.receivingservice.receivingprocess.dto.AsnInfo;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -36,39 +35,19 @@ public interface AsnQueryRepository extends Repository<AdvancedShippingNoticeJpa
     Optional<AsnSummaryProjection> findSummaryById(@Param("asnId") UUID asnId);
 
     @Query("""
-            SELECT
-                a.id,
-                a.asnNumber,
-                a.vendorName,
-                a.status,
-                a.arrivalTimeline.expected,
-                a.arrivalTimeline.actual,
-                COUNT(DISTINCT hu.id),
-                COALESCE(SUM(c.quantity), 0L)
-            FROM AdvancedShippingNoticeJpa a
-            LEFT JOIN HandlingUnitJpa hu ON hu.asn = a
-            LEFT JOIN ContentJpa c ON c.containerUnit = hu
-            WHERE a.id = :asnId
-            GROUP BY
-                a.id,
-                a.asnNumber,
-                a.vendorName,
-                a.status,
-                a.arrivalTimeline.expected,
-                a.arrivalTimeline.actual
-            """)
+    SELECT
+        a.id,
+        a.asnNumber,
+        a.vendorName,
+        a.status,
+        a.arrivalTimeline.expected,
+        a.arrivalTimeline.actual,
+        (SELECT COUNT(hu.id) FROM HandlingUnitJpa hu WHERE hu.asn = a),
+        COALESCE((SELECT SUM(c.quantity) FROM ContentJpa c WHERE c.containerUnit.asn = a), 0L)
+    FROM AdvancedShippingNoticeJpa a
+    WHERE a.id = :asnId
+""")
     Optional<AsnExpectedSummaryProjection> findExpectedSummaryById(@Param("asnId") UUID asnId);
-
-    @Query("""
-            SELECT
-                a.id,
-                a.warehouseId,
-                a.receivingMode,
-                a.asnNumber
-            FROM AdvancedShippingNoticeJpa a
-            WHERE a.id = :asnId
-            """)
-    Optional<AsnInfo> findAsnInfoById(@Param("asnId") UUID asnId);
 
     @Query("""
             SELECT

@@ -48,6 +48,56 @@ spring:
         processing: 5m
         published: 5m
 
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 8MB
+
+  ai:
+    model:
+      audio:
+        speech: none
+        transcription: none
+      image: none
+      moderation: none
+      decision: none
+    openai:
+      base-url: https://api.aiai.by/v1
+
+      chat:
+        api-key: ${CHAT_API_KEY}
+        model: deepseek-v4-flash
+        temperature: 0.2
+
+      embedding:
+        api-key: ${EMBEDDING_API_KEY}
+        model: bge-base-en-v1.5
+        metadata-mode: NONE
+        model: bge-base-en-v1.5
+        metadata-mode: NONE
+
+    vectorstore:
+      pgvector:
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+        dimensions: 768
+        initialize-schema: false
+        schema-validation: true
+
+app:
+  ai-chat:
+    chunking:
+      chunk-size: 350
+      overlap-ratio: 0.15
+      min-chunk-size-chars: 100
+      min-chunk-length-to-embed: 10
+      batch-size: 25
+    upload:
+      max-file-size-bytes: 8388608
+    retrieval:
+      top-k: 5
+      similarity-threshold: 0.5
+
 server:
   servlet:
     session:

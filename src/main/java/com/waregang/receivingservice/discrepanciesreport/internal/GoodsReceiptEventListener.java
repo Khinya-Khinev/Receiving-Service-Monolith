@@ -5,6 +5,7 @@ import com.waregang.receivingservice.receivingprocess.event.ClosedGoodsReceiptEv
 import lombok.RequiredArgsConstructor;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 
 @RequiredArgsConstructor
 
@@ -12,7 +13,7 @@ import org.springframework.stereotype.Component;
 public class GoodsReceiptEventListener {
     private final DiscrepanciesReportService reportService;
 
-    @ApplicationModuleListener
+    @ApplicationModuleListener(propagation = Propagation.NOT_SUPPORTED)
     public void onGoodsReceiptClosedEvent(ClosedGoodsReceiptEvent event) {
         reportService.processClosedEvent(event);
     }

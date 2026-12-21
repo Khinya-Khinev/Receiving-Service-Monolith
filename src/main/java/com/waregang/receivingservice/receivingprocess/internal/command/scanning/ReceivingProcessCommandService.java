@@ -2,7 +2,6 @@ package com.waregang.receivingservice.receivingprocess.internal.command.scanning
 
 import com.khinya.exceptionhandling.application.AppException;
 import com.waregang.receivingservice.receivingprocess.internal.domain.ReceivingErrorCode;
-import com.waregang.receivingservice.receivingprocess.dto.AsnInfo;
 import com.waregang.receivingservice.receivingprocess.AsnReceivingPort;
 import com.waregang.receivingservice.receivingprocess.internal.command.scanning.dto.JoinReceivingCommand;
 import com.waregang.receivingservice.receivingprocess.internal.command.scanning.dto.ScanContentCommand;
@@ -52,13 +51,11 @@ public class ReceivingProcessCommandService {
                         .with(RECEIPT_ID, command.receiptId()));
         receipt.ensureAvailableForJoin(command.worker());
 
-        AsnInfo asn = asnInfoPort.getAsnInfoById(receipt.getAsnId());
-
         var newSession = WorkerReceivingSessionJpa.createWithBundledWorker(
                 command.worker(),
                 receipt.getId(),
-                asn.receivingMode(),
-                asn.id()
+                receipt.getReceivingMode(),
+                receipt.getAsnId()
         );
 
         WorkerReceivingSessionJpa savedSession = workerSessionRepository.save(newSession);
@@ -160,7 +157,7 @@ public class ReceivingProcessCommandService {
 
     private WorkerReceivingSessionJpa findActiveSessionByWorkerIdWithLock(UUID workerId) {
         WorkerReceivingSessionJpa workerSession = workerSessionRepository
-                .findWithLockByWorkerId(workerId)
+                .findWithLockByWorkerIdAndStatus(workerId, WorkerReceivingSessionStatus.IN_PROCESS)
                 .orElseThrow(() -> AppException.of(ReceivingErrorCode.WORKER_SESSION_NOT_FOUND)
                         .with(WORKER_ID, workerId)
                 );

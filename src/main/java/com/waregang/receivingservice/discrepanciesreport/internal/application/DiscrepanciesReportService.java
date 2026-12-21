@@ -9,7 +9,6 @@ import com.waregang.receivingservice.receivingprocess.event.ClosedGoodsReceiptEv
 import com.waregang.receivingservice.receivingprocess.ReceivingQueryApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -22,7 +21,6 @@ public class DiscrepanciesReportService {
     private final AsnDiscrepancyPort asnPort;
     private final ReceivingQueryApi receivingQueryApi;
 
-    @Transactional(readOnly = true)
     public void processClosedEvent(ClosedGoodsReceiptEvent event) {
         final List<DiscrepancyLine> discrepancies = new ArrayList<>();
 

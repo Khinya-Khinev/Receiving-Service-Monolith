@@ -21,7 +21,7 @@ public abstract class BaseIT {
             .ignoreIfMissing()
             .load();
 
-    private static final String POSTGRES_VERSION = dotenv.get("POSTGRES_VERSION", "16-alpine");
+    private static final String POSTGRES_PGVECTOR_VERSION = dotenv.get("POSTGRES_PGVECTOR_VERSION", "pg19");
     private static final String DB_NAME = dotenv.get("DB_NAME", "test_db");
     private static final String DB_USER = dotenv.get("DB_USER", "test");
     private static final String DB_PASSWORD = dotenv.get("DB_PASSWORD", "test");
@@ -30,7 +30,8 @@ public abstract class BaseIT {
 
     @ServiceConnection
     private static final PostgreSQLContainer postgres = new PostgreSQLContainer(
-            "postgres:" + POSTGRES_VERSION
+            DockerImageName.parse("pgvector/pgvector:" + POSTGRES_PGVECTOR_VERSION)
+                    .asCompatibleSubstituteFor("postgres")
     )
             .withDatabaseName(DB_NAME)
             .withUsername(DB_USER)

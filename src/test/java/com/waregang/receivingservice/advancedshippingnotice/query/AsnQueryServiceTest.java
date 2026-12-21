@@ -323,16 +323,6 @@ class AsnQueryServiceTest {
     }
 
     @Test
-    void getAsnInfoById_nonExistentId_throwsAppException() {
-        UUID asnId = UUID.randomUUID();
-        when(asnQueryRepository.findAsnInfoById(asnId)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> queryService.getAsnInfoById(asnId))
-                .isInstanceOf(AppException.class)
-                .matches(ex -> ((AppException) ex).getErrorCode() == AsnErrorCode.ASN_NOT_FOUND);
-    }
-
-    @Test
     void validateLpnAgainstAsn_existingLpn_doesNotThrow() {
         UUID asnId = UUID.randomUUID();
         when(huRepositoryJpa.existsByLpnAndAsn_Id(LPN, asnId)).thenReturn(true);
