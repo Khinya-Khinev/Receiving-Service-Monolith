@@ -14,6 +14,7 @@ import com.waregang.receivingservice.user.internal.application.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
@@ -106,6 +107,51 @@ class AuthSessionFlowIT extends BaseIT {
                 .content(validAsnPayload)
                 .assertThat()
                 .hasStatus(HttpStatus.CREATED);
+
+        // Authenticated GET /api/auth/me returns the logged-in user
+        mockMvcTester.get()
+                .uri("/api/auth/me")
+                .session(session)
+                .assertThat()
+                .hasStatus(HttpStatus.OK)
+                .bodyJson()
+                .extractingPath("$.email")
+                .isEqualTo(email);
+
+        // POST /api/auth/logout without CSRF token is rejected with 403
+        mockMvcTester.post()
+                .uri("/api/auth/logout")
+                .session(session)
+                .assertThat()
+                .hasStatus(HttpStatus.FORBIDDEN);
+
+        // POST /api/auth/logout with CSRF token (and without X-Idempotency-Key) returns 204 and expires cookie
+        MvcTestResult logoutResult = mockMvcTester.post()
+                .uri("/api/auth/logout")
+                .session(session)
+                .with(csrf())
+                .exchange();
+
+        assertThat(logoutResult).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(logoutResult.getResponse().getHeaders(HttpHeaders.SET_COOKIE))
+                .anySatisfy(cookie -> assertThat(cookie)
+                        .contains("APP_SESSION=")
+                        .contains("Max-Age=0"));
+
+        // Follow-up GET /api/auth/me with invalidated session returns 401
+        mockMvcTester.get()
+                .uri("/api/auth/me")
+                .session(session)
+                .assertThat()
+                .hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void me_unauthenticated_returns401() {
+        mockMvcTester.get()
+                .uri("/api/auth/me")
+                .assertThat()
+                .hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
     @Test

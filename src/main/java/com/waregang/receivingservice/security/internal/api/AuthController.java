@@ -7,13 +7,20 @@ import com.waregang.receivingservice.security.internal.application.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,6 +33,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
     private final AuthService authService;
     private final SecurityContextRepository securityContextRepository;
+    private final SecurityContextLogoutHandler logoutHandler = new SecurityContextLogoutHandler();
+
+    @Value("${server.servlet.session.cookie.name:APP_SESSION}")
+    private String sessionCookieName;
+
+    @Value("${server.servlet.session.cookie.secure:true}")
+    private boolean sessionCookieSecure;
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(
@@ -45,7 +59,37 @@ public class AuthController {
         context.setAuthentication(authToken);
         securityContextRepository.saveContext(context, servletRequest, servletResponse);
 
-        LoginResponse response = new LoginResponse(
+        return ResponseEntity.status(HttpStatus.OK).body(toLoginResponse(principal));
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<LoginResponse> me(@AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(toLoginResponse(principal));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(
+            Authentication authentication,
+            HttpServletRequest servletRequest,
+            HttpServletResponse servletResponse
+    ) {
+        logoutHandler.logout(servletRequest, servletResponse, authentication);
+
+        String contextPath = servletRequest.getContextPath();
+        String cookiePath = (contextPath == null || contextPath.isEmpty()) ? "/" : contextPath;
+        ResponseCookie expiredSessionCookie = ResponseCookie.from(sessionCookieName, "")
+                .httpOnly(true)
+                .secure(sessionCookieSecure)
+                .path(cookiePath)
+                .maxAge(0)
+                .build();
+        servletResponse.addHeader(HttpHeaders.SET_COOKIE, expiredSessionCookie.toString());
+
+        return ResponseEntity.noContent().build();
+    }
+
+    private LoginResponse toLoginResponse(UserPrincipal principal) {
+        return new LoginResponse(
                 principal.id(),
                 principal.username(),
                 principal.warehouseId(),
@@ -53,7 +97,5 @@ public class AuthController {
                         .map(SimpleGrantedAuthority::getAuthority)
                         .toList()
         );
-
-        return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 }

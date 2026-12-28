@@ -20,9 +20,12 @@ import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
@@ -40,6 +43,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 @ActiveProfiles("test")
@@ -58,6 +62,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 class AuthControllerTest {
 
     private static final String LOGIN_URL = "/api/auth/login";
+    private static final String ME_URL = "/api/auth/me";
+    private static final String LOGOUT_URL = "/api/auth/logout";
     private static final UUID USER_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
     private static final String EMAIL = "manager@warehouse.com";
     private static final String PASSWORD = "secret-password";
@@ -114,5 +120,52 @@ class AuthControllerTest {
                 .hasStatus(HttpStatus.UNAUTHORIZED);
 
         verifyNoInteractions(securityContextRepository);
+    }
+
+    @Test
+    void me_authenticatedUser_returns200WithCurrentPrincipal() {
+        UserPrincipal principal = new UserPrincipal(
+                USER_ID,
+                EMAIL,
+                WAREHOUSE_ID,
+                Set.of(new SimpleGrantedAuthority(Authority.MANAGER.name()))
+        );
+        Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.authorities());
+
+        assertThat(mockMvcTester.get()
+                .uri(ME_URL)
+                .with(authentication(auth)))
+                .hasStatus(HttpStatus.OK)
+                .bodyJson()
+                .convertTo(LoginResponse.class)
+                .isEqualTo(new LoginResponse(USER_ID, EMAIL, WAREHOUSE_ID, List.of(Authority.MANAGER.name())));
+    }
+
+    @Test
+    void logout_authenticatedSession_returns204InvalidatesSessionAndExpiresCookie() {
+        UserPrincipal principal = new UserPrincipal(
+                USER_ID,
+                EMAIL,
+                WAREHOUSE_ID,
+                Set.of(new SimpleGrantedAuthority(Authority.MANAGER.name()))
+        );
+        Authentication auth = new UsernamePasswordAuthenticationToken(principal, null, principal.authorities());
+        MockHttpSession session = new MockHttpSession();
+
+        var result = mockMvcTester.post()
+                .uri(LOGOUT_URL)
+                .session(session)
+                .with(authentication(auth))
+                .with(csrf())
+                .exchange();
+
+        assertThat(result).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(session.isInvalid()).isTrue();
+        assertThat(result.getResponse().getHeaders(HttpHeaders.SET_COOKIE))
+                .anySatisfy(cookie -> assertThat(cookie)
+                        .contains("APP_SESSION=")
+                        .contains("Max-Age=0")
+                        .contains("HttpOnly")
+                        .contains("Secure"));
     }
 }
