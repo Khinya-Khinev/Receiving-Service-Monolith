@@ -60,7 +60,6 @@ services:
       - SPRING_DATA_REDIS_PORT=6379
       - SPRING_DATA_REDIS_PASSWORD=${REDIS_PASSWORD:-}
       - SPRING_PROFILES_ACTIVE=dev
-      - SERVER_FORWARD_HEADERS_STRATEGY=framework
     volumes:
       - ./docs/regulation:/app/docs/regulation:ro
     depends_on:

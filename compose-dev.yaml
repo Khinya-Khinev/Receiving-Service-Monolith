@@ -9,12 +9,6 @@ services:
       - "${DB_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
-      interval: 2s
-      timeout: 3s
-      retries: 10
-      start_period: 3s
 
   redis:
     image: redis:${REDIS_VERSION:-7.4-alpine}
@@ -25,13 +19,7 @@ services:
       - redis_data:/data
     command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-}
     environment:
-      - REDIS_PASSWORD=${REDIS_PASSWORD}
-    healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD:-} ping | grep PONG"]
-      interval: 2s
-      timeout: 2s
-      retries: 10
-      start_period: 2s
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
 
 volumes:
   postgres_data:
