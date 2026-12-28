@@ -1,7 +1,4 @@
 app:
-  adapters:
-    worker-receiving-session-repository-adapter: "jpa"
-
   seed:
     enabled: true
     reset: false # set back to false after it finishes once
@@ -26,9 +23,6 @@ app:
       max-age: ${CORS_MAX_AGE}
 
 spring:
-  docker:
-    compose:
-      enabled: false
   datasource:
     username: ${SPRING_DATASOURCE_USERNAME:${DB_USER}}
     password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD}}
@@ -38,6 +32,12 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
+
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
 
 springdoc:
   api-docs:
