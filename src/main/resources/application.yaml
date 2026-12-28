@@ -1,3 +1,17 @@
+app:
+  ai-chat:
+    chunking:
+      chunk-size: 350
+      overlap-ratio: 0.15
+      min-chunk-size-chars: 100
+      min-chunk-length-to-embed: 10
+      batch-size: 25
+    upload:
+      max-file-size-bytes: 8388608
+    retrieval:
+      top-k: 5
+      similarity-threshold: 0.5
+
 spring:
   application:
     name: receiving-service
@@ -19,13 +33,6 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
-
-  session:
-    data:
-      redis:
-        namespace: receiving-service:security:sessions
-        flush-mode: on_save
-        save-mode: on_set_attribute
 
   jpa:
     open-in-view: false
@@ -62,7 +69,7 @@ spring:
       moderation: none
       decision: none
     openai:
-      base-url: https://api.aiai.by/v1
+      base-url: ${BASE_AI_URL:https://api.aiai.by/v1}
 
       chat:
         api-key: ${CHAT_API_KEY}
@@ -73,8 +80,6 @@ spring:
         api-key: ${EMBEDDING_API_KEY}
         model: bge-base-en-v1.5
         metadata-mode: NONE
-        model: bge-base-en-v1.5
-        metadata-mode: NONE
 
     vectorstore:
       pgvector:
@@ -83,20 +88,6 @@ spring:
         dimensions: 768
         initialize-schema: false
         schema-validation: true
-
-app:
-  ai-chat:
-    chunking:
-      chunk-size: 350
-      overlap-ratio: 0.15
-      min-chunk-size-chars: 100
-      min-chunk-length-to-embed: 10
-      batch-size: 25
-    upload:
-      max-file-size-bytes: 8388608
-    retrieval:
-      top-k: 5
-      similarity-threshold: 0.5
 
 server:
   servlet:

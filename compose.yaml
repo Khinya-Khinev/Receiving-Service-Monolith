@@ -1,7 +1,7 @@
 services:
   frontend:
     build:
-      context: ../receiving-serivce-ui
+      context: ../receiving-service-ui
       dockerfile: Dockerfile
       args:
         VITE_API_BASE_URL: ""
@@ -43,7 +43,7 @@ services:
       start_period: 2s
 
   receiving-service:
-    image: ghcr.io/khinya-khinev/receiving-service-monolith:2.1
+    image: ghcr.io/khinya-khinev/receiving-service-monolith:3.0
     ports:
       - "8080:8080"
     env_file:
