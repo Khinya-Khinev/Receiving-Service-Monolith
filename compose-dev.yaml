@@ -6,7 +6,7 @@ services:
       - POSTGRES_USER=${DB_USER}
       - POSTGRES_PASSWORD=${DB_PASSWORD}
     ports:
-      - '5432:5432'
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql
     healthcheck:
@@ -15,16 +15,23 @@ services:
       timeout: 3s
       retries: 10
       start_period: 3s
+
   redis:
-    image: redis:${REDIS_VERSION}
+    image: redis:${REDIS_VERSION:-7.4-alpine}
     container_name: redis
     ports:
-      - '6379:6379'
+      - "${REDIS_PORT:-6379}:6379"
     volumes:
       - redis_data:/data
     command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-}
     environment:
       - REDIS_PASSWORD=${REDIS_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD:-} ping | grep PONG"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+      start_period: 2s
 
 volumes:
   postgres_data:

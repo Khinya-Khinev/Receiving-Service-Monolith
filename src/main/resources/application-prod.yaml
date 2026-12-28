@@ -7,6 +7,12 @@ app:
       allow-credentials: ${CORS_ALLOW_CREDENTIALS:false}
       max-age: ${CORS_MAX_AGE}
 
+server:
+  request:
+    header:
+      forwarded:
+        strategy: framework
+
 logging:
   level:
     root: warn
