@@ -29,7 +29,7 @@ class JpaExceptionHandlerTest {
 
         DataIntegrityViolationException exception = new DataIntegrityViolationException("duplicate");
         when(translator.translate(exception)).thenReturn(
-                AppException.of(DatabaseErrorCode.CONSTRAINT_VIOLATION).with("constraintName", "uq_test")
+                AppException.of(DatabaseErrorCode.CONSTRAINT_VIOLATION)
         );
 
         StaticMessageSource messageSource = new StaticMessageSource();
@@ -43,8 +43,8 @@ class JpaExceptionHandlerTest {
         assertThat(detail.getStatus()).isEqualTo(HttpStatus.CONFLICT.value());
         assertThat(detail.getTitle()).isEqualTo("Resolved conflict title");
         assertThat(detail.getProperties())
-                .containsEntry("error_code", "database.constraint-violation")
-                .containsEntry("constraintName", "uq_test");
+                .containsEntry("error_code", "database.constraint-violation");
+        assertThat(detail.getDetail()).isEqualTo("Database operation failed");
     }
 
     @Test

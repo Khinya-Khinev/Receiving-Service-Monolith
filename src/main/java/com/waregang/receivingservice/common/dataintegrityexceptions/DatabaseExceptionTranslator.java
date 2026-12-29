@@ -2,6 +2,7 @@ package com.waregang.receivingservice.common.dataintegrityexceptions;
 
 import com.khinya.exceptionhandling.application.AppException;
 import com.khinya.exceptionhandling.application.ErrorCode;
+import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -12,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+@Slf4j
 @Component
 public class DatabaseExceptionTranslator {
 
@@ -40,13 +42,14 @@ public class DatabaseExceptionTranslator {
             String rawConstraintName = cve.getConstraintName();
             ErrorCode errorCode = constraintMapping.get(normalizeConstraintName(rawConstraintName));
             if (errorCode != null) {
+                log.warn("Translated database constraint violation '{}' -> {}", rawConstraintName, errorCode.getCode());
                 return AppException.of(errorCode);
             }
-            return AppException.of(DatabaseErrorCode.CONSTRAINT_VIOLATION)
-                    .with("constraintName", rawConstraintName);
+            log.error("Unmapped database constraint violation: '{}'", rawConstraintName, exception);
+            return AppException.of(DatabaseErrorCode.CONSTRAINT_VIOLATION);
         }
-        return AppException.of(DatabaseErrorCode.CONSTRAINT_VIOLATION)
-                .with("detail", "Database operation failed");
+        log.error("Database integrity violation without constraint name", exception);
+        return AppException.of(DatabaseErrorCode.CONSTRAINT_VIOLATION);
     }
 
     private static @Nullable ConstraintViolationException findConstraintViolationException(Throwable throwable) {
