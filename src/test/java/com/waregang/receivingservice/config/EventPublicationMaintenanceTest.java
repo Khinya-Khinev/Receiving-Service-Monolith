@@ -10,13 +10,17 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.modulith.events.CompletedEventPublications;
+import org.springframework.modulith.events.EventPublication;
 import org.springframework.modulith.events.FailedEventPublications;
 import org.springframework.modulith.events.ResubmissionOptions;
 
 import java.time.Duration;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class EventPublicationMaintenanceTest {
@@ -46,6 +50,16 @@ class EventPublicationMaintenanceTest {
         ResubmissionOptions options = optionsCaptor.getValue();
         assertThat(options.getMaxInFlight()).isEqualTo(50);
         assertThat(options.getMinAge()).isEqualTo(Duration.ofMinutes(1));
+
+        EventPublication retryable = mock(EventPublication.class);
+        when(retryable.getCompletionAttempts()).thenReturn(EventPublicationMaintenance.MAX_COMPLETION_ATTEMPTS - 1);
+        EventPublication poisoned = mock(EventPublication.class);
+        when(poisoned.getCompletionAttempts()).thenReturn(EventPublicationMaintenance.MAX_COMPLETION_ATTEMPTS);
+        when(poisoned.getIdentifier()).thenReturn(UUID.randomUUID());
+        when(poisoned.getEvent()).thenReturn("test-event");
+
+        assertThat(options.getFilter().test(retryable)).isTrue();
+        assertThat(options.getFilter().test(poisoned)).isFalse();
     }
 
     @Test
