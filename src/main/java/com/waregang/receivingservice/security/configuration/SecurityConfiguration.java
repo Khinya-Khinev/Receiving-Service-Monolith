@@ -10,7 +10,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -60,10 +59,9 @@ public class SecurityConfiguration {
             AuthenticationProvider authenticationProvider,
             DefaultAuthenticationEntryPoint authenticationEntryPoint,
             DefaultAccessDeniedHandler accessDeniedHandler,
-            SecurityContextRepository contextRepository
+            SecurityContextRepository contextRepository,
+            CsrfTokenRepository csrfTokenRepository
     ) {
-        CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
-
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf
@@ -83,23 +81,22 @@ public class SecurityConfiguration {
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
                 .authenticationProvider(authenticationProvider)
-                .addFilterAfter(new CsrfCookieFilter(csrfTokenRepository), CsrfFilter.class)
+                .addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
                 .addFilterAfter(sessionAuthFilter, SecurityContextHolderFilter.class);
         return http.build();
     }
 
+    @Bean
+    public CsrfTokenRepository csrfTokenRepository() {
+        return CookieCsrfTokenRepository.withHttpOnlyFalse();
+    }
+
     /**
      * Eagerly materializes Spring Security's deferred {@link CsrfToken} so {@link CookieCsrfTokenRepository}
-     * writes the {@code XSRF-TOKEN} cookie on {@code GET} requests and on {@code POST /api/auth/login}.
+     * writes the {@code XSRF-TOKEN} cookie on {@code GET} and other non-ignored requests.
+     * {@code POST /api/auth/login} rotates and emits a fresh {@code XSRF-TOKEN} directly upon authentication.
      */
     private static final class CsrfCookieFilter extends OncePerRequestFilter {
-
-        private static final String LOGIN_PATH = "/api/auth/login";
-        private final CsrfTokenRepository csrfTokenRepository;
-
-        private CsrfCookieFilter(CsrfTokenRepository csrfTokenRepository) {
-            this.csrfTokenRepository = csrfTokenRepository;
-        }
 
         @Override
         protected void doFilterInternal(
@@ -110,8 +107,6 @@ public class SecurityConfiguration {
             CsrfToken csrfToken = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
             if (csrfToken != null) {
                 csrfToken.getToken();
-            } else if (HttpMethod.POST.matches(request.getMethod()) && LOGIN_PATH.equals(request.getServletPath())) {
-                csrfTokenRepository.loadDeferredToken(request, response).get();
             }
             filterChain.doFilter(request, response);
         }
