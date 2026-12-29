@@ -8,6 +8,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -17,6 +20,9 @@ import org.springframework.web.util.WebUtils;
 import java.io.IOException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.Optional;
 
 /**
@@ -60,6 +66,7 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
 
     private static final String IDEMPOTENCY_KEY_HEADER = "X-Idempotency-Key";
     private static final String IDEMPOTENCY_KEY_ATTRIBUTE = "idempotencyKey";
+    private static final String REQUEST_BODY_HASH_ATTRIBUTE = "idempotencyRequestBodyHash";
     private final IdempotencyService idempotencyService;
 
     @Override
@@ -76,22 +83,31 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
             return true;
         }
 
-        String idempotencyKey = request.getHeader(IDEMPOTENCY_KEY_HEADER);
-        if (idempotencyKey == null || idempotencyKey.isBlank()) {
+        String rawKey = request.getHeader(IDEMPOTENCY_KEY_HEADER);
+        if (rawKey == null || rawKey.isBlank()) {
             log.error("Idempotency key header is missing for POST request");
             throw new MissingIdempotencyHeaderException("Idempotency key header is missing.");
         }
 
-        Optional<IdempotencyLookupResult> existing = idempotencyService.getResponse(idempotencyKey);
+        String scopedKey = scopeKey(request, rawKey);
+        String requestBodyHash = computeRequestBodyHash(request);
+
+        Optional<IdempotencyLookupResult> existing = idempotencyService.getResponse(scopedKey);
         if (existing.isPresent()) {
             switch (existing.get()) {
                 case IdempotencyLookupResult.Locked _ -> {
-                    log.error("A request is already being processed with idempotency key: {}", idempotencyKey);
+                    log.error("A request is already being processed with idempotency key: {}", scopedKey);
                     throw new IdempotencyKeyConflictException("A request with this idempotency key is already being processed.");
                 }
 
                 case IdempotencyLookupResult.Hit(CachedIdempotencyResponse cached) -> {
-                    log.info("Returning cached response for idempotency key: {}", idempotencyKey);
+                    if (cached.requestBodyHash() != null
+                            && requestBodyHash != null
+                            && !cached.requestBodyHash().equals(requestBodyHash)) {
+                        log.warn("Idempotency key reused with a different request payload: {}", scopedKey);
+                        throw new IdempotencyKeyConflictException("Idempotency key was already used with a different request payload.");
+                    }
+                    log.info("Returning cached response for idempotency key: {}", scopedKey);
 
                     writeCachedResponse(response, cached);
                     // Returning false tells DispatcherServlet we already handled the response; skip controller & afterCompletion.
@@ -100,12 +116,15 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
             }
         }
 
-        if (!idempotencyService.tryLock(idempotencyKey)) {
-            log.error("A request is already being processed with idempotency key: {}", idempotencyKey);
+        if (!idempotencyService.tryLock(scopedKey)) {
+            log.error("A request is already being processed with idempotency key: {}", scopedKey);
             throw new IdempotencyKeyConflictException("A request with this idempotency key is already being processed.");
         }
 
-        request.setAttribute(IDEMPOTENCY_KEY_ATTRIBUTE, idempotencyKey);
+        request.setAttribute(IDEMPOTENCY_KEY_ATTRIBUTE, scopedKey);
+        if (requestBodyHash != null) {
+            request.setAttribute(REQUEST_BODY_HASH_ATTRIBUTE, requestBodyHash);
+        }
         // Returning true tells DispatcherServlet to proceed to the controller method and later call afterCompletion.
         return true;
     }
@@ -139,11 +158,48 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
 
         // Snapshot all 2xx responses (including empty Void 200/201/204) before CachingFilter flushes them.
         String responseBody = new String(cachingResponse.getContentAsByteArray(), resolveCharset(response));
-        CachedIdempotencyResponse cached = new CachedIdempotencyResponse(status, response.getContentType(), responseBody);
+        String requestBodyHash = (String) request.getAttribute(REQUEST_BODY_HASH_ATTRIBUTE);
+        CachedIdempotencyResponse cached = new CachedIdempotencyResponse(
+                status, response.getContentType(), responseBody, requestBodyHash);
 
         idempotencyService.storeResponse(idempotencyKey, cached);
 
         log.info("Cached response for idempotency key: {} (status={})", idempotencyKey, status);
+    }
+
+    static String scopeKey(HttpServletRequest request, String rawKey) {
+        String principalId = resolvePrincipalId();
+        String method = request.getMethod() != null ? request.getMethod().toUpperCase(java.util.Locale.ROOT) : "UNKNOWN";
+        String uri = request.getRequestURI() != null ? request.getRequestURI() : "";
+        return principalId + ":" + method + ":" + sha256Hex((uri + "\0" + rawKey).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String resolvePrincipalId() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) {
+            return "anonymous";
+        }
+        String principalName = auth.getName();
+        return principalName != null && !principalName.isBlank()
+                ? sha256Hex(principalName.getBytes(StandardCharsets.UTF_8))
+                : "anonymous";
+    }
+
+    private static @Nullable String computeRequestBodyHash(HttpServletRequest request) {
+        CachedBodyHttpServletRequest cachedRequest = WebUtils.getNativeRequest(request, CachedBodyHttpServletRequest.class);
+        if (cachedRequest == null) {
+            return null;
+        }
+        return sha256Hex(cachedRequest.getCachedBody());
+    }
+
+    private static String sha256Hex(byte[] bytes) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(bytes));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 algorithm unavailable", e);
+        }
     }
 
     private static void writeCachedResponse(

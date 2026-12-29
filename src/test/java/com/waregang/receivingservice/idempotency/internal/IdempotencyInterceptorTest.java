@@ -30,6 +30,7 @@ class IdempotencyInterceptorTest {
     private static final String HEADER = "X-Idempotency-Key";
     private static final String KEY_ATTR = "idempotencyKey";
     private static final String KEY = "key-abc";
+    private static final String SCOPED_KEY = IdempotencyInterceptor.scopeKey(postWithKey(KEY), KEY);
 
     @Mock private IdempotencyService idempotencyService;
     @InjectMocks private IdempotencyInterceptor interceptor;
@@ -98,11 +99,11 @@ class IdempotencyInterceptorTest {
         MockHttpServletRequest request = postWithKey(KEY);
         MockHttpServletResponse response = new MockHttpServletResponse();
         HandlerMethod handler = mock(HandlerMethod.class);
-        when(idempotencyService.getResponse(KEY)).thenReturn(Optional.of(new IdempotencyLookupResult.Locked()));
+        when(idempotencyService.getResponse(SCOPED_KEY)).thenReturn(Optional.of(new IdempotencyLookupResult.Locked()));
 
         assertThatThrownBy(() -> interceptor.preHandle(request, response, handler))
                 .isInstanceOf(IdempotencyKeyConflictException.class);
-        verify(idempotencyService, never()).tryLock(KEY);
+        verify(idempotencyService, never()).tryLock(SCOPED_KEY);
     }
 
     @Test
@@ -111,7 +112,7 @@ class IdempotencyInterceptorTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         HandlerMethod handler = mock(HandlerMethod.class);
         CachedIdempotencyResponse cached = new CachedIdempotencyResponse(201, "application/json", "{\"id\":\"123\"}");
-        when(idempotencyService.getResponse(KEY)).thenReturn(Optional.of(new IdempotencyLookupResult.Hit(cached)));
+        when(idempotencyService.getResponse(SCOPED_KEY)).thenReturn(Optional.of(new IdempotencyLookupResult.Hit(cached)));
 
         boolean proceed = interceptor.preHandle(request, response, handler);
 
@@ -127,7 +128,7 @@ class IdempotencyInterceptorTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         HandlerMethod handler = mock(HandlerMethod.class);
         CachedIdempotencyResponse cached = new CachedIdempotencyResponse(204, null, "");
-        when(idempotencyService.getResponse(KEY)).thenReturn(Optional.of(new IdempotencyLookupResult.Hit(cached)));
+        when(idempotencyService.getResponse(SCOPED_KEY)).thenReturn(Optional.of(new IdempotencyLookupResult.Hit(cached)));
 
         boolean proceed = interceptor.preHandle(request, response, handler);
 
@@ -141,8 +142,8 @@ class IdempotencyInterceptorTest {
         MockHttpServletRequest request = postWithKey(KEY);
         MockHttpServletResponse response = new MockHttpServletResponse();
         HandlerMethod handler = mock(HandlerMethod.class);
-        when(idempotencyService.getResponse(KEY)).thenReturn(Optional.empty());
-        when(idempotencyService.tryLock(KEY)).thenReturn(false);
+        when(idempotencyService.getResponse(SCOPED_KEY)).thenReturn(Optional.empty());
+        when(idempotencyService.tryLock(SCOPED_KEY)).thenReturn(false);
 
         assertThatThrownBy(() -> interceptor.preHandle(request, response, handler))
                 .isInstanceOf(IdempotencyKeyConflictException.class);
@@ -153,13 +154,13 @@ class IdempotencyInterceptorTest {
         MockHttpServletRequest request = postWithKey(KEY);
         MockHttpServletResponse response = new MockHttpServletResponse();
         HandlerMethod handler = mock(HandlerMethod.class);
-        when(idempotencyService.getResponse(KEY)).thenReturn(Optional.empty());
-        when(idempotencyService.tryLock(KEY)).thenReturn(true);
+        when(idempotencyService.getResponse(SCOPED_KEY)).thenReturn(Optional.empty());
+        when(idempotencyService.tryLock(SCOPED_KEY)).thenReturn(true);
 
         boolean proceed = interceptor.preHandle(request, response, handler);
 
         assertThat(proceed).isTrue();
-        assertThat(request.getAttribute(KEY_ATTR)).isEqualTo(KEY);
+        assertThat(request.getAttribute(KEY_ATTR)).isEqualTo(SCOPED_KEY);
     }
 
     @Test

@@ -195,7 +195,7 @@ class IdempotencyIT extends BaseIT {
                 .assertThat()
                 .hasStatus(HttpStatus.BAD_REQUEST);
 
-        assertThat(redisTemplate.hasKey("idempotency:" + key)).isFalse();
+        assertThat(redisTemplate.keys("idempotency:*")).isEmpty();
 
         mockMvcTester.post()
                 .uri("/api/receiving-service/asns/v2")
@@ -221,7 +221,7 @@ class IdempotencyIT extends BaseIT {
                 .assertThat()
                 .hasStatus(HttpStatus.NOT_FOUND);
 
-        assertThat(redisTemplate.hasKey("idempotency:" + key)).isFalse();
+        assertThat(redisTemplate.keys("idempotency:*")).isEmpty();
     }
 
     @Test
