@@ -162,7 +162,7 @@ class AsnQueryIT extends BaseIT {
 
         // v3 with filters returns matching child unit
         var v3UnitsBody = mockMvcTester.get()
-                .uri(BASE_URL + "/v3/{asn_id}/handling-units?type=DEFAULT&parent_lpn=" + rootLpn + "&sort=lpn,asc", asnId)
+                .uri(BASE_URL + "/v3/{asn_id}/handling-units?type=BOX&parent_lpn=" + rootLpn + "&sort=lpn,asc", asnId)
                 .assertThat()
                 .hasStatus(HttpStatus.OK)
                 .bodyJson();
@@ -170,7 +170,7 @@ class AsnQueryIT extends BaseIT {
         v3UnitsBody.extractingPath("$.content.length()").isEqualTo(1);
         v3UnitsBody.extractingPath("$.hasNext").isEqualTo(false);
         v3UnitsBody.extractingPath("$.content[0].id").isEqualTo(boxUnitId.toString());
-        v3UnitsBody.extractingPath("$.content[0].type").isEqualTo("DEFAULT");
+        v3UnitsBody.extractingPath("$.content[0].type").isEqualTo("BOX");
         v3UnitsBody.extractingPath("$.content[0].lpn").isEqualTo(childLpn);
         v3UnitsBody.extractingPath("$.content[0].parentLpn").isEqualTo(rootLpn);
 

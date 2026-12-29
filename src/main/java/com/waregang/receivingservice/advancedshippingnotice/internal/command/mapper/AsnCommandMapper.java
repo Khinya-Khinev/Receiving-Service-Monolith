@@ -5,12 +5,14 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.command.dto
 import com.waregang.receivingservice.advancedshippingnotice.internal.command.dto.CreateUnitCommand;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.AdvancedShippingNoticeJpa;
 import com.waregang.receivingservice.advancedshippingnotice.internal.domain.HandlingUnitJpa;
+import com.waregang.receivingservice.advancedshippingnotice.internal.domain.HandlingUnitType;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -38,11 +40,15 @@ public class AsnCommandMapper {
             HandlingUnitJpa parent = unitCmd.parentLpn() != null ? createdUnits.get(unitCmd.parentLpn()) : null;
             String path = (parent != null ? parent.getPath() + LPN_PATH_DELIMITER : "") + unitCmd.lpn();
 
+            HandlingUnitType type = unitCmd.type() != null && !unitCmd.type().isBlank()
+                    ? HandlingUnitType.valueOf(unitCmd.type().trim().toUpperCase(Locale.ROOT))
+                    : HandlingUnitType.DEFAULT;
             HandlingUnitJpa unit = HandlingUnitJpa.create(
                     unitCmd.lpn(),
                     path,
                     parent,
-                    delivery
+                    delivery,
+                    type
             );
 
             contentsByParentLpn.getOrDefault(unitCmd.lpn(), Collections.emptyList())

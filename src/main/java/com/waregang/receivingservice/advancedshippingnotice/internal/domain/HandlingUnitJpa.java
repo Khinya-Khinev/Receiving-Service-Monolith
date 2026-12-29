@@ -50,18 +50,34 @@ public class HandlingUnitJpa implements Persistable<UUID> {
     @JoinColumn(name = "asn_id", nullable = false)
     private AdvancedShippingNoticeJpa asn;
 
-    private HandlingUnitJpa(String lpn, String path, @Nullable HandlingUnitJpa parentUnit, AdvancedShippingNoticeJpa asn) {
+    private HandlingUnitJpa(
+            String lpn,
+            String path,
+            @Nullable HandlingUnitJpa parentUnit,
+            AdvancedShippingNoticeJpa asn,
+            HandlingUnitType type
+    ) {
         this.id = IdGenerator.generate();
         this.lpn = lpn;
         this.path = path;
         this.parentUnit = parentUnit;
         this.parentUnitId = parentUnit != null ? parentUnit.getId() : null;
-        this.type = HandlingUnitType.DEFAULT;
+        this.type = Objects.requireNonNull(type, "type must not be null");
         this.asn = asn;
     }
 
     public static HandlingUnitJpa create(String lpn, String path, @Nullable HandlingUnitJpa parentUnit, AdvancedShippingNoticeJpa asn) {
-        return new HandlingUnitJpa(lpn, path, parentUnit, asn);
+        return create(lpn, path, parentUnit, asn, HandlingUnitType.DEFAULT);
+    }
+
+    public static HandlingUnitJpa create(
+            String lpn,
+            String path,
+            @Nullable HandlingUnitJpa parentUnit,
+            AdvancedShippingNoticeJpa asn,
+            HandlingUnitType type
+    ) {
+        return new HandlingUnitJpa(lpn, path, parentUnit, asn, type);
     }
 
     public static HandlingUnitJpa reconstitute(UUID id, String lpn, String path, @Nullable UUID parentUnitId, HandlingUnitType type, UUID asnId) {

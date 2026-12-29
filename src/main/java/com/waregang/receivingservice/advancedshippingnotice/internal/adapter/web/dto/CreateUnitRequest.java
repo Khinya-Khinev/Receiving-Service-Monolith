@@ -2,10 +2,12 @@ package com.waregang.receivingservice.advancedshippingnotice.internal.adapter.we
 
 import com.waregang.receivingservice.advancedshippingnotice.internal.command.dto.CreateUnitCommand;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import org.jspecify.annotations.Nullable;
 
 public record CreateUnitRequest(
         @NotBlank
+        @Pattern(regexp = "DEFAULT|PALLET|BOX", message = "type must be one of: DEFAULT, PALLET, BOX")
         String type,
 
         @NotBlank
