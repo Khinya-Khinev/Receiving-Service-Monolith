@@ -8,7 +8,6 @@ import jakarta.servlet.http.HttpServletRequestWrapper;
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -36,14 +35,15 @@ final class CachedBodyHttpServletRequest extends HttpServletRequestWrapper {
         if (contentType != null && contentType.regionMatches(true, 0, "multipart/", 0, "multipart/".length())) {
             return request;
         }
-        long contentLength = request.getContentLengthLong();
-        if (contentLength > MAX_CACHED_BODY_BYTES) {
+        if (request.getContentLengthLong() > MAX_CACHED_BODY_BYTES) {
             return request;
         }
 
-        byte[] bytes = readUpTo(request.getInputStream(), MAX_CACHED_BODY_BYTES + 1);
+        byte[] bytes = request.getInputStream().readNBytes(MAX_CACHED_BODY_BYTES + 1);
         if (bytes.length > MAX_CACHED_BODY_BYTES) {
-            return new ReplayPrefixHttpServletRequest(request, bytes);
+            throw new IllegalArgumentException(
+                    "Request body exceeds maximum cacheable size of " + MAX_CACHED_BODY_BYTES + " bytes"
+            );
         }
         return new CachedBodyHttpServletRequest(request, bytes);
     }
@@ -62,11 +62,6 @@ final class CachedBodyHttpServletRequest extends HttpServletRequestWrapper {
         String encoding = getCharacterEncoding();
         Charset charset = encoding != null && !encoding.isBlank() ? Charset.forName(encoding) : StandardCharsets.UTF_8;
         return new BufferedReader(new InputStreamReader(getInputStream(), charset));
-    }
-
-    private static byte[] readUpTo(InputStream in, int maxBytes) throws IOException {
-        byte[] buffer = in.readNBytes(maxBytes);
-        return buffer;
     }
 
     private static final class ByteArrayServletInputStream extends ServletInputStream {
@@ -99,61 +94,6 @@ final class CachedBodyHttpServletRequest extends HttpServletRequestWrapper {
         @Override
         public void setReadListener(ReadListener readListener) {
             throw new UnsupportedOperationException("Async read is not supported");
-        }
-    }
-
-    /**
-     * Replays already-read prefix bytes followed by the remainder of the underlying stream when a body exceeds the cap.
-     */
-    private static final class ReplayPrefixHttpServletRequest extends HttpServletRequestWrapper {
-        private final byte[] prefix;
-        private final ServletInputStream delegate;
-
-        private ReplayPrefixHttpServletRequest(HttpServletRequest request, byte[] prefix) throws IOException {
-            super(request);
-            this.prefix = prefix;
-            this.delegate = request.getInputStream();
-        }
-
-        @Override
-        public ServletInputStream getInputStream() {
-            return new ServletInputStream() {
-                private int pos = 0;
-
-                @Override
-                public int read() throws IOException {
-                    if (pos < prefix.length) {
-                        return prefix[pos++] & 0xFF;
-                    }
-                    return delegate.read();
-                }
-
-                @Override
-                public int read(byte[] b, int off, int len) throws IOException {
-                    if (pos < prefix.length) {
-                        int n = Math.min(len, prefix.length - pos);
-                        System.arraycopy(prefix, pos, b, off, n);
-                        pos += n;
-                        return n;
-                    }
-                    return delegate.read(b, off, len);
-                }
-
-                @Override
-                public boolean isFinished() {
-                    return pos >= prefix.length && delegate.isFinished();
-                }
-
-                @Override
-                public boolean isReady() {
-                    return pos < prefix.length || delegate.isReady();
-                }
-
-                @Override
-                public void setReadListener(ReadListener readListener) {
-                    throw new UnsupportedOperationException("Async read is not supported");
-                }
-            };
         }
     }
 }

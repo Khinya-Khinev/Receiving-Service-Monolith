@@ -1,13 +1,13 @@
 package com.waregang.receivingservice.security.internal.api;
 
 import com.waregang.receivingservice.security.UserPrincipal;
+import com.waregang.receivingservice.security.configuration.SessionCookieProperties;
 import com.waregang.receivingservice.security.internal.api.dto.AuthenticationRequest;
 import com.waregang.receivingservice.security.internal.api.dto.LoginResponse;
 import com.waregang.receivingservice.security.internal.application.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
@@ -35,13 +35,8 @@ public class AuthController {
     private final AuthService authService;
     private final SecurityContextRepository securityContextRepository;
     private final CsrfTokenRepository csrfTokenRepository;
+    private final SessionCookieProperties sessionCookieProperties;
     private final SecurityContextLogoutHandler logoutHandler = new SecurityContextLogoutHandler();
-
-    @Value("${server.servlet.session.cookie.name:APP_SESSION}")
-    private String sessionCookieName;
-
-    @Value("${server.servlet.session.cookie.secure:true}")
-    private boolean sessionCookieSecure;
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(
@@ -90,9 +85,9 @@ public class AuthController {
 
         String contextPath = servletRequest.getContextPath();
         String cookiePath = (contextPath == null || contextPath.isEmpty()) ? "/" : contextPath;
-        ResponseCookie expiredSessionCookie = ResponseCookie.from(sessionCookieName, "")
+        ResponseCookie expiredSessionCookie = ResponseCookie.from(sessionCookieProperties.name(), "")
                 .httpOnly(true)
-                .secure(sessionCookieSecure)
+                .secure(sessionCookieProperties.isSecure())
                 .path(cookiePath)
                 .maxAge(0)
                 .build();

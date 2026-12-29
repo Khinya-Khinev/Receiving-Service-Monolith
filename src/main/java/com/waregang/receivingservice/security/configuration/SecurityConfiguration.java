@@ -39,7 +39,7 @@ import java.io.IOException;
 @RequiredArgsConstructor
 @EnableWebSecurity
 @EnableMethodSecurity
-@EnableConfigurationProperties({CorsProperties.class})
+@EnableConfigurationProperties({CorsProperties.class, SessionCookieProperties.class})
 @Configuration
 public class SecurityConfiguration {
 
