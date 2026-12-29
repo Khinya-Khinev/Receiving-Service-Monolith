@@ -29,7 +29,11 @@ public class User {
     ) {
         this.id = IdGenerator.generate();
         this.nickname = nickname;
-        this.email = email;
+        this.email = normalizeEmail(email);
+    }
+
+    public static String normalizeEmail(String email) {
+        return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
     }
 
     public static User create(String nickname, String email) {

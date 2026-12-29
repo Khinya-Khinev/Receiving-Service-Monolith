@@ -41,10 +41,14 @@ public class Credentials implements UserDetails
     private Set<Authority> authorities = new HashSet<>();
 
     public static Credentials register(String email, String encodedPassword, String warehouseId, Collection<Authority> authorities) {
+        return register(IdGenerator.generate(), email, encodedPassword, warehouseId, authorities);
+    }
+
+    public static Credentials register(UUID id, String email, String encodedPassword, String warehouseId, Collection<Authority> authorities) {
         Credentials credentials = new Credentials();
-        credentials.id = IdGenerator.generate();
+        credentials.id = Objects.requireNonNull(id, "id must not be null");
         credentials.password = encodedPassword;
-        credentials.email = email;
+        credentials.email = email == null ? null : email.trim().toLowerCase(Locale.ROOT);
         credentials.warehouseId = warehouseId;
         credentials.authorities = new HashSet<>(authorities);
         return credentials;

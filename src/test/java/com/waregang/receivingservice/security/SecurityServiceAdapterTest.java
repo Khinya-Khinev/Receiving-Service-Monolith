@@ -12,8 +12,10 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -44,5 +46,31 @@ class SecurityServiceAdapterTest {
                 .returns(WAREHOUSE_ID, Credentials::getWarehouseId)
                 .satisfies(c -> assertThat(c.getAuthorities())
                         .containsExactly(new SimpleGrantedAuthority("WORKER")));
+    }
+
+    @Test
+    void registerCredentials_explicitUserIdAndMixedCaseEmail_preservesIdAndNormalizesEmail() {
+        UUID userId = UUID.randomUUID();
+        when(passwordEncoder.encode(RAW_PASSWORD)).thenReturn(ENCODED_PASSWORD);
+
+        securityServiceAdapter.registerCredentials(
+                userId, "  Worker@Warehouse.COM  ", RAW_PASSWORD, WAREHOUSE_ID, List.of(Authority.WORKER));
+
+        ArgumentCaptor<Credentials> captor = ArgumentCaptor.forClass(Credentials.class);
+        verify(credentialsRepository).save(captor.capture());
+        assertThat(captor.getValue())
+                .returns(userId, Credentials::getId)
+                .returns(EMAIL, Credentials::getEmail);
+    }
+
+    @Test
+    void registerCredentials_blankPasswordOrEmptyAuthorities_throwsIllegalArgumentException() {
+        UUID userId = UUID.randomUUID();
+        assertThatThrownBy(() -> securityServiceAdapter.registerCredentials(
+                userId, EMAIL, "   ", WAREHOUSE_ID, List.of(Authority.WORKER)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> securityServiceAdapter.registerCredentials(
+                userId, EMAIL, RAW_PASSWORD, WAREHOUSE_ID, List.of()))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

@@ -10,6 +10,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Locale;
+
 @Slf4j
 @RequiredArgsConstructor
 @Service
@@ -19,11 +21,12 @@ public class CredentialsUserDetailsService implements UserDetailsService {
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(@NonNull String email) throws UsernameNotFoundException {
-        log.debug("Loading credentials by email: {}", email);
-        return credentialsRepository.findByEmail(email)
+        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        log.debug("Loading credentials by email: {}", normalizedEmail);
+        return credentialsRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> {
-                    log.debug("Credentials not found with email: {}", email);
-                    return new UsernameNotFoundException("Credentials not found with email: " + email);
+                    log.debug("Credentials not found with email: {}", normalizedEmail);
+                    return new UsernameNotFoundException("Credentials not found with email: " + normalizedEmail);
                 });
     }
 }
