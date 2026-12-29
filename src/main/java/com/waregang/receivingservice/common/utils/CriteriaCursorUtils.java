@@ -53,16 +53,31 @@ public class CriteriaCursorUtils {
         for (int i = 0; i < orders.size(); i++) {
             List<Predicate> prefixEquals = new ArrayList<>(i + 1);
             for (int j = 0; j < i; j++) {
-                Path<Object> prefixPath = resolvePath(root, orders.get(j).getProperty());
-                prefixEquals.add(cb.equal(prefixPath, values.get(j)));
+                Sort.Order prefixOrder = orders.get(j);
+                Expression prefixExpr = sortExpression(cb, root, prefixOrder);
+                Comparable prefixValue = values.get(j);
+                prefixEquals.add(prefixValue == null
+                        ? cb.isNull(prefixExpr)
+                        : cb.equal(prefixExpr, prefixOrder.isIgnoreCase() && prefixValue instanceof String s ? s.toLowerCase(java.util.Locale.ROOT) : prefixValue));
             }
 
             Sort.Order order = orders.get(i);
-            Expression sortExpr = resolvePath(root, order.getProperty());
+            Expression sortExpr = sortExpression(cb, root, order);
             Comparable boundValue = values.get(i);
-            Predicate strictComparison = order.isAscending()
-                    ? cb.greaterThan(sortExpr, boundValue)
-                    : cb.lessThan(sortExpr, boundValue);
+            if (order.isIgnoreCase() && boundValue instanceof String s) {
+                boundValue = s.toLowerCase(java.util.Locale.ROOT);
+            }
+            // Match PostgreSQL default null ordering: ASC -> NULLS LAST, DESC -> NULLS FIRST.
+            Predicate strictComparison;
+            if (order.isAscending()) {
+                strictComparison = boundValue == null
+                        ? cb.disjunction()
+                        : cb.or(cb.greaterThan(sortExpr, boundValue), cb.isNull(sortExpr));
+            } else {
+                strictComparison = boundValue == null
+                        ? cb.isNotNull(sortExpr)
+                        : cb.lessThan(sortExpr, boundValue);
+            }
             prefixEquals.add(strictComparison);
 
             branches.add(prefixEquals.size() == 1
@@ -73,6 +88,12 @@ public class CriteriaCursorUtils {
         return branches.size() == 1
                 ? branches.getFirst()
                 : cb.or(branches.toArray(Predicate[]::new));
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Expression sortExpression(CriteriaBuilder cb, Root<?> root, Sort.Order order) {
+        Path<Object> path = resolvePath(root, order.getProperty());
+        return order.isIgnoreCase() ? cb.lower((Expression) path) : path;
     }
 
     public static void applyWhere(CriteriaBuilder cb, CriteriaQuery<?> query, @Nullable Predicate... predicates) {

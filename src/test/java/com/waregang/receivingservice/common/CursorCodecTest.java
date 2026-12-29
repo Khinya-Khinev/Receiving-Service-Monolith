@@ -125,15 +125,24 @@ class CursorCodecTest {
     }
 
     @Test
-    void encode_valueCountMismatchOrNullValue_throwsIllegalArgument() {
+    void encode_valueCountMismatch_throwsIllegalArgument() {
         UUID id = UUID.randomUUID();
         List<Object> wrongCount = List.of(id);
-        List<Object> withNull = Arrays.asList(null, ReceivingMode.ASN_MATCHING, id);
 
         assertThatThrownBy(() -> CursorCodec.encode(SORT, FILTER_HASH, wrongCount, id))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> CursorCodec.encode(SORT, FILTER_HASH, withNull, id))
-                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void encodeDecode_nullValueForNullableColumn_roundTripsNull() {
+        UUID id = UUID.randomUUID();
+        List<Object> withNull = Arrays.asList(null, ReceivingMode.ASN_MATCHING, id);
+
+        String token = CursorCodec.encode(SORT, FILTER_HASH, withNull, id);
+        CursorCodec.DecodedCursor decoded = CursorCodec.decode(token, SORT, FILTER_HASH, PARSERS);
+
+        assertThat(decoded).isNotNull();
+        assertThat(decoded.values()).containsExactly(null, ReceivingMode.ASN_MATCHING, id);
     }
 
     @ParameterizedTest
@@ -143,8 +152,7 @@ class CursorCodecTest {
             "{\"filterHash\":\"fh\",\"values\":[\"01948000-0000-7000-8000-000000000001\"],\"id\":\"01948000-0000-7000-8000-000000000001\"}",
             "{\"sort\":\"id:DESC\",\"values\":[\"01948000-0000-7000-8000-000000000001\"],\"id\":\"01948000-0000-7000-8000-000000000001\"}",
             "{\"sort\":\"id:DESC\",\"filterHash\":\"fh\",\"id\":\"01948000-0000-7000-8000-000000000001\"}",
-            "{\"sort\":\"id:DESC\",\"filterHash\":\"fh\",\"values\":[],\"id\":\"01948000-0000-7000-8000-000000000001\"}",
-            "{\"sort\":\"id:DESC\",\"filterHash\":\"fh\",\"values\":[null],\"id\":\"01948000-0000-7000-8000-000000000001\"}"
+            "{\"sort\":\"id:DESC\",\"filterHash\":\"fh\",\"values\":[],\"id\":\"01948000-0000-7000-8000-000000000001\"}"
     })
     void decode_invalidPayloadStructure_throwsInvalidCursor(String json) {
         Sort idOnly = Sort.by(Sort.Order.desc("id"));

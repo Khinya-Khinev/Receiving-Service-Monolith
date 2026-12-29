@@ -15,6 +15,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -51,10 +52,7 @@ public class CursorCodec {
         }
         List<String> encodedValues = new ArrayList<>(rawValues.size());
         for (Object value : rawValues) {
-            if (value == null) {
-                throw new IllegalArgumentException("Cursor keyset values must not be null");
-            }
-            encodedValues.add(encodeValue(value));
+            encodedValues.add(value == null ? null : encodeValue(value));
         }
         CursorPayload payload = new CursorPayload(canonicalSort(effectiveSort), filterHash, encodedValues, id);
         byte[] jsonBytes = JSON_MAPPER.writeValueAsString(payload).getBytes(StandardCharsets.UTF_8);
@@ -99,12 +97,12 @@ public class CursorCodec {
                 String property = orders.get(i).getProperty();
                 String rawValue = payload.values().get(i);
                 Function<String, Comparable<?>> parser = valueParsers.get(property);
-                if (rawValue == null || parser == null) {
+                if (parser == null) {
                     throw invalidCursor();
                 }
-                parsedValues.add(parser.apply(rawValue));
+                parsedValues.add(rawValue == null ? null : parser.apply(rawValue));
             }
-            return new DecodedCursor(List.copyOf(parsedValues), payload.id());
+            return new DecodedCursor(Collections.unmodifiableList(parsedValues), payload.id());
         } catch (AppException e) {
             throw e;
         } catch (IllegalArgumentException | JacksonException | DateTimeParseException _) {
@@ -134,7 +132,10 @@ public class CursorCodec {
 
     public static String canonicalSort(Sort sort) {
         return sort.stream()
-                .map(order -> order.getProperty() + ":" + order.getDirection().name())
+                .map(order -> order.getProperty()
+                        + ":" + order.getDirection().name()
+                        + (order.isIgnoreCase() ? ":IC" : "")
+                        + (order.getNullHandling() != Sort.NullHandling.NATIVE ? ":" + order.getNullHandling().name() : ""))
                 .collect(Collectors.joining(","));
     }
 
