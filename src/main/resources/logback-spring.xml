@@ -12,10 +12,11 @@
         <appender-ref ref="CONSOLE" />
     </root>
 
-    <logger name="com.waregang" level="DEBUG" />
-    <logger name="org.springframework.web" level="DEBUG" />
-    <logger name="org.springframework.security" level="DEBUG" />
-    <logger name="org.hibernate.SQL" level="DEBUG" />
-    <logger name="org.springframework.transaction" level="DEBUG" />
-    <logger name="org.flywaydb" level="DEBUG" />
+    <springProfile name="dev,local">
+        <logger name="com.waregang" level="DEBUG" />
+        <logger name="org.springframework.web" level="DEBUG" />
+        <logger name="org.springframework.security" level="DEBUG" />
+        <logger name="org.hibernate.SQL" level="DEBUG" />
+        <logger name="org.springframework.transaction" level="DEBUG" />
+    </springProfile>
 </configuration>
