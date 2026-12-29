@@ -66,6 +66,7 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
 
     private static final String IDEMPOTENCY_KEY_HEADER = "X-Idempotency-Key";
     private static final String IDEMPOTENCY_KEY_ATTRIBUTE = "idempotencyKey";
+    private static final String LOCK_TOKEN_ATTRIBUTE = "idempotencyLockToken";
     private static final String REQUEST_BODY_HASH_ATTRIBUTE = "idempotencyRequestBodyHash";
     private final IdempotencyService idempotencyService;
 
@@ -116,12 +117,14 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
             }
         }
 
-        if (!idempotencyService.tryLock(scopedKey)) {
+        Optional<String> lockToken = idempotencyService.acquireLock(scopedKey);
+        if (lockToken.isEmpty()) {
             log.error("A request is already being processed with idempotency key: {}", scopedKey);
             throw new IdempotencyKeyConflictException("A request with this idempotency key is already being processed.");
         }
 
         request.setAttribute(IDEMPOTENCY_KEY_ATTRIBUTE, scopedKey);
+        request.setAttribute(LOCK_TOKEN_ATTRIBUTE, lockToken.get());
         if (requestBodyHash != null) {
             request.setAttribute(REQUEST_BODY_HASH_ATTRIBUTE, requestBodyHash);
         }
@@ -137,7 +140,8 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
             Exception ex
     ) {
         String idempotencyKey = (String) request.getAttribute(IDEMPOTENCY_KEY_ATTRIBUTE);
-        if (idempotencyKey == null) {
+        String lockToken = (String) request.getAttribute(LOCK_TOKEN_ATTRIBUTE);
+        if (idempotencyKey == null || lockToken == null) {
             return;
         }
 
@@ -150,7 +154,7 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
         // Note: @ControllerAdvice exception handlers resolve 4xx/5xx into ProblemDetail with ex == null,
         // so check HTTP status as well as `ex != null` to avoid caching error responses or leaving keys locked.
         if (ex != null || status < 200 || status >= 300 || cachingResponse == null) {
-            idempotencyService.releaseLock(idempotencyKey);
+            idempotencyService.releaseLock(idempotencyKey, lockToken);
             log.debug("Released idempotency lock for key: {} (status={}, hasException={}, hasCachingWrapper={})",
                     idempotencyKey, status, ex != null, cachingResponse != null);
             return;
@@ -162,9 +166,10 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
         CachedIdempotencyResponse cached = new CachedIdempotencyResponse(
                 status, response.getContentType(), responseBody, requestBodyHash);
 
-        idempotencyService.storeResponse(idempotencyKey, cached);
-
-        log.info("Cached response for idempotency key: {} (status={})", idempotencyKey, status);
+        boolean stored = idempotencyService.storeResponse(idempotencyKey, lockToken, cached);
+        if (stored) {
+            log.info("Cached response for idempotency key: {} (status={})", idempotencyKey, status);
+        }
     }
 
     static String scopeKey(HttpServletRequest request, String rawKey) {
