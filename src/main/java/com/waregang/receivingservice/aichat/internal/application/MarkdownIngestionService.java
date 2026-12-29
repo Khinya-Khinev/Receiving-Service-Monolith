@@ -22,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * Validates uploaded Markdown files, parses sections, splits them into overlapping
@@ -44,10 +45,21 @@ public class MarkdownIngestionService {
             "application/octet-stream"
     );
 
+    private static final int SOURCE_LOCK_STRIPES = 64;
+    private static final ReentrantLock[] SOURCE_LOCKS = createSourceLocks();
+
     private final MarkdownDocumentParser markdownParser;
     private final TokenTextSplitter tokenTextSplitter;
     private final VectorStore vectorStore;
     private final AiChatProperties ragProperties;
+
+    private static ReentrantLock[] createSourceLocks() {
+        ReentrantLock[] locks = new ReentrantLock[SOURCE_LOCK_STRIPES];
+        for (int i = 0; i < SOURCE_LOCK_STRIPES; i++) {
+            locks[i] = new ReentrantLock();
+        }
+        return locks;
+    }
 
     public IngestMarkdownResult ingest(MultipartFile file, UserPrincipal admin) {
         String filename = FileUtils.validateAndNormalizeFilename(
@@ -62,25 +74,30 @@ public class MarkdownIngestionService {
     }
 
     public IngestMarkdownResult ingestBytes(String filename, byte[] bytes, UserPrincipal admin) {
+        String normalizedFilename = FileUtils.sanitizeFilename(filename);
+        if (normalizedFilename.isEmpty()) {
+            throw AppException.of(FileErrorCode.UNSUPPORTED_FILE_TYPE)
+                    .with(FILENAME, filename);
+        }
         if (bytes == null || bytes.length == 0) {
             throw AppException.of(FileErrorCode.EMPTY_FILE)
-                    .with(FILENAME, filename);
+                    .with(FILENAME, normalizedFilename);
         }
         if (bytes.length > ragProperties.upload().maxFileSizeBytes()) {
             throw AppException.of(FileErrorCode.FILE_TOO_LARGE)
-                    .with(FILENAME, filename);
+                    .with(FILENAME, normalizedFilename);
         }
 
         String rawMarkdown = FileUtils.decodeUtf8(bytes);
         if (FileUtils.containsNullByte(rawMarkdown)) {
             throw AppException.of(FileErrorCode.UNSUPPORTED_FILE_TYPE)
-                    .with(FILENAME, filename);
+                    .with(FILENAME, normalizedFilename);
         }
 
-        List<Document> sections = markdownParser.parse(rawMarkdown, filename);
+        List<Document> sections = markdownParser.parse(rawMarkdown, normalizedFilename);
         if (sections.isEmpty()) {
             throw AppException.of(AiChatErrorCode.EMPTY_DOCUMENT_CONTENT)
-                    .with(FILENAME, filename);
+                    .with(FILENAME, normalizedFilename);
         }
 
         List<Document> chunks = tokenTextSplitter.apply(sections).stream()
@@ -88,20 +105,26 @@ public class MarkdownIngestionService {
                 .toList();
         if (chunks.isEmpty()) {
             throw AppException.of(AiChatErrorCode.EMPTY_DOCUMENT_CONTENT)
-                    .with(FILENAME, filename);
+                    .with(FILENAME, normalizedFilename);
         }
 
         String documentHash = FileUtils.sha256Hex(bytes);
         String ingestionId = IdGenerator.generate().toString();
         Instant uploadedAt = Instant.now();
-        enrichChunkMetadata(chunks, filename, documentHash, ingestionId, admin, uploadedAt);
+        enrichChunkMetadata(chunks, normalizedFilename, documentHash, ingestionId, admin, uploadedAt);
 
-        addNewChunksOrRollback(chunks, ingestionId);
-        deleteOldChunks(filename, ingestionId);
+        ReentrantLock lock = SOURCE_LOCKS[Math.floorMod(normalizedFilename.hashCode(), SOURCE_LOCK_STRIPES)];
+        lock.lock();
+        try {
+            addNewChunksOrRollback(chunks, ingestionId);
+            deleteOldChunks(normalizedFilename, ingestionId);
+        } finally {
+            lock.unlock();
+        }
 
         log.info("Ingested markdown document '{}' ({} chunks, ingestionId={}, hash={})",
-                filename, chunks.size(), ingestionId, documentHash);
-        return new IngestMarkdownResult(filename, chunks.size(), documentHash);
+                normalizedFilename, chunks.size(), ingestionId, documentHash);
+        return new IngestMarkdownResult(normalizedFilename, chunks.size(), documentHash);
     }
 
     private void addNewChunksOrRollback(List<Document> chunks, String ingestionId) {
