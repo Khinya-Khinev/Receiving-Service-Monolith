@@ -95,10 +95,26 @@ public class ReceivingQueryService implements ReceivingQueryApi {
                         )
                 ));
 
-        return units.stream()
+        List<ReceivedUnitStructureDto> roots = units.stream()
                 .filter(unit -> unit.parentUnitId() == null)
                 .map(root -> toStructureDto(root, childrenByParentId, contentsByUnitId))
                 .toList();
+
+        int visitedCount = countNodes(roots);
+        if (visitedCount != units.size()) {
+            throw new IllegalStateException(
+                    "Orphan or cyclic handling units detected in worker session " + workerSessionId
+                            + " (visited=" + visitedCount + ", total=" + units.size() + ")");
+        }
+        return roots;
+    }
+
+    private static int countNodes(List<ReceivedUnitStructureDto> nodes) {
+        int total = 0;
+        for (ReceivedUnitStructureDto node : nodes) {
+            total += 1 + countNodes(node.childUnits());
+        }
+        return total;
     }
 
     @Override
