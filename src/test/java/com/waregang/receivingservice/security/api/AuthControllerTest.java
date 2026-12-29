@@ -31,6 +31,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -74,6 +75,7 @@ class AuthControllerTest {
 
     @MockitoBean private AuthService authService;
     @MockitoBean private SecurityContextRepository securityContextRepository;
+    @MockitoBean private CsrfTokenRepository csrfTokenRepository;
 
     @Test
     void login_validCredentials_returns200WithLoginResponseAndSavesSecurityContext() {

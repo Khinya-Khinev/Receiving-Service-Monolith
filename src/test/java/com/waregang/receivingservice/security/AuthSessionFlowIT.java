@@ -11,13 +11,14 @@ import com.waregang.receivingservice.testutils.mothers.UserPrincipalMother;
 import com.waregang.receivingservice.testutils.security.HttpTestUtils;
 import com.waregang.receivingservice.user.internal.api.dto.RegisterUserRequest;
 import com.waregang.receivingservice.user.internal.application.UserService;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -32,6 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 @AutoConfigureMockMvc
+@TestPropertySource(properties = "server.servlet.session.cookie.name=APP_SESSION")
 class AuthSessionFlowIT extends BaseIT {
 
     private static final String WAREHOUSE_ID = "WH-001";
@@ -66,8 +68,10 @@ class AuthSessionFlowIT extends BaseIT {
         assertThat(loginResult).hasStatus(HttpStatus.OK);
         assertThat(loginResult).bodyJson().extractingPath("$.email").isEqualTo(email);
 
-        MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession(false);
-        assertThat(session).isNotNull();
+        // MockMvc skips EmbeddedWebServerConfiguration, so Spring Session uses its default "SESSION" cookie name here
+        // (real Tomcat binds server.servlet.session.cookie.name=APP_SESSION, verified in AuditSecurityBugsIT).
+        Cookie sessionCookie = loginResult.getResponse().getCookie("SESSION");
+        assertThat(sessionCookie).isNotNull();
 
         String lpn = "PAL-" + UUID.randomUUID().toString().substring(0, 6);
         String validAsnPayload = jsonMapper.writeValueAsString(new CreateAsnRequest(
@@ -80,17 +84,17 @@ class AuthSessionFlowIT extends BaseIT {
                 List.of(new CreateContentRequest(lpn, "SKU-1", 1L))
         ));
 
-        // Authenticated GET succeeds with the session from /api/auth/login
+        // Authenticated GET succeeds with the session cookie stored in Redis from /api/auth/login
         mockMvcTester.get()
                 .uri("/api/receiving-service/goods-receipts/v2")
-                .session(session)
+                .cookie(sessionCookie)
                 .assertThat()
                 .hasStatus(HttpStatus.OK);
 
         // Authenticated POST without CSRF token must be rejected with 403
         mockMvcTester.post()
                 .uri("/api/receiving-service/asns/v2")
-                .session(session)
+                .cookie(sessionCookie)
                 .header(HttpTestUtils.IDEMPOTENCY_HEADER, HttpTestUtils.newIdempotencyKey())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(validAsnPayload)
@@ -100,7 +104,7 @@ class AuthSessionFlowIT extends BaseIT {
         // Authenticated POST with CSRF token + X-Idempotency-Key succeeds with 201
         mockMvcTester.post()
                 .uri("/api/receiving-service/asns/v2")
-                .session(session)
+                .cookie(sessionCookie)
                 .with(csrf())
                 .header(HttpTestUtils.IDEMPOTENCY_HEADER, HttpTestUtils.newIdempotencyKey())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -111,7 +115,7 @@ class AuthSessionFlowIT extends BaseIT {
         // Authenticated GET /api/auth/me returns the logged-in user
         mockMvcTester.get()
                 .uri("/api/auth/me")
-                .session(session)
+                .cookie(sessionCookie)
                 .assertThat()
                 .hasStatus(HttpStatus.OK)
                 .bodyJson()
@@ -121,14 +125,14 @@ class AuthSessionFlowIT extends BaseIT {
         // POST /api/auth/logout without CSRF token is rejected with 403
         mockMvcTester.post()
                 .uri("/api/auth/logout")
-                .session(session)
+                .cookie(sessionCookie)
                 .assertThat()
                 .hasStatus(HttpStatus.FORBIDDEN);
 
         // POST /api/auth/logout with CSRF token (and without X-Idempotency-Key) returns 204 and expires cookie
         MvcTestResult logoutResult = mockMvcTester.post()
                 .uri("/api/auth/logout")
-                .session(session)
+                .cookie(sessionCookie)
                 .with(csrf())
                 .exchange();
 
@@ -141,7 +145,7 @@ class AuthSessionFlowIT extends BaseIT {
         // Follow-up GET /api/auth/me with invalidated session returns 401
         mockMvcTester.get()
                 .uri("/api/auth/me")
-                .session(session)
+                .cookie(sessionCookie)
                 .assertThat()
                 .hasStatus(HttpStatus.UNAUTHORIZED);
     }

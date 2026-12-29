@@ -20,6 +20,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -33,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
     private final AuthService authService;
     private final SecurityContextRepository securityContextRepository;
+    private final CsrfTokenRepository csrfTokenRepository;
     private final SecurityContextLogoutHandler logoutHandler = new SecurityContextLogoutHandler();
 
     @Value("${server.servlet.session.cookie.name:APP_SESSION}")
@@ -57,6 +59,17 @@ public class AuthController {
 
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authToken);
+
+        // Mitigate session fixation and rotate CSRF token on privilege change / login.
+        if (servletRequest.getSession(false) != null) {
+            servletRequest.changeSessionId();
+        }
+        csrfTokenRepository.saveToken(
+                csrfTokenRepository.generateToken(servletRequest),
+                servletRequest,
+                servletResponse
+        );
+
         securityContextRepository.saveContext(context, servletRequest, servletResponse);
 
         return ResponseEntity.status(HttpStatus.OK).body(toLoginResponse(principal));

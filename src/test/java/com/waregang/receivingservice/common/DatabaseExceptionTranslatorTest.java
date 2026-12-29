@@ -73,7 +73,7 @@ class DatabaseExceptionTranslatorTest {
     }
 
     @Test
-    void translate_unmappedConstraintName_returnsGenericConstraintViolationWithConstraintName() {
+    void translate_unmappedConstraintName_returnsGenericConstraintViolationWithoutLeakingConstraintName() {
         DatabaseExceptionTranslator translator = new DatabaseExceptionTranslator(List.of());
         ConstraintViolationException hibernateViolation = new ConstraintViolationException(
                 "constraint failed",
@@ -85,17 +85,17 @@ class DatabaseExceptionTranslatorTest {
         AppException result = translator.translate(exception);
 
         assertThat(result.getErrorCode()).isEqualTo(DatabaseErrorCode.CONSTRAINT_VIOLATION);
-        assertThat(result.getErrorContext()).containsEntry("constraintName", "uq_unmapped_constraint");
+        assertThat(result.getErrorContext()).doesNotContainKey("constraintName");
     }
 
     @Test
-    void translate_withoutConstraintViolationCause_returnsGenericConstraintViolationWithDetail() {
+    void translate_withoutConstraintViolationCause_returnsGenericConstraintViolation() {
         DatabaseExceptionTranslator translator = new DatabaseExceptionTranslator(List.of());
         DataIntegrityViolationException exception = new DataIntegrityViolationException("not-null constraint", new SQLException("null"));
 
         AppException result = translator.translate(exception);
 
         assertThat(result.getErrorCode()).isEqualTo(DatabaseErrorCode.CONSTRAINT_VIOLATION);
-        assertThat(result.getErrorContext()).containsEntry("detail", "Database operation failed");
+        assertThat(result.getErrorContext()).doesNotContainKey("detail");
     }
 }
