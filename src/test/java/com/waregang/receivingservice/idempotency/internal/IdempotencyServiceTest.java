@@ -8,13 +8,16 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.data.redis.core.script.RedisScript;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -24,7 +27,7 @@ class IdempotencyServiceTest {
 
     private static final String KEY = "req-123";
     private static final String PREFIXED_KEY = "idempotency:" + KEY;
-    private static final Duration EXPECTED_TTL = Duration.ofMinutes(1);
+    private static final String LOCK_TOKEN = "LOCKED:token-1";
 
     @Mock private StringRedisTemplate redisTemplate;
     @Mock private ValueOperations<String, String> valueOperations;
@@ -40,36 +43,59 @@ class IdempotencyServiceTest {
     }
 
     @Test
-    void tryLock_keyAbsent_setsLockedValueWithPrefixAndTtl() {
-        when(valueOperations.setIfAbsent(PREFIXED_KEY, "LOCKED", EXPECTED_TTL)).thenReturn(true);
+    void acquireLock_keyAbsent_setsUniqueLockedTokenWithPrefixAndTtl() {
+        when(valueOperations.setIfAbsent(eq(PREFIXED_KEY), startsWith("LOCKED:"), eq(IdempotencyService.LOCK_EXPIRATION)))
+                .thenReturn(true);
 
-        boolean acquired = idempotencyService.tryLock(KEY);
+        Optional<String> token = idempotencyService.acquireLock(KEY);
 
-        assertThat(acquired).isTrue();
-        verify(valueOperations).setIfAbsent(PREFIXED_KEY, "LOCKED", EXPECTED_TTL);
+        assertThat(token).isPresent();
+        assertThat(token.get()).startsWith("LOCKED:");
+        verify(valueOperations).setIfAbsent(eq(PREFIXED_KEY), eq(token.get()), eq(IdempotencyService.LOCK_EXPIRATION));
     }
 
     @Test
-    void tryLock_keyAlreadyPresent_returnsFalse() {
-        when(valueOperations.setIfAbsent(PREFIXED_KEY, "LOCKED", EXPECTED_TTL)).thenReturn(false);
+    void acquireLock_keyAlreadyPresent_returnsEmpty() {
+        when(valueOperations.setIfAbsent(eq(PREFIXED_KEY), startsWith("LOCKED:"), eq(IdempotencyService.LOCK_EXPIRATION)))
+                .thenReturn(false);
 
-        boolean acquired = idempotencyService.tryLock(KEY);
+        Optional<String> token = idempotencyService.acquireLock(KEY);
 
-        assertThat(acquired).isFalse();
+        assertThat(token).isEmpty();
     }
 
     @Test
-    void storeResponse_voidResponse_serializesStatusAndEmptyBody() {
+    @SuppressWarnings("unchecked")
+    void storeResponse_ownedLock_executesAtomicCompareAndSetScript() {
         CachedIdempotencyResponse response = new CachedIdempotencyResponse(204, null, "");
+        when(redisTemplate.execute(any(RedisScript.class), eq(List.of(PREFIXED_KEY)), eq(LOCK_TOKEN), any(), eq(String.valueOf(IdempotencyService.RESPONSE_EXPIRATION.toMillis()))))
+                .thenReturn(1L);
 
-        idempotencyService.storeResponse(KEY, response);
+        boolean stored = idempotencyService.storeResponse(KEY, LOCK_TOKEN, response);
 
+        assertThat(stored).isTrue();
         ArgumentCaptor<String> jsonCaptor = ArgumentCaptor.forClass(String.class);
-        verify(valueOperations).set(eq(PREFIXED_KEY), jsonCaptor.capture(), eq(EXPECTED_TTL));
+        verify(redisTemplate).execute(
+                any(RedisScript.class),
+                eq(List.of(PREFIXED_KEY)),
+                eq(LOCK_TOKEN),
+                jsonCaptor.capture(),
+                eq(String.valueOf(IdempotencyService.RESPONSE_EXPIRATION.toMillis()))
+        );
         CachedIdempotencyResponse deserialized = jsonMapper.readValue(
                 jsonCaptor.getValue(), CachedIdempotencyResponse.class
         );
         assertThat(deserialized).isEqualTo(response);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void storeResponse_lostLock_returnsFalse() {
+        CachedIdempotencyResponse response = new CachedIdempotencyResponse(200, "application/json", "{}");
+        when(redisTemplate.execute(any(RedisScript.class), eq(List.of(PREFIXED_KEY)), eq(LOCK_TOKEN), any(), any()))
+                .thenReturn(0L);
+
+        assertThat(idempotencyService.storeResponse(KEY, LOCK_TOKEN, response)).isFalse();
     }
 
     @Test
@@ -82,12 +108,12 @@ class IdempotencyServiceTest {
     }
 
     @Test
-    void getResponse_lockedSentinel_returnsLocked() {
+    void getResponse_lockedSentinelOrToken_returnsLocked() {
         when(valueOperations.get(PREFIXED_KEY)).thenReturn("LOCKED");
+        assertThat(idempotencyService.getResponse(KEY)).contains(new IdempotencyLookupResult.Locked());
 
-        Optional<IdempotencyLookupResult> result = idempotencyService.getResponse(KEY);
-
-        assertThat(result).contains(new IdempotencyLookupResult.Locked());
+        when(valueOperations.get(PREFIXED_KEY)).thenReturn(LOCK_TOKEN);
+        assertThat(idempotencyService.getResponse(KEY)).contains(new IdempotencyLookupResult.Locked());
     }
 
     @Test
@@ -112,9 +138,14 @@ class IdempotencyServiceTest {
     }
 
     @Test
-    void releaseLock_existingKey_deletesPrefixedKey() {
-        idempotencyService.releaseLock(KEY);
+    @SuppressWarnings("unchecked")
+    void releaseLock_ownedLock_executesAtomicCompareAndDeleteScript() {
+        when(redisTemplate.execute(any(RedisScript.class), eq(List.of(PREFIXED_KEY)), eq(LOCK_TOKEN)))
+                .thenReturn(1L);
 
-        verify(redisTemplate).delete(PREFIXED_KEY);
+        boolean released = idempotencyService.releaseLock(KEY, LOCK_TOKEN);
+
+        assertThat(released).isTrue();
+        verify(redisTemplate).execute(any(RedisScript.class), eq(List.of(PREFIXED_KEY)), eq(LOCK_TOKEN));
     }
 }

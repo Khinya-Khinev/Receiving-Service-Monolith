@@ -3,12 +3,16 @@ package com.waregang.receivingservice.idempotency.internal;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Slf4j
 
@@ -16,35 +20,68 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class IdempotencyService {
 
-    private static final Duration KEY_EXPIRATION = Duration.ofMinutes(1);
+    static final Duration LOCK_EXPIRATION = Duration.ofMinutes(2);
+    static final Duration RESPONSE_EXPIRATION = Duration.ofMinutes(15);
+
     private static final String KEY_PREFIX = "idempotency:";
     private static final String LOCKED_VALUE = "LOCKED";
+    private static final String LOCKED_PREFIX = "LOCKED:";
+
+    private static final RedisScript<Long> RELEASE_LOCK_SCRIPT = new DefaultRedisScript<>(
+            "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end",
+            Long.class
+    );
+
+    private static final RedisScript<Long> STORE_RESPONSE_SCRIPT = new DefaultRedisScript<>(
+            "if redis.call('get', KEYS[1]) == ARGV[1] then redis.call('set', KEYS[1], ARGV[2], 'PX', ARGV[3]) return 1 else return 0 end",
+            Long.class
+    );
 
     private final StringRedisTemplate redisTemplate;
     private final JsonMapper jsonMapper;
 
     /**
-     * Attempts to acquire a short-lived processing lock for the given idempotency key.
+     * Atomically acquires an ownership-scoped processing lock for the given idempotency key.
+     *
+     * @return the unique lock owner token if acquired, or empty if the key is already held
      */
-    public boolean tryLock(String key) {
-        return Boolean.TRUE.equals(
-                redisTemplate.opsForValue().setIfAbsent(prefixedKey(key), LOCKED_VALUE, KEY_EXPIRATION)
+    public Optional<String> acquireLock(String key) {
+        String lockToken = LOCKED_PREFIX + UUID.randomUUID();
+        boolean acquired = Boolean.TRUE.equals(
+                redisTemplate.opsForValue().setIfAbsent(prefixedKey(key), lockToken, LOCK_EXPIRATION)
         );
+        return acquired ? Optional.of(lockToken) : Optional.empty();
     }
 
     /**
-     * Persists the completed HTTP response (including empty-body responses) under the idempotency key.
+     * Atomically persists the completed HTTP response only if the caller still owns the lock token.
      */
-    public void storeResponse(String key, CachedIdempotencyResponse response) {
+    public boolean storeResponse(String key, String lockToken, CachedIdempotencyResponse response) {
         String serialized = jsonMapper.writeValueAsString(response);
-        redisTemplate.opsForValue().set(prefixedKey(key), serialized, KEY_EXPIRATION);
+        Long result = redisTemplate.execute(
+                STORE_RESPONSE_SCRIPT,
+                List.of(prefixedKey(key)),
+                lockToken,
+                serialized,
+                String.valueOf(RESPONSE_EXPIRATION.toMillis())
+        );
+        boolean stored = Long.valueOf(1L).equals(result);
+        if (!stored) {
+            log.warn("Skipped caching response for key '{}' because lock ownership was lost", key);
+        }
+        return stored;
     }
 
     /**
-     * Releases an in-flight idempotency lock so failed requests can be retried with the same key.
+     * Atomically releases an in-flight idempotency lock only if the caller still owns the lock token.
      */
-    public void releaseLock(String key) {
-        redisTemplate.delete(prefixedKey(key));
+    public boolean releaseLock(String key, String lockToken) {
+        Long result = redisTemplate.execute(
+                RELEASE_LOCK_SCRIPT,
+                List.of(prefixedKey(key)),
+                lockToken
+        );
+        return Long.valueOf(1L).equals(result);
     }
 
     /**
@@ -57,7 +94,7 @@ public class IdempotencyService {
         if (raw == null)
             return Optional.empty();
 
-        if (LOCKED_VALUE.equals(raw))
+        if (LOCKED_VALUE.equals(raw) || raw.startsWith(LOCKED_PREFIX))
             return Optional.of(new IdempotencyLookupResult.Locked());
 
         try {
