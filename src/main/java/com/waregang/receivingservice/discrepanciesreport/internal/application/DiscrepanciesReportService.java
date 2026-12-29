@@ -27,12 +27,20 @@ public class DiscrepanciesReportService {
         Map<String, Long> actual = receivingQueryApi
                 .findActualSkuQuantitiesByReceiptId(event.receiptId())
                 .stream()
-                .collect(Collectors.toMap(SkuQuantityDto::sku, SkuQuantityDto::quantity));
+                .collect(Collectors.toMap(
+                        dto -> normalizeSku(dto.sku()),
+                        SkuQuantityDto::quantity,
+                        Long::sum
+                ));
 
         Map<String, Long> expected = asnPort
                 .findExpectedSkuQuantities(event.asnId())
                 .stream()
-                .collect(Collectors.toMap(SkuQuantityDto::sku, SkuQuantityDto::quantity));
+                .collect(Collectors.toMap(
+                        dto -> normalizeSku(dto.sku()),
+                        SkuQuantityDto::quantity,
+                        Long::sum
+                ));
 
         Set<String> keySet = new HashSet<>(expected.keySet());
         keySet.addAll(actual.keySet());
@@ -91,5 +99,9 @@ public class DiscrepanciesReportService {
 
     private boolean isSubstitution(long expected, long actual) {
         return expected == 0 && actual > 0;
+    }
+
+    private static String normalizeSku(String sku) {
+        return sku == null ? "" : sku.trim().toUpperCase(Locale.ROOT);
     }
 }
