@@ -156,7 +156,7 @@ class GoodsReceiptSearchQueryRepositoryTest {
                 any(), any(), any(), any(), any(), any(), any()
         )).thenReturn(selection);
         when(cb.conjunction()).thenReturn(predicate);
-        when(cb.and(any(Predicate.class), any(Predicate.class))).thenReturn(predicate);
+        when(cb.disjunction()).thenReturn(predicate);
         when(cb.desc(any(Expression.class), eq(Nulls.NONE))).thenReturn(order);
         when(entityManager.createQuery(query)).thenReturn(typedQuery);
         when(typedQuery.getResultList()).thenReturn(List.of());

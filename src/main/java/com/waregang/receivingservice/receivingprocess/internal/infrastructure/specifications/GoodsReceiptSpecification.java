@@ -20,7 +20,7 @@ public class GoodsReceiptSpecification {
     public static Specification<GoodsReceiptJpa> hasWarehouseId(String warehouseId) {
         return (root, query, criteriaBuilder) -> {
             if (warehouseId == null || warehouseId.isBlank()) {
-                return criteriaBuilder.conjunction();
+                return criteriaBuilder.disjunction();
             }
             return criteriaBuilder.equal(root.get("warehouseId"), warehouseId);
         };

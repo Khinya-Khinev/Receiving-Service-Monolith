@@ -50,8 +50,8 @@ class GoodsReceiptSpecificationTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void hasWarehouseId_nullBlankAndValid_buildsExpectedPredicate() {
-        when(criteriaBuilder.conjunction()).thenReturn(predicate);
+    void hasWarehouseId_nullBlankAndValid_failsClosedWhenBlankAndMatchesWhenPresent() {
+        when(criteriaBuilder.disjunction()).thenReturn(predicate);
         assertThat(GoodsReceiptSpecification.hasWarehouseId(null)
                 .toPredicate(root, query, criteriaBuilder)).isSameAs(predicate);
         assertThat(GoodsReceiptSpecification.hasWarehouseId("   ")
