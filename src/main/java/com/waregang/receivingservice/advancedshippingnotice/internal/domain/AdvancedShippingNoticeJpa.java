@@ -130,6 +130,9 @@ public class AdvancedShippingNoticeJpa implements Persistable<UUID> {
     }
 
     public void close() {
+        if (this.status == AdvancedShippingNoticeStatus.CLOSED) {
+            return;
+        }
         if (this.status != AdvancedShippingNoticeStatus.ARRIVED) {
             throw AppException.of(AsnErrorCode.INVALID_STATE)
                     .with("delivery_status", status);
