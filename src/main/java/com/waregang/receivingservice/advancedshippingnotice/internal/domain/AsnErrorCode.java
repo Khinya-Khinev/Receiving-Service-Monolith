@@ -13,7 +13,7 @@ public enum AsnErrorCode implements ErrorCode {
     HANDLING_UNIT_NOT_FOUND(HttpStatus.NOT_FOUND, "asn.handling-unit-not-found"),
     PARENT_LPN_MISSING(HttpStatus.BAD_REQUEST, "asn.parent-lpn-missing"),
     INVALID_STATE(HttpStatus.CONFLICT, "asn.illegal-state"),
-    WAREHOUSE_MISMATCH(HttpStatus.CONFLICT, "asn.warehouse-mismatch"),
+    WAREHOUSE_MISMATCH(HttpStatus.FORBIDDEN, "asn.warehouse-mismatch"),
 
     LPN_NOT_IN_ASN(HttpStatus.CONFLICT, "asn.lpn-not-in-asn"),
     SKU_NOT_IN_ASN(HttpStatus.CONFLICT, "asn.sku-not-in-asn"),

@@ -178,7 +178,7 @@ class AsnControllerIT extends BaseIT {
         UserPrincipal wh1Manager = UserPrincipalMother.manager(WAREHOUSE_ID);
         UserPrincipal wh999Manager = UserPrincipalMother.manager("WH-999");
 
-        // Creating ASN for WH-999 as WH-001 manager -> 409 WAREHOUSE_MISMATCH
+        // Creating ASN for WH-999 as WH-001 manager -> 403 WAREHOUSE_MISMATCH
         mockMvcTester.post()
                 .uri(BASE_V2)
                 .with(HttpTestUtils.asUser(wh1Manager))
@@ -187,7 +187,7 @@ class AsnControllerIT extends BaseIT {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(jsonMapper.writeValueAsString(validRequest("OTHER-" + suffix, "WH-999")))
                 .assertThat()
-                .hasStatus(HttpStatus.CONFLICT)
+                .hasStatus(HttpStatus.FORBIDDEN)
                 .bodyJson()
                 .extractingPath("$.error_code").isEqualTo("asn.warehouse-mismatch");
 
@@ -220,12 +220,12 @@ class AsnControllerIT extends BaseIT {
                 .bodyJson()
                 .extractingPath("$.totalElements").isEqualTo(0);
 
-        // WH-999 manager gets 409 WAREHOUSE_MISMATCH on all direct ASN detail/unit/content endpoints
+        // WH-999 manager gets 403 WAREHOUSE_MISMATCH on all direct ASN detail/unit/content endpoints
         mockMvcTester.get()
                 .uri(BASE_V2 + "/{asnId}", asnId)
                 .with(HttpTestUtils.asUser(wh999Manager))
                 .assertThat()
-                .hasStatus(HttpStatus.CONFLICT)
+                .hasStatus(HttpStatus.FORBIDDEN)
                 .bodyJson()
                 .extractingPath("$.error_code").isEqualTo("asn.warehouse-mismatch");
 
@@ -233,7 +233,7 @@ class AsnControllerIT extends BaseIT {
                 .uri(BASE_V3 + "/{asnId}/summary", asnId)
                 .with(HttpTestUtils.asUser(wh999Manager))
                 .assertThat()
-                .hasStatus(HttpStatus.CONFLICT)
+                .hasStatus(HttpStatus.FORBIDDEN)
                 .bodyJson()
                 .extractingPath("$.error_code").isEqualTo("asn.warehouse-mismatch");
 
@@ -241,7 +241,7 @@ class AsnControllerIT extends BaseIT {
                 .uri(BASE_V2 + "/{asnId}/handling-units", asnId)
                 .with(HttpTestUtils.asUser(wh999Manager))
                 .assertThat()
-                .hasStatus(HttpStatus.CONFLICT)
+                .hasStatus(HttpStatus.FORBIDDEN)
                 .bodyJson()
                 .extractingPath("$.error_code").isEqualTo("asn.warehouse-mismatch");
 
@@ -249,7 +249,7 @@ class AsnControllerIT extends BaseIT {
                 .uri(BASE_V3 + "/{asnId}/handling-units", asnId)
                 .with(HttpTestUtils.asUser(wh999Manager))
                 .assertThat()
-                .hasStatus(HttpStatus.CONFLICT)
+                .hasStatus(HttpStatus.FORBIDDEN)
                 .bodyJson()
                 .extractingPath("$.error_code").isEqualTo("asn.warehouse-mismatch");
 
@@ -257,7 +257,7 @@ class AsnControllerIT extends BaseIT {
                 .uri(BASE_V3 + "/{asnId}/handling-units/{unitId}/contents", asnId, unitId)
                 .with(HttpTestUtils.asUser(wh999Manager))
                 .assertThat()
-                .hasStatus(HttpStatus.CONFLICT)
+                .hasStatus(HttpStatus.FORBIDDEN)
                 .bodyJson()
                 .extractingPath("$.error_code").isEqualTo("asn.warehouse-mismatch");
     }

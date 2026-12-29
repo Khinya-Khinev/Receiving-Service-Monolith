@@ -79,7 +79,6 @@ public class AdvancedShippingNoticeController {
                     sort = PROP_EXPECTED_ARRIVAL)
             Pageable pageable,
 
-            @Past(message = "fromDate expected to be in the past")
             @RequestParam(name = "from_date", required = false)
             Instant fromDate,
 
@@ -120,7 +119,6 @@ public class AdvancedShippingNoticeController {
             @ParameterObject
             Sort sort,
 
-            @Past(message = "fromDate expected to be in the past")
             @RequestParam(name = "from_date", required = false)
             Instant fromDate,
 
