@@ -30,10 +30,10 @@ public record CreateAsnRequest(
         Instant expectedArrivalDate,
 
         @NotEmpty
-        List<@Valid CreateUnitRequest> unitRequests,
+        List<@NotNull @Valid CreateUnitRequest> unitRequests,
 
         @NotEmpty
-        List<@Valid CreateContentRequest> contents
+        List<@NotNull @Valid CreateContentRequest> contents
 ) {
     public CreateAsnCommand toCommand() {
         return new CreateAsnCommand(
