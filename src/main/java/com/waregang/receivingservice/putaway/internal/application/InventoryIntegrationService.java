@@ -25,7 +25,14 @@ public class InventoryIntegrationService {
         List<ReceivedUnitStructureDto> rootUnits = receivingQueryApi
                 .findRootUnitsByWorkerSessionId(event.workerSessionId());
 
-        String occurredOn = Instant.now().toString();
+        if (rootUnits.isEmpty()) {
+            log.info("Skipping put-away forwarding for empty worker session {}", event.workerSessionId());
+            return;
+        }
+
+        String occurredOn = event.completedAt() != null
+                ? event.completedAt().toString()
+                : Instant.now().toString();
 
         ForwardPutAwayRequest dto = putAwayMapper.toPutAwayRequestDto(
                 rootUnits,

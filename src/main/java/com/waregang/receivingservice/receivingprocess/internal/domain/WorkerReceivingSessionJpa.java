@@ -145,6 +145,10 @@ public class WorkerReceivingSessionJpa extends AggregateRoot implements Persista
     }
 
     public void navigateToUnit(UUID newCurrentUnitId, String lpnSegment) {
+        if (lpnSegment == null || lpnSegment.isBlank() || lpnSegment.indexOf(LPN_PATH_SEPARATOR) >= 0) {
+            throw AppException.of(ReceivingErrorCode.WORKER_SESSION_INVALID_STATE)
+                    .with("reason", "LPN must not be blank or contain '/'.");
+        }
         this.currentUnitLpnPath = (this.currentUnitLpnPath == null)
                 ? LPN_PATH_SEPARATOR + lpnSegment
                 : this.currentUnitLpnPath + LPN_PATH_SEPARATOR + lpnSegment;
@@ -168,7 +172,7 @@ public class WorkerReceivingSessionJpa extends AggregateRoot implements Persista
         this.currentUnitId = null;
         this.completedAt = Instant.now();
 
-        registerEvent(new WorkerSessionClosedEvent(this.id));
+        registerEvent(new WorkerSessionClosedEvent(this.id, this.completedAt));
     }
 
     @Override
