@@ -17,8 +17,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -248,6 +250,75 @@ class IdempotencyInterceptorTest {
         interceptor.afterCompletion(request, wrapper, handler, null);
 
         verifyNoInteractions(idempotencyService);
+    }
+
+    @Test
+    void preHandle_oversizedKey_throwsMissingIdempotencyHeaderException() {
+        MockHttpServletRequest request = postWithKey("k".repeat(129));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        HandlerMethod handler = mock(HandlerMethod.class);
+
+        assertThatThrownBy(() -> interceptor.preHandle(request, response, handler))
+                .isInstanceOf(MissingIdempotencyHeaderException.class);
+        verifyNoInteractions(idempotencyService);
+    }
+
+    @Test
+    void preHandle_acquireLockFailsAndRaceRecheckStillLocked_throwsConflict() {
+        MockHttpServletRequest request = postWithKey(KEY);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        HandlerMethod handler = mock(HandlerMethod.class);
+        when(idempotencyService.getResponse(SCOPED_KEY))
+                .thenReturn(Optional.empty())
+                .thenReturn(Optional.of(new IdempotencyLookupResult.Locked()));
+        when(idempotencyService.acquireLock(SCOPED_KEY)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> interceptor.preHandle(request, response, handler))
+                .isInstanceOf(IdempotencyKeyConflictException.class);
+    }
+
+    @Test
+    void afterCompletion_responseExceedsMaxCacheSize_releasesLockWithoutCaching() throws Exception {
+        MockHttpServletRequest request = postWithKey(KEY);
+        request.setAttribute(KEY_ATTR, KEY);
+        request.setAttribute(LOCK_TOKEN_ATTR, LOCK_TOKEN);
+        MockHttpServletResponse rawResponse = new MockHttpServletResponse();
+        ContentCachingResponseWrapper wrapper = new ContentCachingResponseWrapper(rawResponse);
+        wrapper.setStatus(200);
+        wrapper.setContentType("application/json; charset=");
+        wrapper.getOutputStream().write(new byte[1024 * 1024 + 1]);
+        HandlerMethod handler = mock(HandlerMethod.class);
+
+        interceptor.afterCompletion(request, wrapper, handler, null);
+
+        verify(idempotencyService).releaseLock(KEY, LOCK_TOKEN);
+        verify(idempotencyService, never()).storeResponse(any(), any(), any());
+    }
+
+    @Test
+    void afterCompletion_releaseLockThrows_swallowsException() {
+        MockHttpServletRequest request = postWithKey(KEY);
+        request.setAttribute(KEY_ATTR, KEY);
+        request.setAttribute(LOCK_TOKEN_ATTR, LOCK_TOKEN);
+        MockHttpServletResponse rawResponse = new MockHttpServletResponse();
+        ContentCachingResponseWrapper wrapper = new ContentCachingResponseWrapper(rawResponse);
+        wrapper.setStatus(500);
+        HandlerMethod handler = mock(HandlerMethod.class);
+        doThrow(new RuntimeException("redis down")).when(idempotencyService).releaseLock(KEY, LOCK_TOKEN);
+
+        assertThatCode(() -> interceptor.afterCompletion(request, wrapper, handler, null))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void scopeKey_nullMethodAndUri_usesFallbacks() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setMethod(null);
+        request.setRequestURI(null);
+
+        String scoped = IdempotencyInterceptor.scopeKey(request, KEY);
+
+        assertThat(scoped).contains(":UNKNOWN:");
     }
 
     private static MockHttpServletRequest postWithKey(String key) {

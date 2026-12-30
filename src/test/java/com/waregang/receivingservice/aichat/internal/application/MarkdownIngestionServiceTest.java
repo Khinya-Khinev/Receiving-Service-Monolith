@@ -316,4 +316,79 @@ class MarkdownIngestionServiceTest {
 
         verifyNoInteractions(vectorStore);
     }
+
+    @Test
+    void ingestBytes_blankFilename_throwsUnsupportedFileType() {
+        byte[] content = "# Heading\nContent".getBytes(StandardCharsets.UTF_8);
+
+        assertThatThrownBy(() -> service.ingestBytes("   ", content, admin))
+                .isInstanceOf(AppException.class)
+                .extracting(ex -> ((AppException) ex).getErrorCode())
+                .isEqualTo(FileErrorCode.UNSUPPORTED_FILE_TYPE);
+
+        verifyNoInteractions(vectorStore);
+    }
+
+    @Test
+    void ingestBytes_nullOrEmptyBytes_throwsEmptyFile() {
+        byte[] empty = new byte[0];
+
+        assertThatThrownBy(() -> service.ingestBytes("rules.md", null, admin))
+                .isInstanceOf(AppException.class)
+                .extracting(ex -> ((AppException) ex).getErrorCode())
+                .isEqualTo(FileErrorCode.EMPTY_FILE);
+        assertThatThrownBy(() -> service.ingestBytes("rules.md", empty, admin))
+                .isInstanceOf(AppException.class)
+                .extracting(ex -> ((AppException) ex).getErrorCode())
+                .isEqualTo(FileErrorCode.EMPTY_FILE);
+
+        verifyNoInteractions(vectorStore);
+    }
+
+    @Test
+    void ingestBytes_oversizedBytes_throwsFileTooLarge() {
+        AiChatProperties strictProperties = new AiChatProperties(
+                AiChatProperties.Chunking.defaults(),
+                new AiChatProperties.Upload(5),
+                AiChatProperties.Retrieval.defaults()
+        );
+        MarkdownIngestionService strictService = new MarkdownIngestionService(
+                new MarkdownDocumentParser(),
+                splitter,
+                vectorStore,
+                strictProperties,
+                jdbcTemplate,
+                TransactionOperations.withoutTransaction()
+        );
+        byte[] large = "# Heading\nMore than five bytes".getBytes(StandardCharsets.UTF_8);
+
+        assertThatThrownBy(() -> strictService.ingestBytes("rules.md", large, admin))
+                .isInstanceOf(AppException.class)
+                .extracting(ex -> ((AppException) ex).getErrorCode())
+                .isEqualTo(FileErrorCode.FILE_TOO_LARGE);
+
+        verifyNoInteractions(vectorStore);
+    }
+
+    @Test
+    void ingestBytes_splitterProducesNoNonBlankChunks_throwsEmptyDocumentContent() {
+        TokenTextSplitter emptySplitter = org.mockito.Mockito.mock(TokenTextSplitter.class);
+        org.mockito.Mockito.when(emptySplitter.apply(any())).thenReturn(List.of(new Document("   ")));
+        MarkdownIngestionService customService = new MarkdownIngestionService(
+                new MarkdownDocumentParser(),
+                emptySplitter,
+                vectorStore,
+                AiChatProperties.defaults(),
+                jdbcTemplate,
+                TransactionOperations.withoutTransaction()
+        );
+        byte[] content = "# Heading\nSome valid markdown content.".getBytes(StandardCharsets.UTF_8);
+
+        assertThatThrownBy(() -> customService.ingestBytes("rules.md", content, admin))
+                .isInstanceOf(AppException.class)
+                .extracting(ex -> ((AppException) ex).getErrorCode())
+                .isEqualTo(AiChatErrorCode.EMPTY_DOCUMENT_CONTENT);
+
+        verifyNoInteractions(vectorStore);
+    }
 }

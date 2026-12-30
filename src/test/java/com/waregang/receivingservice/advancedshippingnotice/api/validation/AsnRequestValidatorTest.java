@@ -14,10 +14,12 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -224,5 +226,44 @@ class AsnRequestValidatorTest {
                         "unitRequests[3].parentLpn",
                         "unitRequests[4].parentLpn"
                 );
+    }
+
+    @Test
+    void isValid_nullContentAndUnitElements_returnsFalseWithoutThrowing() {
+        ConstraintValidatorContext context = mock(ConstraintValidatorContext.class, RETURNS_DEEP_STUBS);
+        CreateAsnRequest request = new CreateAsnRequest(
+                EXTERNAL_ID,
+                ASN_NUMBER,
+                WAREHOUSE_ID,
+                VENDOR_NAME,
+                FUTURE_DATE,
+                Arrays.asList(new CreateUnitRequest("PALLET", "PAL-1", null), null),
+                Arrays.asList(new CreateContentRequest("PAL-1", "SKU-1", 1L), null)
+        );
+
+        boolean valid = directValidator.isValid(request, context);
+
+        assertThat(valid).isFalse();
+    }
+
+    @Test
+    void isValid_unitWithNullLpn_skipsDuplicateCheckAndValidatesSafely() {
+        ConstraintValidatorContext context = mock(ConstraintValidatorContext.class, RETURNS_DEEP_STUBS);
+        CreateAsnRequest request = new CreateAsnRequest(
+                EXTERNAL_ID,
+                ASN_NUMBER,
+                WAREHOUSE_ID,
+                VENDOR_NAME,
+                FUTURE_DATE,
+                List.of(
+                        new CreateUnitRequest("PALLET", null, null),
+                        new CreateUnitRequest("PALLET", null, null)
+                ),
+                List.of()
+        );
+
+        boolean valid = directValidator.isValid(request, context);
+
+        assertThat(valid).isFalse();
     }
 }
