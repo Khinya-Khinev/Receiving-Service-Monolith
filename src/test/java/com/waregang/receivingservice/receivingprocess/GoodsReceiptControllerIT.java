@@ -79,7 +79,7 @@ class GoodsReceiptControllerIT extends BaseIT {
                 .assertThat()
                 .hasStatus(HttpStatus.FORBIDDEN);
 
-        // Manager from wrong warehouse gets 409 WAREHOUSE_MISMATCH
+        // Manager from wrong warehouse gets 403 WAREHOUSE_MISMATCH
         mockMvcTester.post()
                 .uri(V2_URL)
                 .with(HttpTestUtils.asUser(otherManager))
@@ -88,7 +88,7 @@ class GoodsReceiptControllerIT extends BaseIT {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(startPayload)
                 .assertThat()
-                .hasStatus(HttpStatus.CONFLICT)
+                .hasStatus(HttpStatus.FORBIDDEN)
                 .bodyJson()
                 .extractingPath("$.error_code").isEqualTo("asn.warehouse-mismatch");
 
