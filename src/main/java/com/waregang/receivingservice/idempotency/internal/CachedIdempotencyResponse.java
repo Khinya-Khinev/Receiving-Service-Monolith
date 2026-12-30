@@ -8,10 +8,5 @@ import org.jspecify.annotations.Nullable;
 public record CachedIdempotencyResponse(
         int status,
         @Nullable String contentType,
-        String body,
-        @Nullable String requestBodyHash
-) {
-    public CachedIdempotencyResponse(int status, @Nullable String contentType, String body) {
-        this(status, contentType, body, null);
-    }
-}
+        String body
+) {}

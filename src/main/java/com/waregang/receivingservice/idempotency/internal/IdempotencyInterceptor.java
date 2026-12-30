@@ -8,7 +8,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -67,7 +66,6 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
     private static final String IDEMPOTENCY_KEY_HEADER = "X-Idempotency-Key";
     private static final String IDEMPOTENCY_KEY_ATTRIBUTE = "idempotencyKey";
     private static final String LOCK_TOKEN_ATTRIBUTE = "idempotencyLockToken";
-    private static final String REQUEST_BODY_HASH_ATTRIBUTE = "idempotencyRequestBodyHash";
     private final IdempotencyService idempotencyService;
 
     @Override
@@ -91,7 +89,6 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
         }
 
         String scopedKey = scopeKey(request, rawKey);
-        String requestBodyHash = computeRequestBodyHash(request);
 
         Optional<IdempotencyLookupResult> existing = idempotencyService.getResponse(scopedKey);
         if (existing.isPresent()) {
@@ -102,12 +99,6 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
                 }
 
                 case IdempotencyLookupResult.Hit(CachedIdempotencyResponse cached) -> {
-                    if (cached.requestBodyHash() != null
-                            && requestBodyHash != null
-                            && !cached.requestBodyHash().equals(requestBodyHash)) {
-                        log.warn("Idempotency key reused with a different request payload: {}", scopedKey);
-                        throw new IdempotencyKeyConflictException("Idempotency key was already used with a different request payload.");
-                    }
                     log.info("Returning cached response for idempotency key: {}", scopedKey);
 
                     writeCachedResponse(response, cached);
@@ -125,9 +116,6 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
 
         request.setAttribute(IDEMPOTENCY_KEY_ATTRIBUTE, scopedKey);
         request.setAttribute(LOCK_TOKEN_ATTRIBUTE, lockToken.get());
-        if (requestBodyHash != null) {
-            request.setAttribute(REQUEST_BODY_HASH_ATTRIBUTE, requestBodyHash);
-        }
         // Returning true tells DispatcherServlet to proceed to the controller method and later call afterCompletion.
         return true;
     }
@@ -162,9 +150,8 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
 
         // Snapshot all 2xx responses (including empty Void 200/201/204) before CachingFilter flushes them.
         String responseBody = new String(cachingResponse.getContentAsByteArray(), resolveCharset(response));
-        String requestBodyHash = (String) request.getAttribute(REQUEST_BODY_HASH_ATTRIBUTE);
         CachedIdempotencyResponse cached = new CachedIdempotencyResponse(
-                status, response.getContentType(), responseBody, requestBodyHash);
+                status, response.getContentType(), responseBody);
 
         boolean stored = idempotencyService.storeResponse(idempotencyKey, lockToken, cached);
         if (stored) {
@@ -188,14 +175,6 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
         return principalName != null && !principalName.isBlank()
                 ? sha256Hex(principalName.getBytes(StandardCharsets.UTF_8))
                 : "anonymous";
-    }
-
-    private static @Nullable String computeRequestBodyHash(HttpServletRequest request) {
-        CachedBodyHttpServletRequest cachedRequest = WebUtils.getNativeRequest(request, CachedBodyHttpServletRequest.class);
-        if (cachedRequest == null) {
-            return null;
-        }
-        return sha256Hex(cachedRequest.getCachedBody());
     }
 
     private static String sha256Hex(byte[] bytes) {
