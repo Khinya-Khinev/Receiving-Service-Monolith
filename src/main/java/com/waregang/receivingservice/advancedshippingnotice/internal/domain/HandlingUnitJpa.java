@@ -14,7 +14,9 @@ import java.util.*;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PACKAGE)
 @Entity
-@Table(name = "handling_units")
+@Table(name = "handling_units", uniqueConstraints = {
+        @UniqueConstraint(name = "uq_handling_units_asn_lpn", columnNames = {"asn_id", "lpn"})
+})
 public class HandlingUnitJpa implements Persistable<UUID> {
 
     @Id
@@ -22,7 +24,7 @@ public class HandlingUnitJpa implements Persistable<UUID> {
     @Setter(AccessLevel.PACKAGE) // For proxy creation in reconstitute
     private UUID id;
 
-    @Column(name = "lpn", unique = true, nullable = false)
+    @Column(name = "lpn", nullable = false)
     private String lpn;
 
     @Nullable
@@ -33,7 +35,7 @@ public class HandlingUnitJpa implements Persistable<UUID> {
     @Column(name = "parent_unit_id", insertable = false, updatable = false)
     private UUID parentUnitId;
 
-    @Column(name = "path", nullable = false)
+    @Column(name = "path", nullable = false, columnDefinition = "text")
     private String path;
 
     @Enumerated(value = EnumType.STRING)

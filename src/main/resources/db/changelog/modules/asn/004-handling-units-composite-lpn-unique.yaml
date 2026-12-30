@@ -1,0 +1,20 @@
+databaseChangeLog:
+  - changeSet:
+      id: asn-004-handling-units-composite-lpn-unique
+      author: khinya-khinev
+      changes:
+        - dropUniqueConstraint:
+            tableName: handling_units
+            constraintName: uq_handling_units_lpn
+        - addUniqueConstraint:
+            tableName: handling_units
+            columnNames: asn_id, lpn
+            constraintName: uq_handling_units_asn_lpn
+      rollback:
+        - dropUniqueConstraint:
+            tableName: handling_units
+            constraintName: uq_handling_units_asn_lpn
+        - addUniqueConstraint:
+            tableName: handling_units
+            columnNames: lpn
+            constraintName: uq_handling_units_lpn

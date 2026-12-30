@@ -13,7 +13,7 @@ class AsnConstraintErrorMapping implements ConstraintErrorMapping {
     private static final Map<String, ErrorCode> MAPPINGS = Map.of(
             "uq_asn_asn_number", AsnErrorCode.ASN_NUMBER_ALREADY_EXISTS,
             "uq_asn_external_id", AsnErrorCode.ASN_EXTERNAL_ID_ALREADY_EXISTS,
-            "uq_handling_units_lpn", AsnErrorCode.LPN_ALREADY_EXISTS
+            "uq_handling_units_asn_lpn", AsnErrorCode.LPN_ALREADY_EXISTS
     );
 
     @Override

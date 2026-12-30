@@ -100,7 +100,7 @@ class AsnControllerIT extends BaseIT {
                 .bodyJson()
                 .extractingPath("$.error_code").isEqualTo("asn.external-id-already-exists");
 
-        // Duplicate LPN with unique external_id & asn_number -> 409 asn.lpn-already-exists
+        // Same LPN in a different ASN is allowed after switching to composite UNIQUE (asn_id, lpn) (M-25)
         String existingLpn = request.unitRequests().getFirst().lpn();
         CreateAsnRequest dupLpn = new CreateAsnRequest(
                 "EXT-UNIQ-2-" + suffix,
@@ -118,9 +118,7 @@ class AsnControllerIT extends BaseIT {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(jsonMapper.writeValueAsString(dupLpn))
                 .assertThat()
-                .hasStatus(HttpStatus.CONFLICT)
-                .bodyJson()
-                .extractingPath("$.error_code").isEqualTo("asn.lpn-already-exists");
+                .hasStatus(HttpStatus.CREATED);
     }
 
     @Test

@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: receiving-005-session-lpn-path-text
+      author: khinya-khinev
+      changes:
+        - modifyDataType:
+            tableName: worker_receiving_sessions
+            columnName: current_unit_lpn_path
+            newDataType: text
+      rollback:
+        - modifyDataType:
+            tableName: worker_receiving_sessions
+            columnName: current_unit_lpn_path
+            newDataType: varchar(255)

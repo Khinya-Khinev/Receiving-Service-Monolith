@@ -52,7 +52,7 @@ public class WorkerReceivingSessionJpa extends AggregateRoot implements Persista
     private ReceivingMode receivingMode;
 
     @Nullable
-    @Column(name = "current_unit_lpn_path")
+    @Column(name = "current_unit_lpn_path", columnDefinition = "text")
     private String currentUnitLpnPath;
 
     @Nullable
