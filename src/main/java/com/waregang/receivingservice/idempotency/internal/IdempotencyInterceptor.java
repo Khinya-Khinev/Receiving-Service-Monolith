@@ -22,7 +22,9 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 /**
  * Enforces {@code X-Idempotency-Key} idempotency for {@code POST} controller endpoints.
@@ -64,8 +66,12 @@ import java.util.Optional;
 public class IdempotencyInterceptor implements HandlerInterceptor {
 
     private static final String IDEMPOTENCY_KEY_HEADER = "X-Idempotency-Key";
+    private static final String IDEMPOTENCY_REPLAYED_HEADER = "X-Idempotency-Replayed";
     private static final String IDEMPOTENCY_KEY_ATTRIBUTE = "idempotencyKey";
     private static final String LOCK_TOKEN_ATTRIBUTE = "idempotencyLockToken";
+    private static final int MAX_KEY_LENGTH = 128;
+    private static final int MAX_CACHED_RESPONSE_BYTES = 1024 * 1024;
+    private static final Pattern SAFE_KEY_PATTERN = Pattern.compile("^[A-Za-z0-9._:-]+$");
     private final IdempotencyService idempotencyService;
 
     @Override
@@ -87,29 +93,29 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
             log.error("Idempotency key header is missing for POST request");
             throw new MissingIdempotencyHeaderException("Idempotency key header is missing.");
         }
+        rawKey = rawKey.trim();
+        if (rawKey.length() > MAX_KEY_LENGTH || !SAFE_KEY_PATTERN.matcher(rawKey).matches()) {
+            log.warn("Rejected invalid idempotency key header");
+            throw new MissingIdempotencyHeaderException(
+                    "Idempotency key must be at most " + MAX_KEY_LENGTH + " characters matching [A-Za-z0-9._:-].");
+        }
 
         String scopedKey = scopeKey(request, rawKey);
 
         Optional<IdempotencyLookupResult> existing = idempotencyService.getResponse(scopedKey);
         if (existing.isPresent()) {
-            switch (existing.get()) {
-                case IdempotencyLookupResult.Locked _ -> {
-                    log.error("A request is already being processed with idempotency key: {}", scopedKey);
-                    throw new IdempotencyKeyConflictException("A request with this idempotency key is already being processed.");
-                }
-
-                case IdempotencyLookupResult.Hit(CachedIdempotencyResponse cached) -> {
-                    log.info("Returning cached response for idempotency key: {}", scopedKey);
-
-                    writeCachedResponse(response, cached);
-                    // Returning false tells DispatcherServlet we already handled the response; skip controller & afterCompletion.
-                    return false;
-                }
-            }
+            return handleExisting(response, scopedKey, existing.get());
         }
 
         Optional<String> lockToken = idempotencyService.acquireLock(scopedKey);
         if (lockToken.isEmpty()) {
+            // Re-check once in case the competing request stored its cached response between getResponse and acquireLock.
+            Optional<IdempotencyLookupResult> raceResult = idempotencyService.getResponse(scopedKey);
+            if (raceResult.isPresent() && raceResult.get() instanceof IdempotencyLookupResult.Hit hit) {
+                log.info("Returning cached response after lock race for idempotency key: {}", scopedKey);
+                writeCachedResponse(response, hit.response());
+                return false;
+            }
             log.error("A request is already being processed with idempotency key: {}", scopedKey);
             throw new IdempotencyKeyConflictException("A request with this idempotency key is already being processed.");
         }
@@ -118,6 +124,25 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
         request.setAttribute(LOCK_TOKEN_ATTRIBUTE, lockToken.get());
         // Returning true tells DispatcherServlet to proceed to the controller method and later call afterCompletion.
         return true;
+    }
+
+    private boolean handleExisting(
+            HttpServletResponse response,
+            String scopedKey,
+            IdempotencyLookupResult existing
+    ) throws IOException {
+        return switch (existing) {
+            case IdempotencyLookupResult.Locked _ -> {
+                log.error("A request is already being processed with idempotency key: {}", scopedKey);
+                throw new IdempotencyKeyConflictException("A request with this idempotency key is already being processed.");
+            }
+            case IdempotencyLookupResult.Hit(CachedIdempotencyResponse cached) -> {
+                log.info("Returning cached response for idempotency key: {}", scopedKey);
+                writeCachedResponse(response, cached);
+                // Returning false tells DispatcherServlet we already handled the response; skip controller & afterCompletion.
+                yield false;
+            }
+        };
     }
 
     @Override
@@ -142,26 +167,47 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
         // Note: @ControllerAdvice exception handlers resolve 4xx/5xx into ProblemDetail with ex == null,
         // so check HTTP status as well as `ex != null` to avoid caching error responses or leaving keys locked.
         if (ex != null || status < 200 || status >= 300 || cachingResponse == null) {
-            idempotencyService.releaseLock(idempotencyKey, lockToken);
+            safeReleaseLock(idempotencyKey, lockToken);
             log.debug("Released idempotency lock for key: {} (status={}, hasException={}, hasCachingWrapper={})",
                     idempotencyKey, status, ex != null, cachingResponse != null);
             return;
         }
 
+        byte[] contentBytes = cachingResponse.getContentAsByteArray();
+        if (contentBytes.length > MAX_CACHED_RESPONSE_BYTES) {
+            log.warn("Skipped caching response for key: {} (size={} exceeds limit={})",
+                    idempotencyKey, contentBytes.length, MAX_CACHED_RESPONSE_BYTES);
+            safeReleaseLock(idempotencyKey, lockToken);
+            return;
+        }
+
         // Snapshot all 2xx responses (including empty Void 200/201/204) before CachingFilter flushes them.
-        String responseBody = new String(cachingResponse.getContentAsByteArray(), resolveCharset(response));
+        String responseBody = new String(contentBytes, resolveCharset(response.getContentType()));
         CachedIdempotencyResponse cached = new CachedIdempotencyResponse(
                 status, response.getContentType(), responseBody);
 
-        boolean stored = idempotencyService.storeResponse(idempotencyKey, lockToken, cached);
-        if (stored) {
-            log.info("Cached response for idempotency key: {} (status={})", idempotencyKey, status);
+        try {
+            boolean stored = idempotencyService.storeResponse(idempotencyKey, lockToken, cached);
+            if (stored) {
+                log.info("Cached response for idempotency key: {} (status={})", idempotencyKey, status);
+            }
+        } catch (RuntimeException storeEx) {
+            log.warn("Failed to cache response in Redis for key: {}; attempting lock release", idempotencyKey, storeEx);
+            safeReleaseLock(idempotencyKey, lockToken);
+        }
+    }
+
+    private void safeReleaseLock(String idempotencyKey, String lockToken) {
+        try {
+            idempotencyService.releaseLock(idempotencyKey, lockToken);
+        } catch (RuntimeException releaseEx) {
+            log.warn("Failed to release idempotency lock in Redis for key: {}", idempotencyKey, releaseEx);
         }
     }
 
     static String scopeKey(HttpServletRequest request, String rawKey) {
         String principalId = resolvePrincipalId();
-        String method = request.getMethod() != null ? request.getMethod().toUpperCase(java.util.Locale.ROOT) : "UNKNOWN";
+        String method = request.getMethod() != null ? request.getMethod().toUpperCase(Locale.ROOT) : "UNKNOWN";
         String uri = request.getRequestURI() != null ? request.getRequestURI() : "";
         return principalId + ":" + method + ":" + sha256Hex((uri + "\0" + rawKey).getBytes(StandardCharsets.UTF_8));
     }
@@ -191,24 +237,33 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
             CachedIdempotencyResponse cached
     ) throws IOException {
         response.setStatus(cached.status());
+        response.setHeader(IDEMPOTENCY_REPLAYED_HEADER, "true");
 
         if (cached.contentType() != null && !cached.contentType().isBlank()) {
             response.setContentType(cached.contentType());
         }
 
-        // Skip getWriter() for empty Void responses (e.g., 204 No Content).
+        // Skip writing for empty Void responses (e.g., 204 No Content).
         if (cached.body() != null && !cached.body().isEmpty()) {
-            // Character encoding must be set BEFORE getWriter(), because getWriter() locks the PrintWriter's charset
-            // (defaulting to ISO-8859-1 if unset, which corrupts non-ASCII text).
-            if (response.getCharacterEncoding() == null) {
-                response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-            }
-            response.getWriter().write(cached.body());
+            Charset charset = resolveCharset(cached.contentType());
+            response.setCharacterEncoding(charset.name());
+            response.getOutputStream().write(cached.body().getBytes(charset));
         }
     }
 
-    private static Charset resolveCharset(HttpServletResponse response) {
-        String encoding = response.getCharacterEncoding();
-        return encoding != null && !encoding.isBlank() ? Charset.forName(encoding) : StandardCharsets.UTF_8;
+    private static Charset resolveCharset(String contentType) {
+        if (contentType != null) {
+            for (String param : contentType.split(";")) {
+                String trimmed = param.trim();
+                if (trimmed.regionMatches(true, 0, "charset=", 0, "charset=".length())) {
+                    String charsetName = trimmed.substring("charset=".length()).trim();
+                    if (!charsetName.isEmpty()) {
+                        return Charset.forName(charsetName);
+                    }
+                }
+            }
+        }
+        // Default JSON/HTTP replays to UTF-8 instead of Tomcat's legacy ISO-8859-1 default.
+        return StandardCharsets.UTF_8;
     }
 }
