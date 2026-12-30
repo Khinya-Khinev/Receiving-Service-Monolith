@@ -7,6 +7,7 @@ import com.waregang.receivingservice.security.internal.api.dto.LoginResponse;
 import com.waregang.receivingservice.security.internal.application.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -40,7 +41,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(
-            @RequestBody AuthenticationRequest request,
+            @Valid @RequestBody AuthenticationRequest request,
             HttpServletRequest servletRequest,
             HttpServletResponse servletResponse
     ) {
@@ -82,12 +83,14 @@ public class AuthController {
             HttpServletResponse servletResponse
     ) {
         logoutHandler.logout(servletRequest, servletResponse, authentication);
+        csrfTokenRepository.saveToken(null, servletRequest, servletResponse);
 
         String contextPath = servletRequest.getContextPath();
         String cookiePath = (contextPath == null || contextPath.isEmpty()) ? "/" : contextPath;
         ResponseCookie expiredSessionCookie = ResponseCookie.from(sessionCookieProperties.name(), "")
                 .httpOnly(true)
                 .secure(sessionCookieProperties.isSecure())
+                .sameSite("Lax")
                 .path(cookiePath)
                 .maxAge(0)
                 .build();
