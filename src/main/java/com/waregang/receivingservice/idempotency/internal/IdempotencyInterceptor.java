@@ -111,9 +111,9 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
         if (lockToken.isEmpty()) {
             // Re-check once in case the competing request stored its cached response between getResponse and acquireLock.
             Optional<IdempotencyLookupResult> raceResult = idempotencyService.getResponse(scopedKey);
-            if (raceResult.isPresent() && raceResult.get() instanceof IdempotencyLookupResult.Hit hit) {
+            if (raceResult.isPresent() && raceResult.get() instanceof IdempotencyLookupResult.Hit(var cached)) {
                 log.info("Returning cached response after lock race for idempotency key: {}", scopedKey);
-                writeCachedResponse(response, hit.response());
+                writeCachedResponse(response, cached);
                 return false;
             }
             log.error("A request is already being processed with idempotency key: {}", scopedKey);
@@ -251,12 +251,14 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
         }
     }
 
+    private static final String CHARSET_PREFIX = "charset=";
+
     private static Charset resolveCharset(String contentType) {
         if (contentType != null) {
             for (String param : contentType.split(";")) {
                 String trimmed = param.trim();
-                if (trimmed.regionMatches(true, 0, "charset=", 0, "charset=".length())) {
-                    String charsetName = trimmed.substring("charset=".length()).trim();
+                if (trimmed.regionMatches(true, 0, CHARSET_PREFIX, 0, CHARSET_PREFIX.length())) {
+                    String charsetName = trimmed.substring(CHARSET_PREFIX.length()).trim();
                     if (!charsetName.isEmpty()) {
                         return Charset.forName(charsetName);
                     }

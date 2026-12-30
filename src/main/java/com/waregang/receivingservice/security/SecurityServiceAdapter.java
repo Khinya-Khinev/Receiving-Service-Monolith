@@ -23,11 +23,15 @@ public class SecurityServiceAdapter {
 
     @Transactional
     public void registerCredentials(String email, String rawPassword, String warehouseId, Collection<Authority> authorities) {
-        registerCredentials(IdGenerator.generate(), email, rawPassword, warehouseId, authorities);
+        doRegisterCredentials(IdGenerator.generate(), email, rawPassword, warehouseId, authorities);
     }
 
     @Transactional
     public void registerCredentials(UUID userId, String email, String rawPassword, String warehouseId, Collection<Authority> authorities) {
+        doRegisterCredentials(userId, email, rawPassword, warehouseId, authorities);
+    }
+
+    private void doRegisterCredentials(UUID userId, String email, String rawPassword, String warehouseId, Collection<Authority> authorities) {
         Assert.notNull(userId, "userId must not be null");
         Assert.hasText(email, "email must not be blank");
         Assert.hasText(rawPassword, "rawPassword must not be blank");

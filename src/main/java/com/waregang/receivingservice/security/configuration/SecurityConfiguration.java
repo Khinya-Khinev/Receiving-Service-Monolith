@@ -93,8 +93,7 @@ public class SecurityConfiguration {
                                 response.setStatus(HttpStatus.FORBIDDEN.value());
                                 response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
                                 response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-                                String body = """
-                                        {"type":"about:blank","title":"CSRF token invalid or missing","status":403,"error_code":"CSRF_INVALID","timestamp":"%s","instance":"%s"}"""
+                                String body = "{\"type\":\"about:blank\",\"title\":\"CSRF token invalid or missing\",\"status\":403,\"error_code\":\"CSRF_INVALID\",\"timestamp\":\"%s\",\"instance\":\"%s\"}"
                                         .formatted(Instant.now(), request.getRequestURI());
                                 response.getWriter().write(body);
                                 return;

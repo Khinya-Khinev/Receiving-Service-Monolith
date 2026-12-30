@@ -135,7 +135,7 @@ public class CursorCodec {
                 .map(order -> order.getProperty()
                         + ":" + order.getDirection().name()
                         + (order.isIgnoreCase() ? ":IC" : "")
-                        + (order.getNullHandling() != Sort.NullHandling.NATIVE ? ":" + order.getNullHandling().name() : ""))
+                        + (order.getNullHandling() == Sort.NullHandling.NATIVE ? "" : ":" + order.getNullHandling().name()))
                 .collect(Collectors.joining(","));
     }
 
