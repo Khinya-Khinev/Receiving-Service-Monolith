@@ -46,7 +46,7 @@ services:
       start_period: 2s
 
   receiving-service:
-    image: ${APP_IMAGE:-ghcr.io/khinya-khinev/receiving-service-monolith:3.0.1}
+    image: ${APP_IMAGE:-ghcr.io/khinya-khinev/receiving-service-monolith:3.0}
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
