@@ -5,8 +5,10 @@ import com.waregang.receivingservice.common.model.SkuQuantityDto;
 import com.waregang.receivingservice.receivingprocess.*;
 import com.waregang.receivingservice.receivingprocess.dto.ReceivedContentStructureDto;
 import com.waregang.receivingservice.receivingprocess.dto.ReceivedUnitStructureDto;
+import com.waregang.receivingservice.receivingprocess.internal.domain.GoodsReceiptStatus;
 import com.waregang.receivingservice.receivingprocess.internal.domain.ReceivingErrorCode;
 import com.waregang.receivingservice.receivingprocess.internal.domain.WorkerReceivingSessionStatus;
+import com.waregang.receivingservice.receivingprocess.internal.infrastructure.query.GoodsReceiptQueryRepository;
 import com.waregang.receivingservice.receivingprocess.internal.infrastructure.query.ReceivedContentQueryRepository;
 import com.waregang.receivingservice.receivingprocess.internal.infrastructure.query.ReceivedUnitQueryRepository;
 import com.waregang.receivingservice.receivingprocess.internal.infrastructure.query.WorkerSessionQueryRepository;
@@ -37,6 +39,7 @@ public class ReceivingQueryService implements ReceivingQueryApi {
 
     private final AsnReceivingPort asnPort;
     private final WorkerSessionQueryRepository workerSessionQueryRepository;
+    private final GoodsReceiptQueryRepository goodsReceiptQueryRepository;
     private final ReceivedUnitQueryRepository receivedUnitQueryRepository;
     private final ReceivedContentQueryRepository receivedContentQueryRepository;
 
@@ -79,6 +82,13 @@ public class ReceivingQueryService implements ReceivingQueryApi {
     @Override
     @Transactional(readOnly = true)
     public List<ReceivedUnitStructureDto> findRootUnitsByWorkerSessionId(UUID workerSessionId) {
+        WorkerReceivingSessionStatus status = workerSessionQueryRepository.findStatusById(workerSessionId)
+                .orElseThrow(() -> new IllegalStateException("Worker receiving session not found: " + workerSessionId));
+        if (status != WorkerReceivingSessionStatus.COMPLETED) {
+            throw new IllegalStateException(
+                    "Worker receiving session " + workerSessionId + " is not COMPLETED (status=" + status + ")");
+        }
+
         List<ReceivedUnitNodeProjection> units = receivedUnitQueryRepository.findAllUnitsByWorkerSessionId(workerSessionId);
         List<ReceivedContentNodeProjection> contents = receivedContentQueryRepository.findAllContentsByWorkerSessionId(workerSessionId);
 
@@ -120,6 +130,12 @@ public class ReceivingQueryService implements ReceivingQueryApi {
     @Override
     @Transactional(readOnly = true)
     public List<SkuQuantityDto> findActualSkuQuantitiesByReceiptId(UUID receiptId) {
+        GoodsReceiptStatus status = goodsReceiptQueryRepository.findStatusById(receiptId)
+                .orElseThrow(() -> new IllegalStateException("Goods receipt not found: " + receiptId));
+        if (status != GoodsReceiptStatus.CLOSED) {
+            throw new IllegalStateException(
+                    "Goods receipt " + receiptId + " is not CLOSED (status=" + status + ")");
+        }
         return receivedContentQueryRepository
                 .findActualSkuQuantitiesByReceiptId(receiptId);
     }

@@ -7,7 +7,9 @@ import com.waregang.receivingservice.receivingprocess.AsnReceivingPort;
 import com.waregang.receivingservice.receivingprocess.internal.domain.ReceivingErrorCode;
 import com.waregang.receivingservice.receivingprocess.dto.ReceivedContentStructureDto;
 import com.waregang.receivingservice.receivingprocess.dto.ReceivedUnitStructureDto;
+import com.waregang.receivingservice.receivingprocess.internal.domain.GoodsReceiptStatus;
 import com.waregang.receivingservice.receivingprocess.internal.domain.WorkerReceivingSessionStatus;
+import com.waregang.receivingservice.receivingprocess.internal.infrastructure.query.GoodsReceiptQueryRepository;
 import com.waregang.receivingservice.receivingprocess.internal.infrastructure.query.ReceivedContentQueryRepository;
 import com.waregang.receivingservice.receivingprocess.internal.infrastructure.query.ReceivedUnitQueryRepository;
 import com.waregang.receivingservice.receivingprocess.internal.infrastructure.query.WorkerSessionQueryRepository;
@@ -45,6 +47,8 @@ class ReceivingProcessQueryServiceTest {
     private AsnReceivingPort asnInfoPort;
     @Mock
     private WorkerSessionQueryRepository workerSessionQueryRepository;
+    @Mock
+    private GoodsReceiptQueryRepository goodsReceiptQueryRepository;
     @Mock
     private ReceivedUnitQueryRepository receivedUnitQueryRepository;
     @Mock
@@ -189,6 +193,8 @@ class ReceivingProcessQueryServiceTest {
         UUID rootId = UUID.randomUUID();
         UUID childId = UUID.randomUUID();
 
+        when(workerSessionQueryRepository.findStatusById(sessionId))
+                .thenReturn(Optional.of(WorkerReceivingSessionStatus.COMPLETED));
         when(receivedUnitQueryRepository.findAllUnitsByWorkerSessionId(sessionId)).thenReturn(List.of(
                 new ReceivedUnitNodeProjection(rootId, "PALLET-1", null),
                 new ReceivedUnitNodeProjection(childId, "BOX-1", rootId)
@@ -207,5 +213,33 @@ class ReceivingProcessQueryServiceTest {
         assertThat(root.childUnits().getFirst().lpn()).isEqualTo("BOX-1");
         assertThat(root.childUnits().getFirst().contents())
                 .containsExactly(new ReceivedContentStructureDto("BOX-1", SKU, 10L));
+    }
+
+    @Test
+    void findRootUnitsByWorkerSessionId_missingOrOpenSession_throwsIllegalStateException() {
+        UUID missingId = UUID.randomUUID();
+        UUID openId = UUID.randomUUID();
+        when(workerSessionQueryRepository.findStatusById(missingId)).thenReturn(Optional.empty());
+        when(workerSessionQueryRepository.findStatusById(openId))
+                .thenReturn(Optional.of(WorkerReceivingSessionStatus.IN_PROCESS));
+
+        assertThatThrownBy(() -> queryService.findRootUnitsByWorkerSessionId(missingId))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> queryService.findRootUnitsByWorkerSessionId(openId))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void findActualSkuQuantitiesByReceiptId_missingOrOpenReceipt_throwsIllegalStateException() {
+        UUID missingId = UUID.randomUUID();
+        UUID openId = UUID.randomUUID();
+        when(goodsReceiptQueryRepository.findStatusById(missingId)).thenReturn(Optional.empty());
+        when(goodsReceiptQueryRepository.findStatusById(openId))
+                .thenReturn(Optional.of(GoodsReceiptStatus.OPEN));
+
+        assertThatThrownBy(() -> queryService.findActualSkuQuantitiesByReceiptId(missingId))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> queryService.findActualSkuQuantitiesByReceiptId(openId))
+                .isInstanceOf(IllegalStateException.class);
     }
 }

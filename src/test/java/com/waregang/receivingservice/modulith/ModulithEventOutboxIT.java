@@ -100,14 +100,17 @@ class ModulithEventOutboxIT extends BaseIT {
                 WorkerSessionClosedEvent.class
         );
 
-        assertThat(serialized).isEqualTo(new WorkerSessionClosedEvent(fixture.sessionId()));
+        assertThat(serialized.workerSessionId()).isEqualTo(fixture.sessionId());
+        assertThat(serialized.completedAt()).isNotNull();
 
         List<WorkerSessionClosedEvent> completedEvents = completedEventPublications.findAll().stream()
                 .map(EventPublication::getEvent)
                 .filter(WorkerSessionClosedEvent.class::isInstance)
                 .map(WorkerSessionClosedEvent.class::cast)
                 .toList();
-        assertThat(completedEvents).containsExactly(new WorkerSessionClosedEvent(fixture.sessionId()));
+        assertThat(completedEvents)
+                .extracting(WorkerSessionClosedEvent::workerSessionId)
+                .containsExactly(fixture.sessionId());
 
         verify(inventoryPutAwayPort, times(1)).forwardForPutAway(any());
     }

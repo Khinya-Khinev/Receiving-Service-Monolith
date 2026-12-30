@@ -1,6 +1,7 @@
 package com.waregang.receivingservice.receivingprocess.internal.infrastructure.query;
 
 import com.waregang.receivingservice.receivingprocess.internal.domain.WorkerReceivingSessionJpa;
+import com.waregang.receivingservice.receivingprocess.internal.domain.WorkerReceivingSessionStatus;
 import com.waregang.receivingservice.receivingprocess.internal.query.scanning.projection.WorkerSessionProjection;
 import com.waregang.receivingservice.receivingprocess.internal.query.scanning.projection.WorkerSessionValidationProjection;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -38,6 +39,9 @@ public interface WorkerSessionQueryRepository extends JpaRepository<WorkerReceiv
               AND s.status = 'IN_PROCESS'
             """)
     Optional<WorkerSessionValidationProjection> findValidationByWorkerId(@Param("workerId") UUID workerId);
+
+    @Query("SELECT s.status FROM WorkerReceivingSessionJpa s WHERE s.id = :sessionId")
+    Optional<WorkerReceivingSessionStatus> findStatusById(@Param("sessionId") UUID sessionId);
 
     @Query("""
             SELECT COUNT(DISTINCT s.receiptId)
