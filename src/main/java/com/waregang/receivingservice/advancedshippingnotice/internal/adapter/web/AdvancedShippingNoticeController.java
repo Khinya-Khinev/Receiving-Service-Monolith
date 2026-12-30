@@ -20,7 +20,6 @@ import com.waregang.receivingservice.security.UserPrincipal;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -79,7 +78,6 @@ public class AdvancedShippingNoticeController {
                     sort = PROP_EXPECTED_ARRIVAL)
             Pageable pageable,
 
-            @Past(message = "fromDate expected to be in the past")
             @RequestParam(name = "from_date", required = false)
             Instant fromDate,
 
@@ -120,7 +118,6 @@ public class AdvancedShippingNoticeController {
             @ParameterObject
             Sort sort,
 
-            @Past(message = "fromDate expected to be in the past")
             @RequestParam(name = "from_date", required = false)
             Instant fromDate,
 

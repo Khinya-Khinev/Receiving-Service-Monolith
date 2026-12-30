@@ -11,7 +11,8 @@ import java.util.Map;
 class UserConstraintErrorMapping implements ConstraintErrorMapping {
 
     private static final Map<String, ErrorCode> MAPPINGS = Map.of(
-            "uq_users_email", UserErrorCode.USER_ALREADY_EXISTS
+            "uq_users_email", UserErrorCode.USER_ALREADY_EXISTS,
+            "uq_users_email_lower", UserErrorCode.USER_ALREADY_EXISTS
     );
 
     @Override

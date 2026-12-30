@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: user-002-users-lower-email-unique
+      author: khinya-khinev
+      changes:
+        - sql:
+            dbms: postgresql
+            sql: create unique index if not exists uq_users_email_lower on users (lower(email))
+      rollback:
+        - sql:
+            dbms: postgresql
+            sql: drop index if exists uq_users_email_lower

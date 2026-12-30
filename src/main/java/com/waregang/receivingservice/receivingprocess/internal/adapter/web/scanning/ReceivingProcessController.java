@@ -135,7 +135,7 @@ public class ReceivingProcessController {
             @AuthenticationPrincipal UserPrincipal worker
     ) {
         queryService.checkIfLpnInAsn(worker, lpn);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(new LpnInAsnResponse(lpn, true));
     }
 
     @PreAuthorize("hasAuthority('WORKER')")
@@ -147,7 +147,7 @@ public class ReceivingProcessController {
             @AuthenticationPrincipal UserPrincipal worker
     ) {
         queryService.checkIfSkuInAsn(worker, sku);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(new SkuInAsnResponse(sku, true));
     }
 
     @PreAuthorize("hasAuthority('WORKER')")

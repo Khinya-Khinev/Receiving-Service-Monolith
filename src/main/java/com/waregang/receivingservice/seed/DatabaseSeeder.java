@@ -673,9 +673,10 @@ public class DatabaseSeeder implements CommandLineRunner {
         for (int i = 0; i < totalUsers; i++) {
             String wh = whByIdx.getOrDefault(i, pickWarehouse(warehouses, rng));
             String handle = handles.get(i);
+            String userId = uuidGen.generate().toString();
             result.add(new GeneratedUser(
-                    uuidGen.generate().toString(),
-                    uuidGen.generate().toString(),
+                    userId,
+                    userId,
                     handle + "@waregang.local",
                     handle,
                     wh,

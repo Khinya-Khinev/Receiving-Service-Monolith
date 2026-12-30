@@ -25,12 +25,15 @@ public class AsnRequestValidator implements ConstraintValidator<ValidAsnRequest,
         List<CreateUnitRequest> units = request.unitRequests();
         List<CreateContentRequest> contents = request.contents();
 
-        Set<String> unitLpns = units.stream()
-                .map(CreateUnitRequest::lpn)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+        if (units.stream().anyMatch(Objects::isNull) || contents.stream().anyMatch(Objects::isNull)) {
+            addNullElementViolations(units, contents, context);
+            return false;
+        }
 
-        boolean isValid = true;
+        Set<String> unitLpns = new HashSet<>();
+        boolean uniqueLpns = validateUniqueUnitLpns(units, unitLpns, context);
+
+        boolean isValid = uniqueLpns;
         isValid &= validateContentParentLpns(contents, unitLpns, context);
         isValid &= validateUnitParentLpns(units, unitLpns, context);
         isValid &= validateLeafUnitsHaveContent(units, contents, context);
@@ -38,6 +41,35 @@ public class AsnRequestValidator implements ConstraintValidator<ValidAsnRequest,
         isValid &= validateNoCycles(units, context);
 
         return isValid;
+    }
+
+    private void addNullElementViolations(List<CreateUnitRequest> units,
+                                          List<CreateContentRequest> contents,
+                                          ConstraintValidatorContext context) {
+        for (int i = 0; i < units.size(); i++) {
+            if (units.get(i) == null) {
+                addViolation(context, "Handling unit must not be null.", UNIT_REQUESTS_NODE, i, "lpn");
+            }
+        }
+        for (int i = 0; i < contents.size(); i++) {
+            if (contents.get(i) == null) {
+                addViolation(context, "Content item must not be null.", "contents", i, PARENT_LPN_NODE);
+            }
+        }
+    }
+
+    private boolean validateUniqueUnitLpns(List<CreateUnitRequest> units,
+                                           Set<String> seenLpns,
+                                           ConstraintValidatorContext context) {
+        boolean valid = true;
+        for (int i = 0; i < units.size(); i++) {
+            String lpn = units.get(i).lpn();
+            if (lpn != null && !seenLpns.add(lpn)) {
+                valid = false;
+                addViolation(context, "Duplicate LPN '" + lpn + "' is not allowed.", UNIT_REQUESTS_NODE, i, "lpn");
+            }
+        }
+        return valid;
     }
 
     // 1. Все parentLpn существуют (в contents) -> contents[i].parentLpn

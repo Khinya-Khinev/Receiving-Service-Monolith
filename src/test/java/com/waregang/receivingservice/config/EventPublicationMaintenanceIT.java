@@ -60,7 +60,7 @@ class EventPublicationMaintenanceIT extends BaseIT {
 
     @BeforeEach
     void cleanOutboxAndLockTables() {
-        jdbcTemplate.execute("TRUNCATE TABLE event_publication");
+        jdbcTemplate.execute("TRUNCATE TABLE event_publication, event_publication_dlq");
         jdbcTemplate.execute("UPDATE shedlock SET lock_until = TIMESTAMP '1970-01-01 00:00:00'");
     }
 
@@ -118,6 +118,50 @@ class EventPublicationMaintenanceIT extends BaseIT {
         assertThat(row)
                 .containsEntry("status", "FAILED")
                 .containsEntry("completion_attempts", 1);
+        verify(discrepanciesReportPort, times(1)).sendReport(any());
+    }
+
+    @Test
+    void resubmitFailed_poisonedPublicationAtMaxAttempts_movesRowToDlqAndRemovesFromOutbox() {
+        ReceivingFixture fixture = startReceivingAndScan(10L, 7L);
+        receivingProcessCommandService.completeWorkerSession(fixture.worker());
+        awaitPublicationStatus(WorkerSessionClosedEvent.class, "COMPLETED");
+
+        doThrow(new IllegalStateException("permanent failure"))
+                .when(discrepanciesReportPort)
+                .sendReport(any());
+
+        goodsReceiptCommandService.closeReceiving(
+                new CloseReceivingCommand(fixture.receiptId(), fixture.manager().id(), fixture.manager().warehouseId()));
+        awaitPublicationStatus(ClosedGoodsReceiptEvent.class, "FAILED");
+
+        Map<String, Object> original = jdbcTemplate.queryForMap(
+                "SELECT id, event_type, listener_id, serialized_event FROM event_publication WHERE event_type = ?",
+                ClosedGoodsReceiptEvent.class.getName()
+        );
+        jdbcTemplate.update(
+                "UPDATE event_publication SET completion_attempts = ? WHERE id = ?",
+                EventPublicationMaintenance.MAX_COMPLETION_ATTEMPTS,
+                original.get("id")
+        );
+
+        eventPublicationMaintenance.resubmitFailed();
+
+        assertThat(jdbcTemplate.queryForList(
+                "SELECT id FROM event_publication WHERE id = ?",
+                original.get("id")
+        )).isEmpty();
+
+        Map<String, Object> dlqRow = jdbcTemplate.queryForMap(
+                "SELECT id, event_type, listener_id, payload, moved_at FROM event_publication_dlq WHERE id = ?",
+                original.get("id")
+        );
+        assertThat(dlqRow)
+                .containsEntry("id", original.get("id"))
+                .containsEntry("event_type", original.get("event_type"))
+                .containsEntry("listener_id", original.get("listener_id"))
+                .containsEntry("payload", original.get("serialized_event"));
+        assertThat(dlqRow.get("moved_at")).isNotNull();
         verify(discrepanciesReportPort, times(1)).sendReport(any());
     }
 

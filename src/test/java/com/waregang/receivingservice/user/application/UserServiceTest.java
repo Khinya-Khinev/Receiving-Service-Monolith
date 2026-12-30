@@ -48,7 +48,13 @@ class UserServiceTest {
         assertThat(userCaptor.getValue())
                 .returns(NICKNAME, User::getNickname)
                 .returns(EMAIL, User::getEmail);
-        verify(securityServiceAdapter).registerCredentials(EMAIL, PASSWORD, WAREHOUSE_ID, List.of(Authority.WORKER));
+        verify(securityServiceAdapter).registerCredentials(
+                userCaptor.getValue().getId(),
+                EMAIL,
+                PASSWORD,
+                WAREHOUSE_ID,
+                List.of(Authority.WORKER)
+        );
     }
 
     @Test
@@ -57,8 +63,10 @@ class UserServiceTest {
 
         userService.registerManager(request);
 
-        verify(userRepository).saveAndFlush(any(User.class));
+        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).saveAndFlush(userCaptor.capture());
         verify(securityServiceAdapter).registerCredentials(
+                userCaptor.getValue().getId(),
                 EMAIL,
                 PASSWORD,
                 WAREHOUSE_ID,
@@ -85,8 +93,10 @@ class UserServiceTest {
         boolean created = userService.registerAdminIfAbsent(NICKNAME, EMAIL, WAREHOUSE_ID, PASSWORD);
 
         assertThat(created).isTrue();
-        verify(userRepository).saveAndFlush(any(User.class));
+        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).saveAndFlush(userCaptor.capture());
         verify(securityServiceAdapter).registerCredentials(
+                userCaptor.getValue().getId(),
                 EMAIL,
                 PASSWORD,
                 WAREHOUSE_ID,

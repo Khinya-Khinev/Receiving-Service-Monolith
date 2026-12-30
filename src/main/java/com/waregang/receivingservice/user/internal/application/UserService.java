@@ -40,11 +40,12 @@ public class UserService {
     // for dev environment
     @Transactional
     public boolean registerAdminIfAbsent(String nickname, String email, String warehouseId, String rawPassword) {
-        if (userRepository.findByEmail(email).isPresent()) {
+        String normalizedEmail = User.normalizeEmail(email);
+        if (userRepository.findByEmail(normalizedEmail).isPresent()) {
             return false;
         }
-        log.debug("Registering new admin: {}", email);
-        registerUser(new RegisterUserRequest(nickname, warehouseId, email, rawPassword), ADMIN_AUTHORITIES);
+        log.debug("Registering new admin: {}", normalizedEmail);
+        registerUser(new RegisterUserRequest(nickname, warehouseId, normalizedEmail, rawPassword), ADMIN_AUTHORITIES);
         return true;
     }
 
@@ -61,7 +62,7 @@ public class UserService {
 
         userRepository.saveAndFlush(user);
 
-        securityServiceAdapter.registerCredentials(request.email(), request.password(), request.warehouseId(), authorities);
+        securityServiceAdapter.registerCredentials(user.getId(), user.getEmail(), request.password(), request.warehouseId(), authorities);
         log.debug("User with authorities {} registered successfully: {}", authorities, user.getEmail());
     }
 }

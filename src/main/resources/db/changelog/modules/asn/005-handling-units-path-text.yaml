@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: asn-005-handling-units-path-text
+      author: khinya-khinev
+      changes:
+        - modifyDataType:
+            tableName: handling_units
+            columnName: path
+            newDataType: text
+      rollback:
+        - modifyDataType:
+            tableName: handling_units
+            columnName: path
+            newDataType: varchar(255)

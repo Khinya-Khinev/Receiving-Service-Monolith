@@ -11,7 +11,8 @@ import java.util.Map;
 class SecurityConstraintErrorMapping implements ConstraintErrorMapping {
 
     private static final Map<String, ErrorCode> MAPPINGS = Map.of(
-            "uq_credentials_email", SecurityErrorCode.CREDENTIALS_ALREADY_EXISTS
+            "uq_credentials_email", SecurityErrorCode.CREDENTIALS_ALREADY_EXISTS,
+            "uq_credentials_email_lower", SecurityErrorCode.CREDENTIALS_ALREADY_EXISTS
     );
 
     @Override

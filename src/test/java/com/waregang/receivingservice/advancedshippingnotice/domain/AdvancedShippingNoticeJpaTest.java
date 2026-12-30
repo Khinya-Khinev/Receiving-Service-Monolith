@@ -66,13 +66,13 @@ class AdvancedShippingNoticeJpaTest {
     }
 
     @Test
-    void close_alreadyClosedAsn_throwsAppException() {
+    void close_alreadyClosedAsn_isIdempotent() {
         AdvancedShippingNoticeJpa asn = AdvancedShippingNoticeJpaMother.arrivedAsn(VALID_WH);
         asn.close();
 
-        assertThatThrownBy(asn::close)
-                .isInstanceOf(AppException.class)
-                .matches(ex -> ((AppException) ex).getErrorCode() == AsnErrorCode.INVALID_STATE);
+        asn.close();
+
+        assertThat(asn.getStatus()).isEqualTo(AdvancedShippingNoticeStatus.CLOSED);
     }
 
     @Test

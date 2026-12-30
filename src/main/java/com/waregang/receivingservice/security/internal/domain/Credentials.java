@@ -34,6 +34,13 @@ public class Credentials implements UserDetails
     @Column(name = "warehouse_id", nullable = false)
     private String warehouseId;
 
+    @Column(name = "enabled", nullable = false)
+    private boolean enabled = true;
+
+    @Getter
+    @Column(name = "locked", nullable = false)
+    private boolean locked = false;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_authorities", joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "authority")
@@ -41,10 +48,14 @@ public class Credentials implements UserDetails
     private Set<Authority> authorities = new HashSet<>();
 
     public static Credentials register(String email, String encodedPassword, String warehouseId, Collection<Authority> authorities) {
+        return register(IdGenerator.generate(), email, encodedPassword, warehouseId, authorities);
+    }
+
+    public static Credentials register(UUID id, String email, String encodedPassword, String warehouseId, Collection<Authority> authorities) {
         Credentials credentials = new Credentials();
-        credentials.id = IdGenerator.generate();
+        credentials.id = Objects.requireNonNull(id, "id must not be null");
         credentials.password = encodedPassword;
-        credentials.email = email;
+        credentials.email = email == null ? null : email.trim().toLowerCase(Locale.ROOT);
         credentials.warehouseId = warehouseId;
         credentials.authorities = new HashSet<>(authorities);
         return credentials;
@@ -65,6 +76,16 @@ public class Credentials implements UserDetails
     @Override
     public String getUsername() {
         return email;
+    }
+
+    @Override
+    public boolean isAccountNonLocked() {
+        return !locked;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return enabled;
     }
 
     @Override

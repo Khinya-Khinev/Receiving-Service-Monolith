@@ -162,6 +162,8 @@ class HandlingUnitSearchQueryRepositoryTest {
         when(cb.equal(any(), eq("LPN-1"))).thenReturn(predicate);
         when(cb.greaterThan(any(), eq("LPN-1"))).thenReturn(predicate);
         when(cb.greaterThan(any(), eq(lastUnitId))).thenReturn(predicate);
+        when(cb.isNull(any())).thenReturn(predicate);
+        when(cb.or(any(Expression.class), any(Expression.class))).thenReturn(predicate);
         when(cb.or(any(Predicate[].class))).thenReturn(predicate);
         when(cb.asc(any(Expression.class), eq(Nulls.NONE))).thenReturn(order);
         when(entityManager.createQuery(query)).thenReturn(typedQuery);

@@ -12,7 +12,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 @Slf4j
@@ -24,7 +23,6 @@ import org.springframework.validation.annotation.Validated;
 public class AuthService {
     private final AuthenticationManager authManager;
 
-    @Transactional
     public UserPrincipal authenticate(AuthenticationRequest request) {
         log.debug("Attempting to authenticate user: {}", request.email());
 

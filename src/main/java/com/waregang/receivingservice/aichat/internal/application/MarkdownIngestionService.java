@@ -16,7 +16,10 @@ import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.Filter;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.PreparedStatementCallback;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
@@ -25,8 +28,8 @@ import java.util.Set;
 
 /**
  * Validates uploaded Markdown files, parses sections, splits them into overlapping
- * token chunks, inserts the new version into {@link VectorStore} first, and deletes
- * prior chunks for the same {@code source} only after all new batches succeed.
+ * token chunks, and atomically replaces prior chunks for the same {@code source}
+ * under a per-source PostgreSQL advisory transaction lock.
  */
 @Slf4j
 @Service
@@ -44,10 +47,14 @@ public class MarkdownIngestionService {
             "application/octet-stream"
     );
 
+    private static final String ADVISORY_LOCK_SQL = "SELECT pg_advisory_xact_lock(hashtext(?))";
+
     private final MarkdownDocumentParser markdownParser;
     private final TokenTextSplitter tokenTextSplitter;
     private final VectorStore vectorStore;
     private final AiChatProperties ragProperties;
+    private final JdbcTemplate jdbcTemplate;
+    private final TransactionOperations transactionOperations;
 
     public IngestMarkdownResult ingest(MultipartFile file, UserPrincipal admin) {
         String filename = FileUtils.validateAndNormalizeFilename(
@@ -62,25 +69,30 @@ public class MarkdownIngestionService {
     }
 
     public IngestMarkdownResult ingestBytes(String filename, byte[] bytes, UserPrincipal admin) {
+        String normalizedFilename = FileUtils.sanitizeFilename(filename);
+        if (normalizedFilename.isEmpty()) {
+            throw AppException.of(FileErrorCode.UNSUPPORTED_FILE_TYPE)
+                    .with(FILENAME, filename);
+        }
         if (bytes == null || bytes.length == 0) {
             throw AppException.of(FileErrorCode.EMPTY_FILE)
-                    .with(FILENAME, filename);
+                    .with(FILENAME, normalizedFilename);
         }
         if (bytes.length > ragProperties.upload().maxFileSizeBytes()) {
             throw AppException.of(FileErrorCode.FILE_TOO_LARGE)
-                    .with(FILENAME, filename);
+                    .with(FILENAME, normalizedFilename);
         }
 
         String rawMarkdown = FileUtils.decodeUtf8(bytes);
         if (FileUtils.containsNullByte(rawMarkdown)) {
             throw AppException.of(FileErrorCode.UNSUPPORTED_FILE_TYPE)
-                    .with(FILENAME, filename);
+                    .with(FILENAME, normalizedFilename);
         }
 
-        List<Document> sections = markdownParser.parse(rawMarkdown, filename);
+        List<Document> sections = markdownParser.parse(rawMarkdown, normalizedFilename);
         if (sections.isEmpty()) {
             throw AppException.of(AiChatErrorCode.EMPTY_DOCUMENT_CONTENT)
-                    .with(FILENAME, filename);
+                    .with(FILENAME, normalizedFilename);
         }
 
         List<Document> chunks = tokenTextSplitter.apply(sections).stream()
@@ -88,37 +100,31 @@ public class MarkdownIngestionService {
                 .toList();
         if (chunks.isEmpty()) {
             throw AppException.of(AiChatErrorCode.EMPTY_DOCUMENT_CONTENT)
-                    .with(FILENAME, filename);
+                    .with(FILENAME, normalizedFilename);
         }
 
         String documentHash = FileUtils.sha256Hex(bytes);
         String ingestionId = IdGenerator.generate().toString();
         Instant uploadedAt = Instant.now();
-        enrichChunkMetadata(chunks, filename, documentHash, ingestionId, admin, uploadedAt);
+        enrichChunkMetadata(chunks, normalizedFilename, documentHash, ingestionId, admin, uploadedAt);
 
-        addNewChunksOrRollback(chunks, ingestionId);
-        deleteOldChunks(filename, ingestionId);
+        transactionOperations.executeWithoutResult(_ -> {
+            acquireSourceLock(normalizedFilename);
+            addInBatches(chunks);
+            deleteOldChunks(normalizedFilename, ingestionId);
+        });
 
         log.info("Ingested markdown document '{}' ({} chunks, ingestionId={}, hash={})",
-                filename, chunks.size(), ingestionId, documentHash);
-        return new IngestMarkdownResult(filename, chunks.size(), documentHash);
+                normalizedFilename, chunks.size(), ingestionId, documentHash);
+        return new IngestMarkdownResult(normalizedFilename, chunks.size(), documentHash);
     }
 
-    private void addNewChunksOrRollback(List<Document> chunks, String ingestionId) {
-        try {
-            addInBatches(chunks);
-        } catch (RuntimeException ex) {
-            cleanupPartialIngestion(ingestionId);
-            throw ex;
-        }
-    }
-
-    private void cleanupPartialIngestion(String ingestionId) {
-        try {
-            vectorStore.delete(new FilterExpressionBuilder().eq(INGESTION_ID, ingestionId).build());
-        } catch (RuntimeException cleanupEx) {
-            log.warn("Failed to clean up partial chunks for ingestionId={}", ingestionId, cleanupEx);
-        }
+    private void acquireSourceLock(String source) {
+        jdbcTemplate.execute(ADVISORY_LOCK_SQL, (PreparedStatementCallback<Void>) ps -> {
+            ps.setString(1, source);
+            ps.execute();
+            return null;
+        });
     }
 
     private void deleteOldChunks(String filename, String ingestionId) {

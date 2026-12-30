@@ -12,7 +12,7 @@
 
     <groupId>com.waregang</groupId>
     <artifactId>receiving-service</artifactId>
-    <version>2.1.0</version>
+    <version>3.0.3</version>
     <name>receiving-service</name>
 
     <properties>
@@ -24,7 +24,7 @@
         <springdoc.version>3.0.3</springdoc.version>
         <java-uuid-generator.version>5.1.0</java-uuid-generator.version>
         <dotenv-java.version>3.2.0</dotenv-java.version>
-        <exception-handling-starter.version>0.0.1</exception-handling-starter.version>
+        <exception-handling-starter.version>1.0.1</exception-handling-starter.version>
 
         <!-- Build plugins -->
         <maven-failsafe-plugin.version>3.2.5</maven-failsafe-plugin.version>

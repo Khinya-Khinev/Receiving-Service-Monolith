@@ -125,7 +125,7 @@ class AdvancedShippingNoticeControllerTest {
     }
 
     @Test
-    void createAsn_warehouseMismatch_returns409() {
+    void createAsn_warehouseMismatch_returns403() {
         CreateAsnRequest request = givenValidCreateAsnRequest();
         when(commandService.createAsn(any(CreateAsnCommand.class), eq(WAREHOUSE_ID)))
                 .thenThrow(AppException.of(AsnErrorCode.WAREHOUSE_MISMATCH));
@@ -135,7 +135,7 @@ class AdvancedShippingNoticeControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(jsonMapper.writeValueAsString(request))
                 .assertThat()
-                .hasStatus(HttpStatus.CONFLICT);
+                .hasStatus(HttpStatus.FORBIDDEN);
     }
 
     @Test
@@ -183,13 +183,14 @@ class AdvancedShippingNoticeControllerTest {
     }
 
     @Test
-    void getAsnsWithFilters_futureFromDate_returns400() {
+    void getAsnsWithFilters_futureFromDate_returns200() {
+        when(queryService.search(any(Pageable.class), any(AsnSearchCriteria.class)))
+                .thenReturn(new PageImpl<>(List.of(givenAsnSummaryProjection())));
+
         mockMvcTester.get()
                 .uri(V2_BASE_URL + "/search?from_date=" + FUTURE_DATE)
                 .assertThat()
-                .hasStatus(HttpStatus.BAD_REQUEST);
-
-        verifyNoInteractions(queryService);
+                .hasStatus(HttpStatus.OK);
     }
 
     @Test

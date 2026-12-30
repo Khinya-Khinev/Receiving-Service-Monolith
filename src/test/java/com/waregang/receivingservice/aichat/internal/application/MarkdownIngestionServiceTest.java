@@ -22,8 +22,11 @@ import org.springframework.ai.document.Document;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.Filter;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.PreparedStatementCallback;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -45,6 +48,9 @@ class MarkdownIngestionServiceTest {
     @Mock
     private VectorStore vectorStore;
 
+    @Mock
+    private JdbcTemplate jdbcTemplate;
+
     private TokenTextSplitter splitter;
     private MarkdownIngestionService service;
     private UserPrincipal admin;
@@ -58,7 +64,14 @@ class MarkdownIngestionServiceTest {
         );
 
         splitter = new AiChatConfiguration().markdownTokenTextSplitter(properties);
-        service = new MarkdownIngestionService(new MarkdownDocumentParser(), splitter, vectorStore, properties);
+        service = new MarkdownIngestionService(
+                new MarkdownDocumentParser(),
+                splitter,
+                vectorStore,
+                properties,
+                jdbcTemplate,
+                TransactionOperations.withoutTransaction()
+        );
         admin = new UserPrincipal(
                 UUID.randomUUID(),
                 "admin@warehouse.com",
@@ -154,7 +167,9 @@ class MarkdownIngestionServiceTest {
                 new MarkdownDocumentParser(),
                 splitter,
                 vectorStore,
-                strictProperties
+                strictProperties,
+                jdbcTemplate,
+                TransactionOperations.withoutTransaction()
         );
         MockMultipartFile large = new MockMultipartFile(
                 "file",
@@ -219,7 +234,7 @@ class MarkdownIngestionServiceTest {
     }
 
     @Test
-    void ingest_vectorStoreAddFails_cleansUpOnlyPartialIngestionAndKeepsOldChunks() {
+    void ingest_vectorStoreAddFails_propagatesExceptionWithoutDeletingOldChunks() {
         String content = "# Rules\n\nAll pallets require a verified LPN label before put-away.";
         MockMultipartFile file = new MockMultipartFile(
                 "file",
@@ -233,10 +248,11 @@ class MarkdownIngestionServiceTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("embedding timeout");
 
-        ArgumentCaptor<Filter.Expression> filterCaptor = ArgumentCaptor.forClass(Filter.Expression.class);
-        verify(vectorStore).delete(filterCaptor.capture());
-        assertThat(filterCaptor.getValue().type()).isEqualTo(Filter.ExpressionType.EQ);
-        assertThat(filterCaptor.getValue().left()).isEqualTo(new Filter.Key("ingestionId"));
+        verify(jdbcTemplate).execute(
+                org.mockito.ArgumentMatchers.eq("SELECT pg_advisory_xact_lock(hashtext(?))"),
+                any(PreparedStatementCallback.class)
+        );
+        verify(vectorStore, times(0)).delete(any(Filter.Expression.class));
     }
 
     @ParameterizedTest
@@ -297,6 +313,81 @@ class MarkdownIngestionServiceTest {
                 .isInstanceOf(AppException.class)
                 .extracting(ex -> ((AppException) ex).getErrorCode())
                 .isEqualTo(FileErrorCode.UNSUPPORTED_FILE_TYPE);
+
+        verifyNoInteractions(vectorStore);
+    }
+
+    @Test
+    void ingestBytes_blankFilename_throwsUnsupportedFileType() {
+        byte[] content = "# Heading\nContent".getBytes(StandardCharsets.UTF_8);
+
+        assertThatThrownBy(() -> service.ingestBytes("   ", content, admin))
+                .isInstanceOf(AppException.class)
+                .extracting(ex -> ((AppException) ex).getErrorCode())
+                .isEqualTo(FileErrorCode.UNSUPPORTED_FILE_TYPE);
+
+        verifyNoInteractions(vectorStore);
+    }
+
+    @Test
+    void ingestBytes_nullOrEmptyBytes_throwsEmptyFile() {
+        byte[] empty = new byte[0];
+
+        assertThatThrownBy(() -> service.ingestBytes("rules.md", null, admin))
+                .isInstanceOf(AppException.class)
+                .extracting(ex -> ((AppException) ex).getErrorCode())
+                .isEqualTo(FileErrorCode.EMPTY_FILE);
+        assertThatThrownBy(() -> service.ingestBytes("rules.md", empty, admin))
+                .isInstanceOf(AppException.class)
+                .extracting(ex -> ((AppException) ex).getErrorCode())
+                .isEqualTo(FileErrorCode.EMPTY_FILE);
+
+        verifyNoInteractions(vectorStore);
+    }
+
+    @Test
+    void ingestBytes_oversizedBytes_throwsFileTooLarge() {
+        AiChatProperties strictProperties = new AiChatProperties(
+                AiChatProperties.Chunking.defaults(),
+                new AiChatProperties.Upload(5),
+                AiChatProperties.Retrieval.defaults()
+        );
+        MarkdownIngestionService strictService = new MarkdownIngestionService(
+                new MarkdownDocumentParser(),
+                splitter,
+                vectorStore,
+                strictProperties,
+                jdbcTemplate,
+                TransactionOperations.withoutTransaction()
+        );
+        byte[] large = "# Heading\nMore than five bytes".getBytes(StandardCharsets.UTF_8);
+
+        assertThatThrownBy(() -> strictService.ingestBytes("rules.md", large, admin))
+                .isInstanceOf(AppException.class)
+                .extracting(ex -> ((AppException) ex).getErrorCode())
+                .isEqualTo(FileErrorCode.FILE_TOO_LARGE);
+
+        verifyNoInteractions(vectorStore);
+    }
+
+    @Test
+    void ingestBytes_splitterProducesNoNonBlankChunks_throwsEmptyDocumentContent() {
+        TokenTextSplitter emptySplitter = org.mockito.Mockito.mock(TokenTextSplitter.class);
+        org.mockito.Mockito.when(emptySplitter.apply(any())).thenReturn(List.of(new Document("   ")));
+        MarkdownIngestionService customService = new MarkdownIngestionService(
+                new MarkdownDocumentParser(),
+                emptySplitter,
+                vectorStore,
+                AiChatProperties.defaults(),
+                jdbcTemplate,
+                TransactionOperations.withoutTransaction()
+        );
+        byte[] content = "# Heading\nSome valid markdown content.".getBytes(StandardCharsets.UTF_8);
+
+        assertThatThrownBy(() -> customService.ingestBytes("rules.md", content, admin))
+                .isInstanceOf(AppException.class)
+                .extracting(ex -> ((AppException) ex).getErrorCode())
+                .isEqualTo(AiChatErrorCode.EMPTY_DOCUMENT_CONTENT);
 
         verifyNoInteractions(vectorStore);
     }

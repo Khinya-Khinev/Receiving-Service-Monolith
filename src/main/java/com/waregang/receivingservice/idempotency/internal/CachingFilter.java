@@ -36,14 +36,11 @@ public class CachingFilter extends OncePerRequestFilter {
             return;
         }
 
-        // Wrap non-multipart POST request bodies (bounded) so preHandle can hash payload without consuming stream.
-        HttpServletRequest requestToPass = CachedBodyHttpServletRequest.wrapIfEligible(request);
-
         // Buffers status/headers/body in memory until copyBodyToResponse() flushes them to the real client response.
         ContentCachingResponseWrapper responseWrapper = new ContentCachingResponseWrapper(response);
 
         try {
-            chain.doFilter(requestToPass, responseWrapper);
+            chain.doFilter(request, responseWrapper);
         } finally {
             // Always flush buffered bytes/headers/status back to the underlying HttpServletResponse,
             // both after normal controller execution and after cache-hit short-circuits in preHandle.

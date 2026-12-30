@@ -7,6 +7,7 @@ import com.waregang.receivingservice.security.Authority;
 import com.waregang.receivingservice.security.UserPrincipal;
 import com.waregang.receivingservice.security.configuration.SecurityConfiguration;
 import com.waregang.receivingservice.security.configuration.SessionAuthenticationLoggingFilter;
+import com.waregang.receivingservice.security.configuration.SessionCookieProperties;
 import com.waregang.receivingservice.security.internal.api.AuthController;
 import com.waregang.receivingservice.security.internal.api.dto.AuthenticationRequest;
 import com.waregang.receivingservice.security.internal.api.dto.LoginResponse;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
@@ -49,6 +51,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 @ActiveProfiles("test")
 @ImportAutoConfiguration(ExceptionHandlingAutoConfiguration.class)
+@EnableConfigurationProperties(SessionCookieProperties.class)
 @WebMvcTest(controllers = AuthController.class,
         excludeFilters = @ComponentScan.Filter(
                 type = FilterType.ASSIGNABLE_TYPE,

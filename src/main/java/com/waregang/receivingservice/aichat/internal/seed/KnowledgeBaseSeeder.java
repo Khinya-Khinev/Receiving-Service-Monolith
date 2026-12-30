@@ -96,8 +96,9 @@ public class KnowledgeBaseSeeder implements CommandLineRunner {
         int failed = 0;
 
         for (Path file : files) {
-            String filename = file.getFileName().toString();
+            String rawFilename = file.getFileName().toString();
             try {
+                String filename = FileUtils.sanitizeFilename(rawFilename);
                 byte[] bytes = Files.readAllBytes(file);
                 String hash = FileUtils.sha256Hex(bytes);
 
@@ -110,7 +111,7 @@ public class KnowledgeBaseSeeder implements CommandLineRunner {
                 ingestionService.ingestBytes(filename, bytes, null);
                 ingested++;
             } catch (IOException | RuntimeException ex) {
-                log.error("Failed to seed knowledge base document '{}': {}", filename, ex.getMessage(), ex);
+                log.error("Failed to seed knowledge base document '{}': {}", rawFilename, ex.getMessage(), ex);
                 failed++;
             }
         }

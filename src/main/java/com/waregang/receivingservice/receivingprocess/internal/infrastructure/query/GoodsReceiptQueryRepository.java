@@ -2,6 +2,7 @@ package com.waregang.receivingservice.receivingprocess.internal.infrastructure.q
 
 import com.waregang.receivingservice.common.model.SkuQuantityDto;
 import com.waregang.receivingservice.receivingprocess.internal.domain.GoodsReceiptJpa;
+import com.waregang.receivingservice.receivingprocess.internal.domain.GoodsReceiptStatus;
 import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.projection.ReceivedContentDetailsProjection;
 import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.projection.ReceivedTotalsProjection;
 import com.waregang.receivingservice.receivingprocess.internal.query.goodsreceipt.projection.ReceivedUnitDetailsProjection;
@@ -19,6 +20,9 @@ public interface GoodsReceiptQueryRepository extends Repository<GoodsReceiptJpa,
 
     @Query("SELECT g.warehouseId FROM GoodsReceiptJpa g WHERE g.id = :receiptId")
     Optional<String> findWarehouseIdById(@Param("receiptId") UUID receiptId);
+
+    @Query("SELECT g.status FROM GoodsReceiptJpa g WHERE g.id = :receiptId")
+    Optional<GoodsReceiptStatus> findStatusById(@Param("receiptId") UUID receiptId);
 
     // Unit type is omitted from received unit projections until received_handling_units stores a type.
     @Query("""
