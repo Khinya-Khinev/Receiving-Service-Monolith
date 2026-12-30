@@ -23,6 +23,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -40,6 +43,9 @@ class MarkdownIngestionIT extends BaseIT {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private com.waregang.receivingservice.aichat.internal.application.MarkdownIngestionService ingestionService;
 
     @MockitoBean
     private EmbeddingModel embeddingModel;
@@ -146,6 +152,25 @@ class MarkdownIngestionIT extends BaseIT {
         assertThat(replacedRows.getFirst().get("content"))
                 .asString()
                 .contains("Updated rule text replaces all previous chunks for this filename.");
+    }
+
+    @Test
+    void ingestBytes_concurrentSameSource_serializesWithAdvisoryLockAndRetainsDocument() throws Exception {
+        byte[] v1 = "# Rules\n\nVersion one warehouse receiving rules for dock workers.".getBytes(StandardCharsets.UTF_8);
+        byte[] v2 = "# Rules\n\nVersion two warehouse receiving rules for dock workers.".getBytes(StandardCharsets.UTF_8);
+
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            Future<?> f1 = pool.submit(() -> ingestionService.ingestBytes("rules.md", v1, null));
+            Future<?> f2 = pool.submit(() -> ingestionService.ingestBytes("rules.md", v2, null));
+            f1.get(10, TimeUnit.SECONDS);
+            f2.get(10, TimeUnit.SECONDS);
+        }
+
+        List<String> ingestionIds = jdbcTemplate.queryForList(
+                "SELECT DISTINCT metadata->>'ingestionId' FROM vector_store WHERE metadata->>'source' = 'rules.md'",
+                String.class
+        );
+        assertThat(ingestionIds).hasSize(1);
     }
 
     private static float[] unitVector() {

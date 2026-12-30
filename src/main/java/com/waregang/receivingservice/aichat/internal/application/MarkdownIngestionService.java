@@ -16,18 +16,20 @@ import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.Filter;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.PreparedStatementCallback;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * Validates uploaded Markdown files, parses sections, splits them into overlapping
- * token chunks, inserts the new version into {@link VectorStore} first, and deletes
- * prior chunks for the same {@code source} only after all new batches succeed.
+ * token chunks, and atomically replaces prior chunks for the same {@code source}
+ * under a per-source PostgreSQL advisory transaction lock.
  */
 @Slf4j
 @Service
@@ -45,21 +47,14 @@ public class MarkdownIngestionService {
             "application/octet-stream"
     );
 
-    private static final int SOURCE_LOCK_STRIPES = 64;
-    private static final ReentrantLock[] SOURCE_LOCKS = createSourceLocks();
+    private static final String ADVISORY_LOCK_SQL = "SELECT pg_advisory_xact_lock(hashtext(?))";
 
     private final MarkdownDocumentParser markdownParser;
     private final TokenTextSplitter tokenTextSplitter;
     private final VectorStore vectorStore;
     private final AiChatProperties ragProperties;
-
-    private static ReentrantLock[] createSourceLocks() {
-        ReentrantLock[] locks = new ReentrantLock[SOURCE_LOCK_STRIPES];
-        for (int i = 0; i < SOURCE_LOCK_STRIPES; i++) {
-            locks[i] = new ReentrantLock();
-        }
-        return locks;
-    }
+    private final JdbcTemplate jdbcTemplate;
+    private final TransactionOperations transactionOperations;
 
     public IngestMarkdownResult ingest(MultipartFile file, UserPrincipal admin) {
         String filename = FileUtils.validateAndNormalizeFilename(
@@ -113,35 +108,23 @@ public class MarkdownIngestionService {
         Instant uploadedAt = Instant.now();
         enrichChunkMetadata(chunks, normalizedFilename, documentHash, ingestionId, admin, uploadedAt);
 
-        ReentrantLock lock = SOURCE_LOCKS[Math.floorMod(normalizedFilename.hashCode(), SOURCE_LOCK_STRIPES)];
-        lock.lock();
-        try {
-            addNewChunksOrRollback(chunks, ingestionId);
+        transactionOperations.executeWithoutResult(_ -> {
+            acquireSourceLock(normalizedFilename);
+            addInBatches(chunks);
             deleteOldChunks(normalizedFilename, ingestionId);
-        } finally {
-            lock.unlock();
-        }
+        });
 
         log.info("Ingested markdown document '{}' ({} chunks, ingestionId={}, hash={})",
                 normalizedFilename, chunks.size(), ingestionId, documentHash);
         return new IngestMarkdownResult(normalizedFilename, chunks.size(), documentHash);
     }
 
-    private void addNewChunksOrRollback(List<Document> chunks, String ingestionId) {
-        try {
-            addInBatches(chunks);
-        } catch (RuntimeException ex) {
-            cleanupPartialIngestion(ingestionId);
-            throw ex;
-        }
-    }
-
-    private void cleanupPartialIngestion(String ingestionId) {
-        try {
-            vectorStore.delete(new FilterExpressionBuilder().eq(INGESTION_ID, ingestionId).build());
-        } catch (RuntimeException cleanupEx) {
-            log.warn("Failed to clean up partial chunks for ingestionId={}", ingestionId, cleanupEx);
-        }
+    private void acquireSourceLock(String source) {
+        jdbcTemplate.execute(ADVISORY_LOCK_SQL, (PreparedStatementCallback<Void>) ps -> {
+            ps.setString(1, source);
+            ps.execute();
+            return null;
+        });
     }
 
     private void deleteOldChunks(String filename, String ingestionId) {

@@ -22,8 +22,11 @@ import org.springframework.ai.document.Document;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.Filter;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.PreparedStatementCallback;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -45,6 +48,9 @@ class MarkdownIngestionServiceTest {
     @Mock
     private VectorStore vectorStore;
 
+    @Mock
+    private JdbcTemplate jdbcTemplate;
+
     private TokenTextSplitter splitter;
     private MarkdownIngestionService service;
     private UserPrincipal admin;
@@ -58,7 +64,14 @@ class MarkdownIngestionServiceTest {
         );
 
         splitter = new AiChatConfiguration().markdownTokenTextSplitter(properties);
-        service = new MarkdownIngestionService(new MarkdownDocumentParser(), splitter, vectorStore, properties);
+        service = new MarkdownIngestionService(
+                new MarkdownDocumentParser(),
+                splitter,
+                vectorStore,
+                properties,
+                jdbcTemplate,
+                TransactionOperations.withoutTransaction()
+        );
         admin = new UserPrincipal(
                 UUID.randomUUID(),
                 "admin@warehouse.com",
@@ -154,7 +167,9 @@ class MarkdownIngestionServiceTest {
                 new MarkdownDocumentParser(),
                 splitter,
                 vectorStore,
-                strictProperties
+                strictProperties,
+                jdbcTemplate,
+                TransactionOperations.withoutTransaction()
         );
         MockMultipartFile large = new MockMultipartFile(
                 "file",
@@ -219,7 +234,7 @@ class MarkdownIngestionServiceTest {
     }
 
     @Test
-    void ingest_vectorStoreAddFails_cleansUpOnlyPartialIngestionAndKeepsOldChunks() {
+    void ingest_vectorStoreAddFails_propagatesExceptionWithoutDeletingOldChunks() {
         String content = "# Rules\n\nAll pallets require a verified LPN label before put-away.";
         MockMultipartFile file = new MockMultipartFile(
                 "file",
@@ -233,10 +248,11 @@ class MarkdownIngestionServiceTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("embedding timeout");
 
-        ArgumentCaptor<Filter.Expression> filterCaptor = ArgumentCaptor.forClass(Filter.Expression.class);
-        verify(vectorStore).delete(filterCaptor.capture());
-        assertThat(filterCaptor.getValue().type()).isEqualTo(Filter.ExpressionType.EQ);
-        assertThat(filterCaptor.getValue().left()).isEqualTo(new Filter.Key("ingestionId"));
+        verify(jdbcTemplate).execute(
+                org.mockito.ArgumentMatchers.eq("SELECT pg_advisory_xact_lock(hashtext(?))"),
+                any(PreparedStatementCallback.class)
+        );
+        verify(vectorStore, times(0)).delete(any(Filter.Expression.class));
     }
 
     @ParameterizedTest
