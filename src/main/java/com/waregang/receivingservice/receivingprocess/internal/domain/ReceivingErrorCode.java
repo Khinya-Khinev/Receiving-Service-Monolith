@@ -22,7 +22,6 @@ public enum ReceivingErrorCode implements ErrorCode {
     // Scanning
     WRONG_QUANTITY(HttpStatus.CONFLICT, "scanning.wrong-quantity"),
     LPN_ALREADY_SCANNED(HttpStatus.CONFLICT, "scanning.duplicate-lpn"),
-    DUPLICATE_SKU_SCAN(HttpStatus.CONFLICT, "scanning.duplicate-sku"),
 
     // General Receiving
     WAREHOUSE_MISMATCH(HttpStatus.CONFLICT, "receiving.warehouse-mismatch"),

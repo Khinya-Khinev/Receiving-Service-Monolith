@@ -149,7 +149,7 @@ class AsnControllerIT extends BaseIT {
                 .assertThat()
                 .hasStatus(HttpStatus.BAD_REQUEST)
                 .bodyJson()
-                .extractingPath("$.error_code").isEqualTo("validation.invalid_date_range");
+                .extractingPath("$.error_code").isEqualTo("validation.invalid-date-range");
     }
 
     @Test

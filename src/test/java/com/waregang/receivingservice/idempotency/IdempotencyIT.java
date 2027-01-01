@@ -251,6 +251,45 @@ class IdempotencyIT extends BaseIT {
     }
 
     @Test
+    void post_acceptLanguageHeader_localizesIdempotencyAndDomainErrorTitles() {
+        UserPrincipal manager = UserPrincipalMother.manager(WAREHOUSE_ID);
+
+        mockMvcTester.post()
+                .uri("/api/receiving-service/asns/v2")
+                .header("Accept-Language", "ru")
+                .with(SecurityMockMvcRequestPostProcessors.authentication(auth(manager)))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonMapper.writeValueAsString(validCreateAsnRequest("ru-missing")))
+                .assertThat()
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .extractingPath("$.title").isEqualTo("Отсутствует ключ идемпотентности");
+
+        mockMvcTester.post()
+                .uri("/api/receiving-service/goods-receipts/v2/{receiptId}/closure", UUID.randomUUID())
+                .header(IDEMPOTENCY_HEADER, UUID.randomUUID().toString())
+                .header("Accept-Language", "ru")
+                .with(SecurityMockMvcRequestPostProcessors.authentication(auth(manager)))
+                .with(csrf())
+                .assertThat()
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson()
+                .extractingPath("$.title").isEqualTo("Приёмка не найдена");
+
+        mockMvcTester.post()
+                .uri("/api/receiving-service/goods-receipts/v2/{receiptId}/closure", UUID.randomUUID())
+                .header(IDEMPOTENCY_HEADER, UUID.randomUUID().toString())
+                .header("Accept-Language", "en")
+                .with(SecurityMockMvcRequestPostProcessors.authentication(auth(manager)))
+                .with(csrf())
+                .assertThat()
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson()
+                .extractingPath("$.title").isEqualTo("Goods receipt not found");
+    }
+
+    @Test
     void post_loginWithoutIdempotencyKey_executesNormallyWithoutMissingKeyError() {
         String email = "worker-" + UUID.randomUUID() + "@warehouse.com";
         String password = "strong-password";
