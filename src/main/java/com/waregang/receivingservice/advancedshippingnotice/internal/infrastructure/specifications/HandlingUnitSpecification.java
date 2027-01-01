@@ -35,7 +35,7 @@ public class HandlingUnitSpecification {
             }
             return cb.like(
                     cb.lower(getOrJoinParent(root).get("lpn")),
-                    LikePatternUtils.toLowerPrefixPattern(parentLpn),
+                    LikePatternUtils.toLowerContainsPattern(parentLpn),
                     LikePatternUtils.ESCAPE_CHAR
             );
         };

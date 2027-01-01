@@ -56,7 +56,7 @@ public class ReceivedUnitSearchQueryRepository {
         Sort effectiveSort = PaginationUtils.withAlignedIdTieBreaker(sort, DEFAULT_SORT);
         String normalizedParentLpn = (parentLpn == null || parentLpn.isBlank())
                 ? null
-                : LikePatternUtils.toLowerPrefixPattern(parentLpn);
+                : LikePatternUtils.toLowerContainsPattern(parentLpn);
         String filterHash = CursorCodec.filterHash("received-units", receiptId, normalizedParentLpn);
         CursorCodec.DecodedCursor decoded = CursorCodec.decode(cursor, effectiveSort, filterHash, CURSOR_VALUE_PARSERS);
 

@@ -18,6 +18,8 @@ databaseChangeLog:
   - include:
       file: db/changelog/modules/asn/005-handling-units-path-text.yaml
   - include:
+      file: db/changelog/modules/asn/006-asn-trgm-search-indexes.yaml
+  - include:
       file: db/changelog/modules/receiving-process/001-receiving-process.yaml
   - include:
       file: db/changelog/modules/receiving-process/002-receiving-process-query-indexes.yaml
@@ -25,6 +27,8 @@ databaseChangeLog:
       file: db/changelog/modules/receiving-process/003-receiving-process-cursor-indexes.yaml
   - include:
       file: db/changelog/modules/receiving-process/004-session-lpn-path-text.yaml
+  - include:
+      file: db/changelog/modules/receiving-process/005-received-units-trgm-search-index.yaml
   - include:
       file: db/changelog/modules/modulith-events/001-outbox.yaml
   - include:

@@ -110,13 +110,13 @@ class AdvancedShippingNoticeSpecificationTest {
         Expression<String> loweredPath = mock(Expression.class);
         when(root.<String>get("vendorName")).thenReturn(vendorPath);
         when(criteriaBuilder.lower(vendorPath)).thenReturn(loweredPath);
-        when(criteriaBuilder.like(loweredPath, "acme\\%%", LikePatternUtils.ESCAPE_CHAR)).thenReturn(predicate);
+        when(criteriaBuilder.like(loweredPath, "%acme\\%%", LikePatternUtils.ESCAPE_CHAR)).thenReturn(predicate);
 
         Predicate result = AdvancedShippingNoticeSpecification.hasVendorName("Acme%")
                 .toPredicate(root, query, criteriaBuilder);
 
         assertThat(result).isSameAs(predicate);
-        verify(criteriaBuilder).like(loweredPath, "acme\\%%", LikePatternUtils.ESCAPE_CHAR);
+        verify(criteriaBuilder).like(loweredPath, "%acme\\%%", LikePatternUtils.ESCAPE_CHAR);
     }
 
     @Test

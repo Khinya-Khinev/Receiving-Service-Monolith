@@ -174,7 +174,7 @@ public class AsnSearchQueryRepository {
     private static String buildFilterHash(AsnSearchCriteria criteria) {
         String normalizedVendor = (criteria.vendorName() == null || criteria.vendorName().isBlank())
                 ? null
-                : LikePatternUtils.toLowerPrefixPattern(criteria.vendorName());
+                : LikePatternUtils.toLowerContainsPattern(criteria.vendorName());
         return CursorCodec.filterHash(
                 "asn-search",
                 criteria.warehouseId(),

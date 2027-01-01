@@ -99,7 +99,7 @@ class ReceivedUnitSearchQueryRepositoryTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void searchUnitsCursor_withParentLpn_usesInnerJoinWithPrefixLike() {
+    void searchUnitsCursor_withParentLpn_usesInnerJoinWithContainsLike() {
         CriteriaBuilder cb = mock(CriteriaBuilder.class);
         CriteriaQuery<ReceivedUnitDetailsProjection> query = mock(CriteriaQuery.class);
         Root<ReceivedUnitJpa> root = mock(Root.class);
@@ -132,7 +132,7 @@ class ReceivedUnitSearchQueryRepositoryTest {
         UUID receiptId = UUID.randomUUID();
         when(cb.equal(any(), eq(receiptId))).thenReturn(predicate);
         when(cb.lower(parentLpnPath)).thenReturn(lowerExpr);
-        when(cb.like(lowerExpr, "pal\\_1%", LikePatternUtils.ESCAPE_CHAR)).thenReturn(predicate);
+        when(cb.like(lowerExpr, "%pal\\_1%", LikePatternUtils.ESCAPE_CHAR)).thenReturn(predicate);
         when(cb.and(any(Predicate[].class))).thenReturn(predicate);
         when(cb.asc(any(Expression.class), eq(Nulls.NONE))).thenReturn(order);
         when(entityManager.createQuery(query)).thenReturn(typedQuery);
@@ -144,6 +144,6 @@ class ReceivedUnitSearchQueryRepositoryTest {
 
         assertThat(result.content()).isEmpty();
         verify(root).join("parentUnit", JoinType.INNER);
-        verify(cb).like(lowerExpr, "pal\\_1%", LikePatternUtils.ESCAPE_CHAR);
+        verify(cb).like(lowerExpr, "%pal\\_1%", LikePatternUtils.ESCAPE_CHAR);
     }
 }

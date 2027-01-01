@@ -8,9 +8,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class LikePatternUtilsTest {
 
     @Test
-    void toLowerPrefixPattern_mixedCaseAndWildcards_lowercasesEscapesAndAppendsPercent() {
-        String pattern = LikePatternUtils.toLowerPrefixPattern("PALLET_100%\\A");
+    void toLowerContainsPattern_mixedCaseAndWildcards_lowercasesEscapesAndWrapsWithPercent() {
+        String pattern = LikePatternUtils.toLowerContainsPattern("PALLET_100%\\A");
 
-        assertThat(pattern).isEqualTo("pallet\\_100\\%\\\\a%");
+        assertThat(pattern).isEqualTo("%pallet\\_100\\%\\\\a%");
     }
 }

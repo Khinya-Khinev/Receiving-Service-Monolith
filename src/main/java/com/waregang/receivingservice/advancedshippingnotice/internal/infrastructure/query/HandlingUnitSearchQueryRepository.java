@@ -114,7 +114,7 @@ public class HandlingUnitSearchQueryRepository {
         String parentLpn = criteria.parentLpn();
         String normalizedParentLpn = (parentLpn == null || parentLpn.isBlank())
                 ? null
-                : LikePatternUtils.toLowerPrefixPattern(parentLpn);
+                : LikePatternUtils.toLowerContainsPattern(parentLpn);
         return CursorCodec.filterHash("asn-units", asnId, criteria.type(), normalizedParentLpn);
     }
 }

@@ -5,7 +5,7 @@ import lombok.experimental.UtilityClass;
 import java.util.Locale;
 
 /**
- * Builds escaped lowercase prefix {@code LIKE} patterns compatible with PostgreSQL functional {@code varchar_pattern_ops} indexes.
+ * Builds escaped lowercase substring {@code LIKE} patterns compatible with PostgreSQL functional {@code gin_trgm_ops} indexes.
  */
 @UtilityClass
 public class LikePatternUtils {
@@ -13,11 +13,12 @@ public class LikePatternUtils {
     public static final char ESCAPE_CHAR = '\\';
 
     /**
-     * Escapes {@code \}, {@code %}, and {@code _}, lowercases using {@link Locale#ROOT}, and appends {@code %}.
+     * Escapes {@code \}, {@code %}, and {@code _}, lowercases using {@link Locale#ROOT}, and wraps with {@code %...%}.
      */
-    public static String toLowerPrefixPattern(String rawPrefix) {
-        StringBuilder escaped = new StringBuilder(rawPrefix.length() + 4);
-        String lower = rawPrefix.toLowerCase(Locale.ROOT);
+    public static String toLowerContainsPattern(String rawTerm) {
+        StringBuilder escaped = new StringBuilder(rawTerm.length() + 6);
+        escaped.append('%');
+        String lower = rawTerm.toLowerCase(Locale.ROOT);
         for (int i = 0; i < lower.length(); i++) {
             char c = lower.charAt(i);
             if (c == ESCAPE_CHAR || c == '%' || c == '_') {
