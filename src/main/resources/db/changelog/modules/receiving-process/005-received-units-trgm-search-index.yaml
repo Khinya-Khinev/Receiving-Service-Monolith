@@ -1,0 +1,17 @@
+databaseChangeLog:
+  - changeSet:
+      id: receiving-005-trgm-search-index
+      author: khinya-khinev
+      changes:
+        - sql:
+            dbms: postgresql
+            sql: |
+              CREATE EXTENSION IF NOT EXISTS pg_trgm;
+              DROP INDEX IF EXISTS idx_rhu_lower_lpn_prefix;
+              CREATE INDEX idx_rhu_lower_lpn_trgm ON received_handling_units USING gin (lower(lpn) gin_trgm_ops);
+      rollback:
+        - sql:
+            dbms: postgresql
+            sql: |
+              DROP INDEX IF EXISTS idx_rhu_lower_lpn_trgm;
+              CREATE INDEX idx_rhu_lower_lpn_prefix ON received_handling_units (lower(lpn) varchar_pattern_ops);

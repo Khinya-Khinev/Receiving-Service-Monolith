@@ -22,8 +22,8 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.query.proje
 import com.waregang.receivingservice.common.ValidationErrorCode;
 import com.waregang.receivingservice.common.model.CursorPageResponse;
 import com.waregang.receivingservice.common.model.SkuQuantityDto;
-import com.waregang.receivingservice.idempotency.internal.IdempotencyInterceptor;
-import com.waregang.receivingservice.idempotency.internal.WebMvcConfig;
+import com.waregang.receivingservice.idempotency.internal.web.IdempotencyInterceptor;
+import com.waregang.receivingservice.idempotency.internal.config.WebMvcConfig;
 import com.waregang.receivingservice.security.UserPrincipal;
 import com.waregang.receivingservice.security.configuration.SessionAuthenticationLoggingFilter;
 import com.waregang.receivingservice.security.configuration.SecurityConfiguration;

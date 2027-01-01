@@ -1,7 +1,7 @@
 services:
   frontend:
     build:
-      context: ${FRONTEND_ROOT_DIR:-../receiving-service-ui}
+      context: ${FRONTEND_ROOT_DIR:-../receiving-serivce-ui}
       dockerfile: Dockerfile
       args:
         VITE_API_BASE_URL: ""

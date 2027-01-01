@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -41,6 +42,7 @@ class AsnQueryIT extends BaseIT {
     private static final String WAREHOUSE_ID = "WH-001";
 
     @Autowired private MockMvcTester mockMvcTester;
+    @Autowired private JdbcTemplate jdbcTemplate;
     @Autowired private AsnCommandService asnCommandService;
     @Autowired private AdvancedShippingNoticeRepositoryJpa asnRepositoryJpa;
     @Autowired private GoodsReceiptCommandService goodsReceiptCommandService;
@@ -190,5 +192,49 @@ class AsnQueryIT extends BaseIT {
                 .uri(BASE_URL + "/v3/{asn_id}/handling-units/{unit_id}/contents", asnId, UUID.randomUUID())
                 .assertThat()
                 .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void trgmSubstringSearch_matchesMiddleOfVendorNameAndParentLpn_andGinIndexesExist() {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        String rootLpn = "PALLET-MID-" + suffix;
+        String childLpn = "BOX-" + suffix;
+
+        UUID asnId = asnCommandService.createAsn(new CreateAsnRequest(
+                "EXT-" + suffix,
+                "ASN-" + suffix,
+                WAREHOUSE_ID,
+                "Global Acme Logistics",
+                Instant.now().plus(1, ChronoUnit.DAYS),
+                List.of(
+                        new CreateUnitRequest("PALLET", rootLpn, null),
+                        new CreateUnitRequest("BOX", childLpn, rootLpn)
+                ),
+                List.of(new CreateContentRequest(childLpn, "SKU-" + suffix, 3L))
+        ).toCommand(), WAREHOUSE_ID);
+
+        mockMvcTester.get()
+                .uri(BASE_URL + "/v3/search?vendor=acme")
+                .assertThat()
+                .hasStatus(HttpStatus.OK)
+                .bodyJson()
+                .extractingPath("$.content[?(@.id=='" + asnId + "')]").isNotEmpty();
+
+        mockMvcTester.get()
+                .uri(BASE_URL + "/v3/{asn_id}/handling-units?parent_lpn=llet-mid", asnId)
+                .assertThat()
+                .hasStatus(HttpStatus.OK)
+                .bodyJson()
+                .extractingPath("$.content[0].lpn").isEqualTo(childLpn);
+
+        List<String> trgmIndexes = jdbcTemplate.queryForList(
+                "SELECT indexname FROM pg_indexes WHERE indexname LIKE '%_trgm' ORDER BY indexname",
+                String.class
+        );
+        org.assertj.core.api.Assertions.assertThat(trgmIndexes).containsExactly(
+                "idx_asn_lower_vendor_name_trgm",
+                "idx_handling_units_lower_lpn_trgm",
+                "idx_rhu_lower_lpn_trgm"
+        );
     }
 }

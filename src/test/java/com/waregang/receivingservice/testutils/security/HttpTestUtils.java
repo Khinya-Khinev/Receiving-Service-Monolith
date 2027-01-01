@@ -21,6 +21,6 @@ public final class HttpTestUtils {
     }
 
     public static String newIdempotencyKey() {
-        return "it-" + UUID.randomUUID();
+        return UUID.randomUUID().toString();
     }
 }

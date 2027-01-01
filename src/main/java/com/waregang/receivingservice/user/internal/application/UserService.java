@@ -1,5 +1,6 @@
 package com.waregang.receivingservice.user.internal.application;
 
+import com.waregang.receivingservice.idempotency.Idempotent;
 import com.waregang.receivingservice.security.Authority;
 import com.waregang.receivingservice.security.SecurityServiceAdapter;
 import com.waregang.receivingservice.user.internal.infrastructure.UserRepository;
@@ -25,12 +26,14 @@ public class UserService {
     private final SecurityServiceAdapter securityServiceAdapter;
 
     @Transactional
+    @Idempotent
     public void registerWorker(RegisterUserRequest request) {
         log.debug("Registering new worker: {}", request.email());
         registerUser(request, WORKER_AUTHORITIES);
     }
 
     @Transactional
+    @Idempotent
     public void registerManager(RegisterUserRequest request) {
         log.debug("Registering new manager: {}", request.email());
         registerUser(request, MANAGER_AUTHORITIES);

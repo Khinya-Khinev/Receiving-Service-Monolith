@@ -44,7 +44,7 @@ public class AdvancedShippingNoticeSpecification {
             }
             return criteriaBuilder.like(
                     criteriaBuilder.lower(root.get("vendorName")),
-                    LikePatternUtils.toLowerPrefixPattern(vendorName),
+                    LikePatternUtils.toLowerContainsPattern(vendorName),
                     LikePatternUtils.ESCAPE_CHAR
             );
         };

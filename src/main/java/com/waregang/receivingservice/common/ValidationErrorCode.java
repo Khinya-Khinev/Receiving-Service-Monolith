@@ -8,7 +8,7 @@ import org.springframework.http.HttpStatus;
 @Getter
 @RequiredArgsConstructor
 public enum ValidationErrorCode implements ErrorCode {
-    INVALID_DATE_RANGE(HttpStatus.BAD_REQUEST, "validation.invalid_date_range"),
+    INVALID_DATE_RANGE(HttpStatus.BAD_REQUEST, "validation.invalid-date-range"),
     INVALID_SORT_PROPERTY(HttpStatus.BAD_REQUEST, "validation.invalid_sort_field"),
     INVALID_CURSOR(HttpStatus.BAD_REQUEST, "validation.invalid_cursor");
 

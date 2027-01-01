@@ -296,7 +296,7 @@ class AuditSecurityBugsIT {
         userService.registerManager(new RegisterUserRequest("Manager", "WH-001", managerEmail, password));
         userService.registerWorker(new RegisterUserRequest("Worker", "WH-001", workerEmail, password));
 
-        String sharedKey = "shared-key-" + UUID.randomUUID();
+        String sharedKey = UUID.randomUUID().toString();
         String lpn = "PAL-" + UUID.randomUUID().toString().substring(0, 8);
         String payload = jsonMapper.writeValueAsString(new CreateAsnRequest(
                 "EXT-" + UUID.randomUUID(),

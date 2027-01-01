@@ -1,6 +1,7 @@
 package com.waregang.receivingservice.receivingprocess.internal.command.goodsreceipt;
 
 import com.khinya.exceptionhandling.application.AppException;
+import com.waregang.receivingservice.idempotency.Idempotent;
 import com.waregang.receivingservice.receivingprocess.internal.domain.ReceivingErrorCode;
 import com.waregang.receivingservice.receivingprocess.dto.AsnInfo;
 import com.waregang.receivingservice.receivingprocess.AsnReceivingPort;
@@ -29,6 +30,7 @@ public class GoodsReceiptCommandService {
     private final WorkerReceivingSessionRepositoryJpa workerSessionRepository;
 
     @Transactional
+    @Idempotent
     public StartReceivingResult startReceiving(StartReceivingCommand command) {
         AsnInfo asn = asnReceivingPort.findAndMarkAsArrived(command.asnNumber(), command.managerWarehouseId());
 
@@ -49,6 +51,7 @@ public class GoodsReceiptCommandService {
     }
 
     @Transactional
+    @Idempotent
     public void closeReceiving(CloseReceivingCommand command) {
         GoodsReceiptJpa receipt = goodsReceiptRepositoryJpa.findWithLockById(command.receiptId())
                 .orElseThrow(() -> AppException.of(ReceivingErrorCode.RECEIPT_NOT_FOUND)

@@ -1,0 +1,18 @@
+databaseChangeLog:
+  - changeSet:
+      id: idempotency-001-create-idempotency-keys
+      author: khinya-khinev
+      changes:
+        - sql:
+            dbms: postgresql
+            sql: |
+              CREATE TABLE idempotency_keys (
+                  user_id    text        NOT NULL,
+                  idem_key   text        NOT NULL,
+                  created_at timestamptz NOT NULL DEFAULT now(),
+                  PRIMARY KEY (user_id, idem_key)
+              );
+              CREATE INDEX idx_idempotency_keys_created_at ON idempotency_keys (created_at);
+      rollback:
+        - dropTable:
+            tableName: idempotency_keys

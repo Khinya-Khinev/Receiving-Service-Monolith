@@ -1,0 +1,21 @@
+databaseChangeLog:
+  - changeSet:
+      id: asn-006-trgm-search-indexes
+      author: khinya-khinev
+      changes:
+        - sql:
+            dbms: postgresql
+            sql: |
+              CREATE EXTENSION IF NOT EXISTS pg_trgm;
+              DROP INDEX IF EXISTS idx_handling_units_lower_lpn_prefix;
+              DROP INDEX IF EXISTS idx_asn_lower_vendor_name_prefix;
+              CREATE INDEX idx_handling_units_lower_lpn_trgm ON handling_units USING gin (lower(lpn) gin_trgm_ops);
+              CREATE INDEX idx_asn_lower_vendor_name_trgm ON asn USING gin (lower(vendor_name) gin_trgm_ops);
+      rollback:
+        - sql:
+            dbms: postgresql
+            sql: |
+              DROP INDEX IF EXISTS idx_handling_units_lower_lpn_trgm;
+              DROP INDEX IF EXISTS idx_asn_lower_vendor_name_trgm;
+              CREATE INDEX idx_handling_units_lower_lpn_prefix ON handling_units (lower(lpn) varchar_pattern_ops);
+              CREATE INDEX idx_asn_lower_vendor_name_prefix ON asn (lower(vendor_name) varchar_pattern_ops);

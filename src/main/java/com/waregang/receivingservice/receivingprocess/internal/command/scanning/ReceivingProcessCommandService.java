@@ -1,6 +1,7 @@
 package com.waregang.receivingservice.receivingprocess.internal.command.scanning;
 
 import com.khinya.exceptionhandling.application.AppException;
+import com.waregang.receivingservice.idempotency.Idempotent;
 import com.waregang.receivingservice.receivingprocess.internal.domain.ReceivingErrorCode;
 import com.waregang.receivingservice.receivingprocess.AsnReceivingPort;
 import com.waregang.receivingservice.receivingprocess.internal.command.scanning.dto.JoinReceivingCommand;
@@ -40,6 +41,7 @@ public class ReceivingProcessCommandService {
     private final GoodsReceiptRepositoryJpa goodsReceiptRepository;
 
     @Transactional
+    @Idempotent
     public UUID joinReceiving(JoinReceivingCommand command) {
         if (workerSessionRepository.existsByWorkerIdAndStatus(
                 command.worker().id(), WorkerReceivingSessionStatus.IN_PROCESS)) {
@@ -63,6 +65,7 @@ public class ReceivingProcessCommandService {
     }
 
     @Transactional
+    @Idempotent
     public String scanHandlingUnit(ScanHandlingUnitCommand command) {
         WorkerReceivingSessionJpa session = findActiveSessionByWorkerIdWithLock(command.worker().id());
         session.ensureAvailableForHandlingUnitScan();
@@ -70,6 +73,7 @@ public class ReceivingProcessCommandService {
     }
 
     @Transactional
+    @Idempotent
     public String scanAndValidateHandlingUnit(ScanHandlingUnitCommand command) {
         WorkerReceivingSessionJpa session = findActiveSessionByWorkerIdWithLock(command.worker().id());
         session.ensureAvailableForHandlingUnitScan();
@@ -78,6 +82,7 @@ public class ReceivingProcessCommandService {
     }
 
     @Transactional
+    @Idempotent
     public void scanContent(ScanContentCommand command) {
         WorkerReceivingSessionJpa session = findActiveSessionByWorkerIdWithLock(command.worker().id());
         session.ensureAvailableForContentScan();
@@ -85,6 +90,7 @@ public class ReceivingProcessCommandService {
     }
 
     @Transactional
+    @Idempotent
     public void scanAndValidateContent(ScanContentCommand command) {
         WorkerReceivingSessionJpa session = findActiveSessionByWorkerIdWithLock(command.worker().id());
         session.ensureAvailableForContentScan();
@@ -127,6 +133,7 @@ public class ReceivingProcessCommandService {
     }
 
     @Transactional
+    @Idempotent
     public @Nullable String getBackToPreviousUnit(UserPrincipal worker) {
         WorkerReceivingSessionJpa session = findActiveSessionByWorkerIdWithLock(worker.id());
 
@@ -145,6 +152,7 @@ public class ReceivingProcessCommandService {
     }
 
     @Transactional
+    @Idempotent
     public void completeWorkerSession(UserPrincipal worker) {
         WorkerReceivingSessionJpa session = findActiveSessionByWorkerIdWithLock(worker.id());
 

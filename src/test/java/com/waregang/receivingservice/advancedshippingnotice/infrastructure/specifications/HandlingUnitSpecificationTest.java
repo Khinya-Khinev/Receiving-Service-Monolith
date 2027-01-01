@@ -84,11 +84,11 @@ class HandlingUnitSpecificationTest {
         when(root.getJoins()).thenReturn(Set.of(existingJoin));
         when(existingJoin.<String>get("lpn")).thenReturn(parentLpnPath);
         when(cb.lower(parentLpnPath)).thenReturn(loweredPath);
-        when(cb.like(loweredPath, "pallet\\_100%", LikePatternUtils.ESCAPE_CHAR)).thenReturn(predicate);
+        when(cb.like(loweredPath, "%pallet\\_100%", LikePatternUtils.ESCAPE_CHAR)).thenReturn(predicate);
 
         Predicate result = HandlingUnitSpecification.hasParentLpn("PALLET_100").toPredicate(root, query, cb);
 
         assertThat(result).isSameAs(predicate);
-        verify(cb).like(loweredPath, "pallet\\_100%", LikePatternUtils.ESCAPE_CHAR);
+        verify(cb).like(loweredPath, "%pallet\\_100%", LikePatternUtils.ESCAPE_CHAR);
     }
 }

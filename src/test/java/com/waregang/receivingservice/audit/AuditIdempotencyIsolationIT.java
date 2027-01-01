@@ -51,7 +51,7 @@ class AuditIdempotencyIsolationIT extends BaseIT {
     void createAsn_sameIdempotencyKeyAcrossUsers_deniesWorkerWith403() {
         UserPrincipal manager = UserPrincipalMother.manager("WH-001");
         UserPrincipal worker = UserPrincipalMother.worker("WH-001");
-        String sharedKey = "c3-shared-" + UUID.randomUUID();
+        String sharedKey = UUID.randomUUID().toString();
         String payload = validAsnPayload("WH-001");
 
         MvcTestResult mgrRes = mockMvcTester.post()

@@ -57,7 +57,7 @@ class QueryAndPaginationIT extends BaseIT {
     @MockitoBean private ExternalInventoryPutAwayPort inventoryPutAwayPort;
 
     @Test
-    void asnSearch_prefixIlikeEscapedAndDeterministicPagination_returnsExactPrefixAndNoDuplicates() throws Exception {
+    void asnSearch_substringIlikeEscapedAndDeterministicPagination_returnsSubstringMatchesAndNoDuplicates() throws Exception {
         UserPrincipal manager = UserPrincipalMother.manager(WAREHOUSE_ID);
         Instant sameExpectedArrival = Instant.now().plus(2, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
 
@@ -66,7 +66,7 @@ class QueryAndPaginationIT extends BaseIT {
         asnCommandService.createAsn(asnRequest("3", "AcmeXGamma", sameExpectedArrival).toCommand(), WAREHOUSE_ID);
         asnCommandService.createAsn(asnRequest("4", "Super Acme_Delta", sameExpectedArrival).toCommand(), WAREHOUSE_ID);
 
-        // Prefix "acme_" must match Acme_Alpha and acme_Beta, NOT AcmeXGamma (escaped _) or Super Acme_Delta (prefix only)
+        // Substring "acme_" must match Acme_Alpha, acme_Beta, and Super Acme_Delta, NOT AcmeXGamma (escaped _)
         var filtered = mockMvcTester.get()
                 .uri("/api/receiving-service/asns/v2/search?vendor=acme_")
                 .with(SecurityMockMvcRequestPostProcessors.authentication(auth(manager)))
@@ -74,7 +74,7 @@ class QueryAndPaginationIT extends BaseIT {
                 .hasStatus(HttpStatus.OK)
                 .bodyJson();
 
-        filtered.extractingPath("$.totalElements").isEqualTo(2);
+        filtered.extractingPath("$.totalElements").isEqualTo(3);
 
         // Multi-page pagination with identical arrivalTimeline.expected must return all 4 unique IDs across 2 pages
         List<String> collectedIds = new ArrayList<>();
@@ -94,7 +94,7 @@ class QueryAndPaginationIT extends BaseIT {
     }
 
     @Test
-    void handlingUnitsV3_prefixParentLpnAndTieBreakerPagination_returnsDeterministicPages() throws Exception {
+    void handlingUnitsV3_substringParentLpnAndTieBreakerPagination_returnsDeterministicPages() throws Exception {
         UserPrincipal manager = UserPrincipalMother.manager(WAREHOUSE_ID);
         String suffix = UUID.randomUUID().toString().substring(0, 6);
         String p1 = "PAL_A-" + suffix;
@@ -119,14 +119,14 @@ class QueryAndPaginationIT extends BaseIT {
                 List.of(new CreateContentRequest(c1, "SKU-1", 5L))
         ).toCommand(), WAREHOUSE_ID);
 
-        // Case-insensitive prefix "pal_a" matches only children of PAL_A-..., not X-PAL_A-...
+        // Case-insensitive substring "pal_a" matches children of both PAL_A-... and X-PAL_A-...
         var filtered = mockMvcTester.get()
                 .uri("/api/receiving-service/asns/v3/{asnId}/handling-units?parent_lpn=pal_a", asnId)
                 .with(SecurityMockMvcRequestPostProcessors.authentication(auth(manager)))
                 .assertThat()
                 .hasStatus(HttpStatus.OK)
                 .bodyJson();
-        filtered.extractingPath("$.content.length()").isEqualTo(2);
+        filtered.extractingPath("$.content.length()").isEqualTo(3);
         filtered.extractingPath("$.hasNext").isEqualTo(false);
 
         // Sort on non-unique field "type" across 5 units (size=2 -> 3 cursor pages) yields 5 distinct IDs
@@ -155,7 +155,7 @@ class QueryAndPaginationIT extends BaseIT {
     }
 
     @Test
-    void goodsReceiptsAndReceivedUnits_criteriaSearchPrefixIlikeAndTotalsOptimization_workAgainstPostgres() {
+    void goodsReceiptsAndReceivedUnits_criteriaSearchSubstringIlikeAndTotalsOptimization_workAgainstPostgres() {
         UserPrincipal manager = UserPrincipalMother.manager(WAREHOUSE_ID);
         UserPrincipal worker = UserPrincipalMother.worker(WAREHOUSE_ID);
         String suffix = UUID.randomUUID().toString().substring(0, 6);
@@ -237,16 +237,16 @@ class QueryAndPaginationIT extends BaseIT {
         allUnits.extractingPath("$.content.length()").isEqualTo(4);
         allUnits.extractingPath("$.hasNext").isEqualTo(false);
 
-        // Prefix ILIKE parent_lpn="pal_1" matches child1 (parent PAL_1-...), NOT child2 (OTHER_PAL_1-...)
+        // Substring ILIKE parent_lpn="pal_1" matches child1 (PAL_1-...) and child2 (OTHER_PAL_1-...)
         var filteredUnits = mockMvcTester.get()
                 .uri("/api/receiving-service/goods-receipts/v3/{receiptId}/received-units?parent_lpn=pal_1", receiptId)
                 .with(SecurityMockMvcRequestPostProcessors.authentication(auth(manager)))
                 .assertThat()
                 .hasStatus(HttpStatus.OK)
                 .bodyJson();
-        filteredUnits.extractingPath("$.content.length()").isEqualTo(1);
+        filteredUnits.extractingPath("$.content.length()").isEqualTo(2);
         filteredUnits.extractingPath("$.hasNext").isEqualTo(false);
-        filteredUnits.extractingPath("$.content[0].lpn").isEqualTo(child1);
+        filteredUnits.extractingPath("$.content[*].lpn").asArray().containsExactlyInAnyOrder(child1, child2);
     }
 
     private static UsernamePasswordAuthenticationToken auth(UserPrincipal principal) {
