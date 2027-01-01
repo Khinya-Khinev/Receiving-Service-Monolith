@@ -23,7 +23,9 @@ public class OpenApiConfig {
     private static final String CSRF_SCHEME = "csrfToken";
     private static final Set<String> IDEMPOTENCY_EXCLUDED_PATHS = Set.of(
             "/api/auth/login",
-            "/api/auth/logout"
+            "/api/auth/logout",
+            "/api/receiving-service/ai-chat/{version}/questions",
+            "/api/receiving-service/ai-chat/{version}/documents"
     );
 
     @Bean

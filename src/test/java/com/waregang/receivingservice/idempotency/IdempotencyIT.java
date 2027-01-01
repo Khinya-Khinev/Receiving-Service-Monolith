@@ -6,6 +6,7 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.adapter.web
 import com.waregang.receivingservice.advancedshippingnotice.internal.command.AsnCommandService;
 import com.waregang.receivingservice.common.model.ReceivingMode;
 import com.waregang.receivingservice.discrepanciesreport.internal.application.DiscrepanciesReportPort;
+import com.waregang.receivingservice.idempotency.internal.infrastructure.IdempotencyKeysRepository;
 import com.waregang.receivingservice.putaway.internal.ExternalInventoryPutAwayPort;
 import com.waregang.receivingservice.receivingprocess.internal.command.goodsreceipt.GoodsReceiptCommandService;
 import com.waregang.receivingservice.receivingprocess.internal.command.goodsreceipt.dto.StartReceivingCommand;
@@ -21,20 +22,19 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
-import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,7 +48,8 @@ class IdempotencyIT extends BaseIT {
 
     @Autowired private MockMvcTester mockMvcTester;
     @Autowired private JsonMapper jsonMapper;
-    @Autowired private StringRedisTemplate redisTemplate;
+    @Autowired private JdbcTemplate jdbcTemplate;
+    @Autowired private IdempotencyKeysRepository idempotencyKeysRepository;
     @Autowired private AsnCommandService asnCommandService;
     @Autowired private GoodsReceiptCommandService goodsReceiptCommandService;
     @Autowired private ReceivingProcessCommandService receivingProcessCommandService;
@@ -59,17 +60,14 @@ class IdempotencyIT extends BaseIT {
 
     @BeforeEach
     void clearIdempotencyKeys() {
-        Set<String> keys = redisTemplate.keys("idempotency:*");
-        if (keys != null && !keys.isEmpty()) {
-            redisTemplate.delete(keys);
-        }
+        jdbcTemplate.update("DELETE FROM idempotency_keys");
     }
 
     @Test
     void post_missingIdempotencyKey_returns400() {
         UserPrincipal manager = UserPrincipalMother.manager(WAREHOUSE_ID);
 
-        var body = mockMvcTester.post()
+        mockMvcTester.post()
                 .uri("/api/receiving-service/asns/v2")
                 .with(SecurityMockMvcRequestPostProcessors.authentication(auth(manager)))
                 .with(csrf())
@@ -77,49 +75,76 @@ class IdempotencyIT extends BaseIT {
                 .content(jsonMapper.writeValueAsString(validCreateAsnRequest("missing")))
                 .assertThat()
                 .hasStatus(HttpStatus.BAD_REQUEST)
-                .bodyJson();
-
-        body.extractingPath("$.title").isEqualTo("Missing idempotency Key");
+                .bodyJson()
+                .extractingPath("$.error_code").isEqualTo("idempotency.missing-key");
     }
 
     @Test
-    void post_created201Json_replays201AndIdenticalBody() throws Exception {
+    void post_duplicateCreateAsnKey_returns409AlreadyProcessed() {
         UserPrincipal manager = UserPrincipalMother.manager(WAREHOUSE_ID);
-        String key = "asn-create-" + UUID.randomUUID();
-        String payload = jsonMapper.writeValueAsString(validCreateAsnRequest("201"));
+        String key = UUID.randomUUID().toString();
+        String payload = jsonMapper.writeValueAsString(validCreateAsnRequest("dup"));
 
-        MvcTestResult first = mockMvcTester.post()
+        mockMvcTester.post()
                 .uri("/api/receiving-service/asns/v2")
                 .header(IDEMPOTENCY_HEADER, key)
                 .with(SecurityMockMvcRequestPostProcessors.authentication(auth(manager)))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(payload)
-                .exchange();
+                .assertThat()
+                .hasStatus(HttpStatus.CREATED);
 
-        assertThat(first)
-                .hasStatus(HttpStatus.CREATED)
-                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
-        String firstBody = first.getResponse().getContentAsString();
-        assertThat(jsonMapper.readTree(firstBody).get("asnId").asString()).isNotBlank();
+        Integer storedCount = jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM idempotency_keys WHERE user_id = ? AND idem_key = ?",
+                Integer.class,
+                manager.id().toString(),
+                key
+        );
+        assertThat(storedCount).isEqualTo(1);
 
-        MvcTestResult replay = mockMvcTester.post()
+        mockMvcTester.post()
                 .uri("/api/receiving-service/asns/v2")
                 .header(IDEMPOTENCY_HEADER, key)
                 .with(SecurityMockMvcRequestPostProcessors.authentication(auth(manager)))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(payload)
-                .exchange();
-
-        assertThat(replay)
-                .hasStatus(HttpStatus.CREATED)
-                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
-        assertThat(replay.getResponse().getContentAsString()).isEqualTo(firstBody);
+                .assertThat()
+                .hasStatus(HttpStatus.CONFLICT)
+                .bodyJson()
+                .extractingPath("$.error_code").isEqualTo("idempotency.already-processed");
     }
 
     @Test
-    void post_void200Closure_replays200WithoutConflict() {
+    void post_sameKeyDifferentUsers_areIsolated() {
+        UserPrincipal manager1 = UserPrincipalMother.manager(WAREHOUSE_ID);
+        UserPrincipal manager2 = UserPrincipalMother.manager(WAREHOUSE_ID);
+        String sharedKey = UUID.randomUUID().toString();
+
+        mockMvcTester.post()
+                .uri("/api/receiving-service/asns/v2")
+                .header(IDEMPOTENCY_HEADER, sharedKey)
+                .with(SecurityMockMvcRequestPostProcessors.authentication(auth(manager1)))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonMapper.writeValueAsString(validCreateAsnRequest("u1")))
+                .assertThat()
+                .hasStatus(HttpStatus.CREATED);
+
+        mockMvcTester.post()
+                .uri("/api/receiving-service/asns/v2")
+                .header(IDEMPOTENCY_HEADER, sharedKey)
+                .with(SecurityMockMvcRequestPostProcessors.authentication(auth(manager2)))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonMapper.writeValueAsString(validCreateAsnRequest("u2")))
+                .assertThat()
+                .hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
+    void post_void200Closure_secondCallReturns409AlreadyProcessed() {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         UserPrincipal manager = UserPrincipalMother.manager(WAREHOUSE_ID);
         String asnNumber = "ASN-" + suffix;
@@ -127,7 +152,7 @@ class IdempotencyIT extends BaseIT {
         UUID receiptId = goodsReceiptCommandService.startReceiving(
                 new StartReceivingCommand(asnNumber, "GATE-1", ReceivingMode.ASN_MATCHING, manager.id(), WAREHOUSE_ID)
         ).receiptId();
-        String key = "close-" + UUID.randomUUID();
+        String key = UUID.randomUUID().toString();
 
         mockMvcTester.post()
                 .uri("/api/receiving-service/goods-receipts/v2/{receiptId}/closure", receiptId)
@@ -144,12 +169,13 @@ class IdempotencyIT extends BaseIT {
                 .with(SecurityMockMvcRequestPostProcessors.authentication(auth(manager)))
                 .with(csrf())
                 .assertThat()
-                .hasStatus(HttpStatus.OK)
-                .body().isEmpty();
+                .hasStatus(HttpStatus.CONFLICT)
+                .bodyJson()
+                .extractingPath("$.error_code").isEqualTo("idempotency.already-processed");
     }
 
     @Test
-    void post_void204Completion_replays204WithoutConflict() {
+    void post_void204Completion_secondCallReturns409AlreadyProcessed() {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         UserPrincipal manager = UserPrincipalMother.manager(WAREHOUSE_ID);
         UserPrincipal worker = UserPrincipalMother.worker(WAREHOUSE_ID);
@@ -159,7 +185,7 @@ class IdempotencyIT extends BaseIT {
                 new StartReceivingCommand(asnNumber, "GATE-1", ReceivingMode.ASN_MATCHING, manager.id(), WAREHOUSE_ID)
         ).receiptId();
         receivingProcessCommandService.joinReceiving(new JoinReceivingCommand(worker, receiptId));
-        String key = "complete-" + UUID.randomUUID();
+        String key = UUID.randomUUID().toString();
 
         mockMvcTester.post()
                 .uri("/api/receiving-service/receiving-sessions/v2/completion")
@@ -176,42 +202,15 @@ class IdempotencyIT extends BaseIT {
                 .with(SecurityMockMvcRequestPostProcessors.authentication(auth(worker)))
                 .with(csrf())
                 .assertThat()
-                .hasStatus(HttpStatus.NO_CONTENT)
-                .body().isEmpty();
+                .hasStatus(HttpStatus.CONFLICT)
+                .bodyJson()
+                .extractingPath("$.error_code").isEqualTo("idempotency.already-processed");
     }
 
     @Test
-    void post_validationFailure400_releasesLockSoRetryWithSameKeySucceeds() {
+    void post_domainError404_rollsBackIdempotencyKeySoRetryWithSameKeyIsAllowed() {
         UserPrincipal manager = UserPrincipalMother.manager(WAREHOUSE_ID);
-        String key = "retry-after-400-" + UUID.randomUUID();
-
-        mockMvcTester.post()
-                .uri("/api/receiving-service/asns/v2")
-                .header(IDEMPOTENCY_HEADER, key)
-                .with(SecurityMockMvcRequestPostProcessors.authentication(auth(manager)))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{}")
-                .assertThat()
-                .hasStatus(HttpStatus.BAD_REQUEST);
-
-        assertThat(redisTemplate.keys("idempotency:*")).isEmpty();
-
-        mockMvcTester.post()
-                .uri("/api/receiving-service/asns/v2")
-                .header(IDEMPOTENCY_HEADER, key)
-                .with(SecurityMockMvcRequestPostProcessors.authentication(auth(manager)))
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(jsonMapper.writeValueAsString(validCreateAsnRequest("retry")))
-                .assertThat()
-                .hasStatus(HttpStatus.CREATED);
-    }
-
-    @Test
-    void post_domainError404_releasesLockInsteadOfCachingProblemDetail() {
-        UserPrincipal manager = UserPrincipalMother.manager(WAREHOUSE_ID);
-        String key = "not-found-" + UUID.randomUUID();
+        String key = UUID.randomUUID().toString();
 
         mockMvcTester.post()
                 .uri("/api/receiving-service/goods-receipts/v2/{receiptId}/closure", UUID.randomUUID())
@@ -221,7 +220,34 @@ class IdempotencyIT extends BaseIT {
                 .assertThat()
                 .hasStatus(HttpStatus.NOT_FOUND);
 
-        assertThat(redisTemplate.keys("idempotency:*")).isEmpty();
+        Integer storedCount = jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM idempotency_keys WHERE user_id = ? AND idem_key = ?",
+                Integer.class,
+                manager.id().toString(),
+                key
+        );
+        assertThat(storedCount).isZero();
+    }
+
+    @Test
+    void deleteOlderThan_removesOnlyExpiredKeys() {
+        jdbcTemplate.update(
+                "INSERT INTO idempotency_keys (user_id, idem_key, created_at) VALUES (?, ?, now() - interval '25 hours')",
+                "u1", "old-key"
+        );
+        jdbcTemplate.update(
+                "INSERT INTO idempotency_keys (user_id, idem_key, created_at) VALUES (?, ?, now() - interval '23 hours')",
+                "u1", "fresh-key"
+        );
+
+        int deleted = idempotencyKeysRepository.deleteOlderThan(Duration.ofHours(24));
+
+        assertThat(deleted).isEqualTo(1);
+        List<String> remaining = jdbcTemplate.queryForList(
+                "SELECT idem_key FROM idempotency_keys",
+                String.class
+        );
+        assertThat(remaining).containsExactly("fresh-key");
     }
 
     @Test

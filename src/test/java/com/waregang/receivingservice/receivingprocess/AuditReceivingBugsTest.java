@@ -2,8 +2,8 @@ package com.waregang.receivingservice.receivingprocess;
 
 import com.khinya.exceptionhandling.ExceptionHandlingAutoConfiguration;
 import com.waregang.receivingservice.common.model.ReceivingMode;
-import com.waregang.receivingservice.idempotency.internal.IdempotencyInterceptor;
-import com.waregang.receivingservice.idempotency.internal.WebMvcConfig;
+import com.waregang.receivingservice.idempotency.internal.web.IdempotencyInterceptor;
+import com.waregang.receivingservice.idempotency.internal.config.WebMvcConfig;
 import com.waregang.receivingservice.receivingprocess.internal.adapter.web.scanning.ReceivingProcessController;
 import com.waregang.receivingservice.receivingprocess.internal.command.scanning.ReceivingProcessCommandService;
 import com.waregang.receivingservice.receivingprocess.internal.domain.GoodsReceiptJpa;

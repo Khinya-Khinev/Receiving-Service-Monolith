@@ -22,8 +22,8 @@ import com.waregang.receivingservice.advancedshippingnotice.internal.infrastruct
 import com.waregang.receivingservice.advancedshippingnotice.internal.infrastructure.persistance.HandlingUnitRepositoryJpa;
 import com.waregang.receivingservice.advancedshippingnotice.internal.infrastructure.specifications.AdvancedShippingNoticeSpecification;
 import com.waregang.receivingservice.advancedshippingnotice.internal.query.AsnQueryService;
-import com.waregang.receivingservice.idempotency.internal.IdempotencyInterceptor;
-import com.waregang.receivingservice.idempotency.internal.WebMvcConfig;
+import com.waregang.receivingservice.idempotency.internal.web.IdempotencyInterceptor;
+import com.waregang.receivingservice.idempotency.internal.config.WebMvcConfig;
 import com.waregang.receivingservice.receivingprocess.ReceivingTotalsApi;
 import com.waregang.receivingservice.security.UserPrincipal;
 import com.waregang.receivingservice.security.configuration.SecurityConfiguration;
